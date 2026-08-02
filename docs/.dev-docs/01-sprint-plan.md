@@ -322,30 +322,24 @@
 
 ---
 
-## Ma trận Phân công Gợi ý
+## Ma trận Phân công Gợi ý (Cho team 3 người: 1 FE, 2 BE)
 
 ### Sprint N+1
 
 | Member | Tasks |
 |---|---|
-| **Backend Dev 1** | 1A-BE (Tạm ứng), 1C-BE (Báo cáo) |
-| **Backend Dev 2** | 1B-BE (Gia hạn), 1D-BE (Rút đề tài) |
-| **Backend Dev 3** | 1E-BE (Điều chỉnh dự toán — khó nhất) |
-| **Frontend Dev 1** | 1A-FE (Tạm ứng GV + KT), 1B-FE (Gia hạn GV) |
-| **Frontend Dev 2** | 1C-FE (Báo cáo), 1D-FE (Rút đề tài) |
-| **Frontend Dev 3** | 1E-FE (UI điều chỉnh dự toán — khó nhất) |
-| **QA** | Test case, regression Luồng 1.1–1.6 |
+| **Thịnh (Backend)** | 1A-BE (Tạm ứng), 1B-BE (Gia hạn), 1C-BE (Báo cáo) |
+| **Toàn (Backend)** | 1D-BE (Rút đề tài), 1E-BE (Điều chỉnh dự toán — khó nhất) |
+| **Phú (Frontend)** | Đảm nhiệm toàn bộ (1A-FE, 1B-FE, 1C-FE, 1D-FE, 1E-FE) |
+| **QA** | (Team tự test chéo) Test case, regression Luồng 1.1–1.6 |
 
 ### Sprint N+2
 
 | Member | Tasks |
 |---|---|
-| **Backend Dev 1** | 2B-BE, 2C-BE |
-| **Backend Dev 2** | 2D-BE, 2F-BE |
-| **Backend Dev 3** | 2E-BE (KyNCKH + email broadcast) |
-| **Frontend Dev 1** | 2B-FE, 2C-FE, 2D-FE |
-| **Frontend Dev 2** | 2E-FE (KyNCKH — khó nhất) |
-| **Frontend Dev 3** | 2F-FE + 2A-DB seed |
+| **Thịnh (Backend)** | 2A-DB (Seed), 2B-BE (Chương trình NCKH), 2C-BE (Kho biểu mẫu), 2D-BE (Quy định hồ sơ) |
+| **Toàn (Backend)** | 2E-BE (Kỳ NCKH — khó nhất), 2F-BE (Cấu hình hệ thống) |
+| **Phú (Frontend)** | Đảm nhiệm toàn bộ các task FE (2B-FE đến 2F-FE) |
 
 ---
 
