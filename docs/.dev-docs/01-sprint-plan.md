@@ -322,8 +322,7 @@
 
 ---
 
-## Ma trận Phân công Gợi ý (Cho team 3 người: 1 FE, 2 BE)
-
+## Ma trận Phân công 
 ### Sprint N+1
 
 | Member | Tasks |
