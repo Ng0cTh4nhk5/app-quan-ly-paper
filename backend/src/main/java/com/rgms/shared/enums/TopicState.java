@@ -27,6 +27,7 @@ public enum TopicState {
     // ── Hợp đồng & Thực hiện ─────────────────────────────────────────────────
     DANG_LAP_HOP_DONG,
     DANG_THUC_HIEN,
+    CHO_NGHIEM_THU,
 
     // ── Terminal — Ngoại lệ ──────────────────────────────────────────────────
     BI_TREO,

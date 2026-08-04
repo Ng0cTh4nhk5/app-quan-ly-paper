@@ -59,6 +59,13 @@ public class AuditLog {
     @Column(name = "meta", columnDefinition = "TEXT")
     private String meta;
 
+    @Builder.Default
+    @Column(name = "severity", nullable = false, length = 20)
+    private String severity = "INFO";
+
+    @Column(name = "ghi_chu", columnDefinition = "TEXT")
+    private String ghiChu;
+
     @Column(name = "thoi_gian", nullable = false)
     private LocalDateTime thoiGian;
 

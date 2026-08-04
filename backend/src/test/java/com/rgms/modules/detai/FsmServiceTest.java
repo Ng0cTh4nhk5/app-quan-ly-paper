@@ -184,6 +184,19 @@ class FsmServiceTest {
         }
 
         @Test
+        @DisplayName("F-NK-14: DANG_THUC_HIEN + XAC_NHAN_DU_DIEU_KIEN_NT -> CHO_NGHIEM_THU")
+        void fnk14_dangThucHien_xacNhanDuDieuKien_chuyenSangChoNghiemThu() {
+            givenDeTaiAtState(TopicState.DANG_THUC_HIEN);
+
+            DeTai result = fsmService.transition(
+                    DE_TAI_ID, TopicEvent.XAC_NHAN_DU_DIEU_KIEN_NT, ACTOR_ID, List.of());
+
+            assertThat(result.getStatus()).isEqualTo(TopicState.CHO_NGHIEM_THU);
+            verify(auditLogRepository).save(argThat(log ->
+                    "XAC_NHAN_DU_DIEU_KIEN_NT".equals(log.getHanhDong())));
+        }
+
+        @Test
         @DisplayName("E01: DRAFT + HE_THONG_TREO → BI_TREO")
         void e01_draft_heThongTreo_chuyenSangBiTreo() {
             givenDeTaiAtState(TopicState.DRAFT);
