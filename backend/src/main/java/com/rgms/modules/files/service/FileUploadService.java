@@ -48,6 +48,7 @@ public class FileUploadService {
             "KET_QUA_PB",
             "HOP_DONG"
     );
+    private static final Set<String> RESULT_REPORT_LOAI = Set.of("BAO_CAO", "MINH_CHUNG_NT");
     private static final Set<TopicState> ALLOWED_UPLOAD_STATES = Set.of(
             TopicState.DRAFT,
             TopicState.CHO_BO_SUNG_HO_SO,
@@ -67,6 +68,29 @@ public class FileUploadService {
         DeTai deTai = deTaiRepository.findById(deTaiId)
                 .orElseThrow(() -> new ResourceNotFoundException("Đề tài", "id", deTaiId));
         validateUploadPermission(deTai, uploaderId);
+
+        return store(file, deTaiId, loai, uploaderId);
+    }
+
+    @Transactional
+    public TaiLieu saveResultReportFile(MultipartFile file, Long deTaiId, String loai, Long uploaderId) {
+        validateFileBasics(file);
+        if (!RESULT_REPORT_LOAI.contains(loai)) {
+            throw new BusinessException("Loại tài liệu báo cáo không hợp lệ.", HttpStatus.BAD_REQUEST);
+        }
+        DeTai deTai = deTaiRepository.findById(deTaiId)
+                .orElseThrow(() -> new ResourceNotFoundException("Đề tài", "id", deTaiId));
+        if (deTai.getStatus() != TopicState.DANG_THUC_HIEN) {
+            throw new BusinessException("Chỉ được nộp báo cáo khi đề tài đang thực hiện.", HttpStatus.FORBIDDEN);
+        }
+        if (deTai.getChuNhiem() == null || !deTai.getChuNhiem().getId().equals(uploaderId)) {
+            throw new BusinessException("Chỉ chủ nhiệm đề tài mới được nộp báo cáo.", HttpStatus.FORBIDDEN);
+        }
+
+        return store(file, deTaiId, loai, uploaderId);
+    }
+
+    private TaiLieu store(MultipartFile file, Long deTaiId, String loai, Long uploaderId) {
 
         String originalFilename = sanitizeFilename(file.getOriginalFilename());
         String storedFilename = UUID.randomUUID() + "_" + originalFilename;
@@ -150,6 +174,13 @@ public class FileUploadService {
     }
 
     private void validateUpload(MultipartFile file, String loai) {
+        validateFileBasics(file);
+        if (!ALLOWED_LOAI.contains(loai)) {
+            throw new BusinessException("Loại tài liệu không hợp lệ.", HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    private void validateFileBasics(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new BusinessException("Vui lòng chọn file tải lên.", HttpStatus.BAD_REQUEST);
         }
@@ -158,9 +189,6 @@ public class FileUploadService {
         }
         if (!ALLOWED_TYPES.contains(file.getContentType())) {
             throw new BusinessException("Định dạng file không được hỗ trợ.", HttpStatus.BAD_REQUEST);
-        }
-        if (!ALLOWED_LOAI.contains(loai)) {
-            throw new BusinessException("Loại tài liệu không hợp lệ.", HttpStatus.BAD_REQUEST);
         }
     }
 

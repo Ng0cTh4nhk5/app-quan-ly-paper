@@ -27,6 +27,9 @@ public enum TopicEvent {
     GV_DONG_Y_HD,           // GV đồng ý hợp đồng        (DANG_LAP_HOP_DONG → DANG_LAP_HOP_DONG, set flag)
     HAI_BEN_KY_HD,          // Hai bên ký HĐ hoàn tất    (DANG_LAP_HOP_DONG → DANG_THUC_HIEN)
 
+    // ── Nghiệm thu ──────────────────────────────────────────────────────────
+    XAC_NHAN_DU_DIEU_KIEN_NT, // NCKH xác nhận hồ sơ đủ điều kiện (DANG_THUC_HIEN → CHO_NGHIEM_THU)
+
     // ── Chấm dứt / Ngoại lệ ─────────────────────────────────────────────────
     HE_THONG_TREO,          // Hệ thống auto-treo khi quá hạn (E1, E2, E6, E8)
     GV_RUT;                 // GV chủ động rút đề tài (E21)

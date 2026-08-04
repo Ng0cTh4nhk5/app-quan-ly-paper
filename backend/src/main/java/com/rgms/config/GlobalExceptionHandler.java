@@ -6,15 +6,20 @@ import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -26,7 +31,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<Map<String, Object>> handleBusiness(BusinessException ex) {
-        return respond(ex.getStatus(), ex.getMessage());
+        return respond(ex.getStatus(), ex.getErrorCode(), ex.getMessage());
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
@@ -48,6 +53,7 @@ public class GlobalExceptionHandler {
                         LinkedHashMap::new));
 
         Map<String, Object> body = new LinkedHashMap<>();
+        body.put("error", "VALIDATION_ERROR");
         body.put("message", "Dữ liệu không hợp lệ");
         body.put("errors", errors);
         return ResponseEntity.badRequest().body(body);
@@ -64,6 +70,7 @@ public class GlobalExceptionHandler {
                         LinkedHashMap::new));
 
         Map<String, Object> body = new LinkedHashMap<>();
+        body.put("error", "VALIDATION_ERROR");
         body.put("message", "Dữ liệu không hợp lệ");
         body.put("errors", errors);
         return ResponseEntity.badRequest().body(body);
@@ -71,27 +78,58 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<Map<String, Object>> handleMissingParam(MissingServletRequestParameterException ex) {
-        return respond(HttpStatus.BAD_REQUEST, "Thiếu tham số bắt buộc: " + ex.getParameterName());
+        return respond(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
+                "Thiếu tham số bắt buộc: " + ex.getParameterName());
     }
 
     @ExceptionHandler(MissingServletRequestPartException.class)
     public ResponseEntity<Map<String, Object>> handleMissingPart(MissingServletRequestPartException ex) {
-        return respond(HttpStatus.BAD_REQUEST, "Thiếu dữ liệu multipart bắt buộc: " + ex.getRequestPartName());
+        return respond(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
+                "Thiếu dữ liệu multipart bắt buộc: " + ex.getRequestPartName());
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<Map<String, Object>> handleMaxUpload(MaxUploadSizeExceededException ex) {
-        return respond(HttpStatus.BAD_REQUEST, "File vượt quá giới hạn 20MB.");
+        return respond(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "File vượt quá giới hạn 20MB.");
     }
 
     @ExceptionHandler(MultipartException.class)
     public ResponseEntity<Map<String, Object>> handleMultipart(MultipartException ex) {
-        return respond(HttpStatus.BAD_REQUEST, "Dữ liệu upload không hợp lệ.");
+        return respond(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Dữ liệu upload không hợp lệ.");
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, Object>> handleUnreadableBody(HttpMessageNotReadableException ex) {
+        return respond(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Dữ liệu yêu cầu không hợp lệ.");
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<Map<String, Object>> handleUnsupportedMediaType(HttpMediaTypeNotSupportedException ex) {
+        return respond(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE",
+                "Content-Type của yêu cầu không được hỗ trợ.");
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleNoResource(NoResourceFoundException ex) {
+        return respond(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy tài nguyên yêu cầu.");
     }
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<Map<String, Object>> handleForbidden(AccessDeniedException ex) {
-        return respond(HttpStatus.FORBIDDEN, "Bạn không có quyền thực hiện thao tác này.");
+        return respond(HttpStatus.FORBIDDEN, "FORBIDDEN", "Bạn không có quyền thực hiện thao tác này.");
+    }
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<Map<String, Object>> handleOptimisticLock(ObjectOptimisticLockingFailureException ex) {
+        return respond(HttpStatus.CONFLICT, "OPTIMISTIC_LOCK_CONFLICT",
+                "Dữ liệu đã được cập nhật bởi người dùng khác. Vui lòng tải lại và thử lại.");
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleDataIntegrity(DataIntegrityViolationException ex) {
+        log.warn("Data integrity violation", ex);
+        return respond(HttpStatus.CONFLICT, "DATA_CONFLICT",
+                "Dữ liệu bị xung đột với một thao tác khác. Vui lòng tải lại và thử lại.");
     }
 
     @ExceptionHandler(Exception.class)
@@ -101,7 +139,12 @@ public class GlobalExceptionHandler {
     }
 
     private ResponseEntity<Map<String, Object>> respond(HttpStatus status, String message) {
+        return respond(status, status.name(), message);
+    }
+
+    private ResponseEntity<Map<String, Object>> respond(HttpStatus status, String errorCode, String message) {
         Map<String, Object> body = new LinkedHashMap<>();
+        body.put("error", errorCode == null ? status.name() : errorCode);
         body.put("message", message);
         return ResponseEntity.status(status).body(body);
     }

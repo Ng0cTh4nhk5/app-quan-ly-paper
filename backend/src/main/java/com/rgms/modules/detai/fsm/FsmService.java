@@ -219,10 +219,13 @@ public class FsmService {
             // ── S7: DANG_THUC_HIEN ───────────────────────────────────────────
             // Phase 2 sẽ thêm: GV_NOP_BAO_CAO → CHO_NGHIEM_THU
             case DANG_THUC_HIEN -> switch (event) {
+                case XAC_NHAN_DU_DIEU_KIEN_NT -> TopicState.CHO_NGHIEM_THU;
                 case HE_THONG_TREO -> TopicState.DA_HUY;   // E09: hủy khi không có tạm ứng
                 case GV_RUT        -> TopicState.DA_RUT;   // E21: rút khi không có tạm ứng
                 default -> invalidTransition(current, event);
             };
+
+            case CHO_NGHIEM_THU -> invalidTransition(current, event);
 
             // ── Terminal States — không có outgoing transition ─────────────────
             case BI_TREO, BI_TU_CHOI, DA_RUT, DA_HUY ->

@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.Customizer;
@@ -56,11 +57,26 @@ public class SecurityConfig {
                                 "/auth/login",
                                 "/api/v1/auth/login",
                                 "/swagger-ui.html",
-                                "/swagger-ui/**",
-                                "/api-docs",
-                                "/api-docs/**",
-                                "/v3/api-docs/**")
+                        "/swagger-ui/**",
+                        "/api-docs",
+                        "/api-docs/**",
+                        "/v3/api-docs/**")
                         .permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/topics/*/advances",
+                        "/api/v1/topics/*/result-reports").hasRole("GIANG_VIEN")
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/advances/*/review")
+                        .hasRole("PHONG_KE_TOAN")
+                .requestMatchers(HttpMethod.POST, "/api/v1/topics/*/extensions").hasRole("GIANG_VIEN")
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/extensions/*/review",
+                        "/api/v1/topics/*/confirm-eligible").hasRole("NCKH")
+                .requestMatchers(HttpMethod.POST, "/api/v1/extensions/bulk").hasRole("NCKH")
+                .requestMatchers("/api/v1/de-tai/*/lap-to-phan-bien",
+                        "/api/v1/de-tai/*/xet-duyet-pb",
+                        "/api/v1/de-tai/*/ky-hop-dong",
+                        "/api/v1/de-tai/*/soan-hop-dong",
+                        "/api/v1/de-tai/*/tiep-nhan",
+                        "/api/v1/de-tai/*/tu-choi-ho-so").hasRole("NCKH")
+                .requestMatchers("/api/v1/de-tai/*/gv-dong-y-hop-dong").hasRole("GIANG_VIEN")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
@@ -92,6 +108,8 @@ public class SecurityConfig {
         response.setStatus(status.value());
         response.setCharacterEncoding("UTF-8");
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        objectMapper.writeValue(response.getOutputStream(), Map.of("message", message));
+        objectMapper.writeValue(response.getOutputStream(), Map.of(
+                "error", status.name(),
+                "message", message));
     }
 }
