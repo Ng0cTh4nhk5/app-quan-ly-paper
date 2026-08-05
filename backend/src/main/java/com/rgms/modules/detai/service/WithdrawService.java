@@ -37,6 +37,11 @@ public class WithdrawService {
         return withdrawRepo.findByStatusOrderByRequestedAtAsc(WithdrawStatus.PENDING);
     }
 
+    @Transactional(readOnly = true)
+    public List<WithdrawRequest> listPending(WithdrawStatus status) {
+        return withdrawRepo.findByStatusOrderByRequestedAtAsc(status);
+    }
+
     /**
      * GV tạo yêu cầu rút đề tài.
      * Guards: 404 → 409(terminal) → 403(ownership) → 409(đã có pending/approved)

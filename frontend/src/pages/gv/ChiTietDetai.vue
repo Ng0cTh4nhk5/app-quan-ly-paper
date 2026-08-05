@@ -11,6 +11,9 @@ import { canCreateAdvance, canCreateExtension } from '@/utils/actionGuards'
 import { formatVND, formatDateTime } from '@/utils/statusConfig'
 import StatusBadge from '@/components/StatusBadge.vue'
 import CreateAdvanceModal from '@/components/tamung/CreateAdvanceModal.vue'
+import SubmitResultReportSection from '@/components/detai/SubmitResultReportSection.vue'
+import WithdrawRequestSection from '@/components/detai/WithdrawRequestSection.vue'
+import CreateAdjustmentForm from '@/components/budget/CreateAdjustmentForm.vue'
 import {
   AlertTriangle,
   CheckCircle,
@@ -39,6 +42,7 @@ const { list: giaHanList } = storeToRefs(giaHanStore)
 
 const uploading = ref(false)
 const showAdvanceModal = ref(false)
+const showAdjustmentForm = ref(false)
 const supportsDocumentDelete = !import.meta.env.VITE_API_URL
 
 onMounted(async () => {
@@ -408,6 +412,60 @@ function badgeCls(s) {
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+
+          <!-- ── 1C: Báo cáo kết quả ────────────────────────────────── -->
+          <div v-if="chiTiet.trangThai === 'DANG_THUC_HIEN'" class="card mt-4">
+            <div class="card-header">
+              <h3 class="card-title">Báo cáo kết quả</h3>
+            </div>
+            <div class="card-body">
+              <SubmitResultReportSection
+                :topic-id="chiTiet.id"
+                :trang-thai="chiTiet.trangThai"
+                @submitted="showToast('success', 'P.NCKH sẽ xem xét và xác nhận đủ điều kiện nghiệm thu.')"
+              />
+            </div>
+          </div>
+
+          <!-- ── 1D: Rút đề tài ─────────────────────────────────────── -->
+          <div class="card mt-4">
+            <div class="card-header">
+              <h3 class="card-title" style="color: var(--color-error-text, #dc2626)">Rút đề tài</h3>
+            </div>
+            <div class="card-body">
+              <WithdrawRequestSection
+                :topic-id="chiTiet.id"
+                :trang-thai="chiTiet.trangThai"
+                :existing-withdraw="chiTiet.withdrawRequest ?? null"
+                @created="store.layChiTiet(chiTiet.id)"
+              />
+            </div>
+          </div>
+
+          <!-- ── 1E: Điều chỉnh dự toán ─────────────────────────────── -->
+          <div v-if="chiTiet.trangThai === 'DANG_THUC_HIEN'" class="card mt-4">
+            <div class="card-header">
+              <h3 class="card-title">Điều chỉnh dự toán</h3>
+              <button
+                v-if="!showAdjustmentForm"
+                class="btn btn-secondary btn-sm"
+                @click="showAdjustmentForm = true"
+              >
+                + Tạo yêu cầu
+              </button>
+            </div>
+            <div class="card-body">
+              <Transition name="slide-down">
+                <CreateAdjustmentForm
+                  v-if="showAdjustmentForm"
+                  :topic-id="chiTiet.id"
+                  :based-on-version="chiTiet.budgetProposalVersion ?? 0"
+                  @success="showAdjustmentForm = false; showToast('success', 'Đã gửi yêu cầu điều chỉnh dự toán.')"
+                  @cancel="showAdjustmentForm = false"
+                />
+              </Transition>
             </div>
           </div>
 

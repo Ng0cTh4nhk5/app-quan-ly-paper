@@ -3,7 +3,10 @@ import { ref, watch, computed, onMounted } from 'vue'
 import { RouterLink, RouterView, useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth.store'
 import api from '@/api/axios'
-import { LayoutDashboard, Inbox, Settings, LogOut, Menu, X } from '@lucide/vue'
+import {
+  LayoutDashboard, Inbox, Settings, LogOut, Menu, X,
+  Clock, Undo2, SlidersHorizontal, BookCheck,
+} from 'lucide-vue-next'
 
 const auth   = useAuthStore()
 const router = useRouter()
@@ -28,9 +31,13 @@ const initials = computed(() => {
 
 const pageTitle = computed(() => {
   const map = {
-    '/nckh/dashboard':  'Tổng quan',
-    '/nckh/inbox':      'Hộp thư đến',
-    '/nckh/dang-xu-ly': 'Đang xử lý',
+    '/nckh/dashboard':       'Tổng quan',
+    '/nckh/inbox':           'Hộp thư đến',
+    '/nckh/dang-xu-ly':      'Đang xử lý',
+    '/nckh/gia-han':         'Duyệt Gia hạn',
+    '/nckh/rut-de-tai':      'Rút đề tài',
+    '/nckh/du-dk-nghiem-thu':'Xác nhận ĐỦ ĐK NT',
+    '/nckh/dieu-chinh-du-toan':'Điều chỉnh Dự toán',
   }
   return map[route.path] ?? 'P.NCKH'
 })
@@ -84,6 +91,20 @@ function logout() { auth.logout(); router.push('/login') }
         </RouterLink>
         <RouterLink to="/nckh/dang-xu-ly">
           <Settings class="nav-icon" :size="18" /> Đang xử lý
+        </RouterLink>
+
+        <span class="sidebar-section-label">Giai đoạn Thực hiện</span>
+        <RouterLink to="/nckh/gia-han">
+          <Clock class="nav-icon" :size="18" style="stroke-width:1.75" /> Duyệt Gia hạn
+        </RouterLink>
+        <RouterLink to="/nckh/rut-de-tai">
+          <Undo2 class="nav-icon" :size="18" style="stroke-width:1.75" /> Rút đề tài
+        </RouterLink>
+        <RouterLink to="/nckh/du-dk-nghiem-thu">
+          <BookCheck class="nav-icon" :size="18" style="stroke-width:1.75" /> ĐỦ ĐK Nghiệm thu
+        </RouterLink>
+        <RouterLink to="/nckh/dieu-chinh-du-toan">
+          <SlidersHorizontal class="nav-icon" :size="18" style="stroke-width:1.75" /> Dự toán
         </RouterLink>
       </nav>
 

@@ -45,10 +45,10 @@ const routes = [
       { path: 'de-tai/:id',     component: () => import('@/pages/nckh/ChiTietDetai.vue') },
       { path: 'de-tai/:id/hop-dong', component: () => import('@/pages/nckh/SoanHopDong.vue') },
       // ── Sprint N+1 ──────────────────────────────────────────────
-      { path: 'gia-han',        component: () => import('@/pages/nckh/DanhSachGiaHan.vue') },
-      { path: 'xac-nhan-du-dk-nt', component: () => import('@/pages/nckh/XacNhanDuDKNT.vue') },
-      { path: 'dieu-chinh-du-toan', component: () => import('@/pages/nckh/DieuChinhDuToan.vue') },
-      { path: 'rut-de-tai',     component: () => import('@/pages/nckh/DanhSachRutDeTai.vue') },
+      { path: 'gia-han',              component: () => import('@/pages/nckh/DanhSachGiaHan.vue') },
+      { path: 'du-dk-nghiem-thu',     component: () => import('@/pages/nckh/XacNhanDuDKNT.vue') },
+      { path: 'dieu-chinh-du-toan',   component: () => import('@/pages/nckh/DieuChinhDuToan.vue') },
+      { path: 'rut-de-tai',           component: () => import('@/pages/nckh/DanhSachRutDeTai.vue') },
     ]
   },
 

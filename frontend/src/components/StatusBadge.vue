@@ -15,6 +15,7 @@ const CONFIG = {
   DANG_LAP_HOP_DONG: { label: 'Đang lập HĐ', cls: 'badge-info', dot: '#06B6D4' },
   DANG_THUC_HIEN: { label: 'Đang thực hiện', cls: 'badge-success', dot: '#10B981' },
   CHO_NGHIEM_THU: { label: 'Chờ nghiệm thu', cls: 'badge-info', dot: '#6366F1' },
+  DA_NGHIEM_THU: { label: 'Đã nghiệm thu', cls: 'badge-success', dot: '#4F46E5' },
   CHO_CHINH_SUA_SAU_NGHIEM_THU: { label: 'Chờ sửa sau NT', cls: 'badge-warning', dot: '#7C3AED' },
   CHO_QUYET_TOAN: { label: 'Chờ quyết toán', cls: 'badge-warning', dot: '#F59E0B' },
   DANG_QUYET_TOAN: { label: 'Đang quyết toán', cls: 'badge-warning', dot: '#F97316' },
@@ -26,6 +27,16 @@ const CONFIG = {
   DA_RUT: { label: 'Đã rút', cls: 'badge-secondary', dot: '#64748B' },
   KHONG_NGHIEM_THU: { label: 'Không nghiệm thu', cls: 'badge-danger', dot: '#B91C1C' },
   BI_THU_HOI: { label: 'Bị thu hồi', cls: 'badge-danger', dot: '#7F1D1D' },
+
+  // ── Sprint N+1 — Module statuses ────────────────────────────────────────
+  // Advance (Tạm ứng)
+  CHO_DUYET: { label: 'Chờ duyệt', cls: 'badge-warning', dot: '#D97706' },
+  DA_GIAI_NGAN: { label: 'Đã giải ngân', cls: 'badge-success', dot: '#059669' },
+  // Extension / Withdraw / Budget (shared PENDING/APPROVED/REJECTED)
+  PENDING:  { label: 'Chờ duyệt', cls: 'badge-warning', dot: '#D97706' },
+  APPROVED: { label: 'Đã duyệt',  cls: 'badge-success', dot: '#059669' },
+  REJECTED: { label: 'Từ chối',   cls: 'badge-danger',  dot: '#DC2626' },
+  WITHDRAWN:{ label: 'Đã rút',    cls: 'badge-secondary', dot: '#64748B' },
 }
 
 const cfg = computed(() => CONFIG[props.status] ?? {
