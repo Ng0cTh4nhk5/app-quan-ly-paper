@@ -9,6 +9,7 @@ const routes = [
     if (auth.role === 'GIANG_VIEN')   return '/gv/dashboard'
     if (auth.role === 'NCKH')         return '/nckh/dashboard'
     if (auth.role === 'TO_PHAN_BIEN') return '/pb/de-tai'
+    if (auth.role === 'KE_TOAN')      return '/ketoan/tam-ung'
     return '/login'
   }},
 
@@ -43,6 +44,11 @@ const routes = [
       { path: 'dang-xu-ly',     component: () => import('@/pages/nckh/DangXuLy.vue') },
       { path: 'de-tai/:id',     component: () => import('@/pages/nckh/ChiTietDetai.vue') },
       { path: 'de-tai/:id/hop-dong', component: () => import('@/pages/nckh/SoanHopDong.vue') },
+      // ── Sprint N+1 ──────────────────────────────────────────────
+      { path: 'gia-han',              component: () => import('@/pages/nckh/DanhSachGiaHan.vue') },
+      { path: 'du-dk-nghiem-thu',     component: () => import('@/pages/nckh/XacNhanDuDKNT.vue') },
+      { path: 'dieu-chinh-du-toan',   component: () => import('@/pages/nckh/DieuChinhDuToan.vue') },
+      { path: 'rut-de-tai',           component: () => import('@/pages/nckh/DanhSachRutDeTai.vue') },
     ]
   },
 
@@ -55,6 +61,17 @@ const routes = [
       { path: '',       redirect: '/pb/de-tai' },
       { path: 'de-tai',     component: () => import('@/pages/pb/DanhSachAssigned.vue') },
       { path: 'de-tai/:id', component: () => import('@/pages/pb/DanhGiaForm.vue') },
+    ]
+  },
+
+  // ── KẾ TOÁN ─────────────────────────────────────────────────────────────
+  {
+    path: '/ketoan',
+    component: () => import('@/layouts/KeToanLayout.vue'),
+    meta: { requiresRole: 'KE_TOAN' },
+    children: [
+      { path: '',        redirect: '/ketoan/tam-ung' },
+      { path: 'tam-ung', component: () => import('@/pages/ketoan/DanhSachTamUng.vue') },
     ]
   },
 ]

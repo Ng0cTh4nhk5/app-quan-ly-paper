@@ -1,0 +1,70 @@
+package com.rgms.modules.budget.ctrl;
+
+import com.rgms.modules.budget.entity.BudgetAdjustmentRequest;
+import com.rgms.modules.budget.service.BudgetAdjustmentService;
+import com.rgms.shared.security.CustomUserDetails;
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * BudgetAdjustmentController — Module 1E: Điều chỉnh dự toán.
+ *
+ * GET    /api/v1/topics/{id}/budget-adjustments              → Danh sách
+ * POST   /api/v1/topics/{id}/budget-adjustments              → GV tạo (201)
+ * DELETE /api/v1/budget-adjustments/{adjId}                  → GV rút
+ * PATCH  /api/v1/budget-adjustments/{adjId}/review           → NCKH duyệt
+ */
+@RestController
+@RequestMapping("/api/v1")
+@RequiredArgsConstructor
+public class BudgetAdjustmentController {
+
+    private final BudgetAdjustmentService adjService;
+
+    @GetMapping("/topics/{id}/budget-adjustments")
+    public ResponseEntity<List<BudgetAdjustmentRequest>> list(
+            @PathVariable Long id,
+            @AuthenticationPrincipal CustomUserDetails actor) {
+        return ResponseEntity.ok(adjService.listByTopic(id, actor));
+    }
+
+    @PostMapping("/topics/{id}/budget-adjustments")
+    public ResponseEntity<BudgetAdjustmentRequest> create(
+            @PathVariable Long id,
+            @RequestBody CreateAdjustmentBody body,
+            @AuthenticationPrincipal CustomUserDetails actor) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(adjService.createAdjustment(
+                        id, body.basedOnVersion(), body.reason(), body.items(), actor));
+    }
+
+    @DeleteMapping("/budget-adjustments/{adjId}")
+    public ResponseEntity<BudgetAdjustmentRequest> withdraw(
+            @PathVariable Long adjId,
+            @AuthenticationPrincipal CustomUserDetails actor) {
+        return ResponseEntity.ok(adjService.withdrawAdjustment(adjId, actor));
+    }
+
+    @PatchMapping("/budget-adjustments/{adjId}/review")
+    public ResponseEntity<BudgetAdjustmentRequest> review(
+            @PathVariable Long adjId,
+            @RequestBody ReviewAdjustmentBody body,
+            @AuthenticationPrincipal CustomUserDetails actor) {
+        return ResponseEntity.ok(adjService.reviewAdjustment(adjId, body.approved(), body.feedback(), actor));
+    }
+
+    record CreateAdjustmentBody(
+            Integer basedOnVersion,
+            String reason,
+            List<BudgetAdjustmentService.ItemDto> items
+    ) {}
+
+    record ReviewAdjustmentBody(@NotNull boolean approved, String feedback) {}
+}

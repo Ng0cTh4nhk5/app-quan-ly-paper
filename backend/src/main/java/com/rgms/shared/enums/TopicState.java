@@ -28,6 +28,12 @@ public enum TopicState {
     DANG_LAP_HOP_DONG,
     DANG_THUC_HIEN,
 
+    // ── Nghiệm thu ────────────────────────────────────────────────────────────
+    /** GV đã nộp báo cáo, P.NCKH xác nhận đủ điều kiện nghiệm thu */
+    CHO_NGHIEM_THU,
+    /** Hội đồng nghiệm thu đã thông qua */
+    DA_NGHIEM_THU,
+
     // ── Terminal — Ngoại lệ ──────────────────────────────────────────────────
     BI_TREO,
     BI_TU_CHOI,

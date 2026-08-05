@@ -3,9 +3,17 @@ import { onMounted, ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useDetaiStore } from '@/stores/detai.store'
+import { useTamUngStore } from '@/stores/tamung.store'
+import { useGiaHanStore } from '@/stores/giahan.store'
 import { useToast } from '@/composables/useToast'
 import { validateThuyetMinhFile } from '@/utils/uploadValidation'
+import { canCreateAdvance, canCreateExtension } from '@/utils/actionGuards'
+import { formatVND, formatDateTime } from '@/utils/statusConfig'
 import StatusBadge from '@/components/StatusBadge.vue'
+import CreateAdvanceModal from '@/components/tamung/CreateAdvanceModal.vue'
+import SubmitResultReportSection from '@/components/detai/SubmitResultReportSection.vue'
+import WithdrawRequestSection from '@/components/detai/WithdrawRequestSection.vue'
+import CreateAdjustmentForm from '@/components/budget/CreateAdjustmentForm.vue'
 import {
   AlertTriangle,
   CheckCircle,
@@ -25,16 +33,29 @@ import {
 const route = useRoute()
 const router = useRouter()
 const store = useDetaiStore()
+const tamUngStore = useTamUngStore()
+const giaHanStore = useGiaHanStore()
 const toast = useToast()
 const { chiTiet, loading, error, canActions, actionLoading } = storeToRefs(store)
+const { list: tamUngList } = storeToRefs(tamUngStore)
+const { list: giaHanList } = storeToRefs(giaHanStore)
 
 const uploading = ref(false)
+const showAdvanceModal = ref(false)
+const showAdjustmentForm = ref(false)
 const supportsDocumentDelete = !import.meta.env.VITE_API_URL
 
 onMounted(async () => {
   try {
     await store.layChiTiet(route.params.id)
     await store.layCanActions(route.params.id)
+    // Preload tạm ứng & gia hạn nếu đề tài đang thực hiện
+    if (chiTiet.value?.trangThai === 'DANG_THUC_HIEN') {
+      await Promise.all([
+        tamUngStore.layDanhSach(route.params.id),
+        giaHanStore.layDanhSach(route.params.id),
+      ])
+    }
   } catch {}
 })
 
@@ -49,6 +70,14 @@ const canXemHopDong = computed(() => canActions.value.xemHopDong)
 const taiLieu = computed(() => chiTiet.value?.taiLieu ?? [])
 const auditItems = computed(() => chiTiet.value?.auditLog ?? [])
 const hasThuyetMinh = computed(() => taiLieu.value.some(t => t.loai === 'THUYET_MINH'))
+
+// ── Sprint N+1 action guards ──────────────────────────────────────────────────
+const advanceGuard = computed(() =>
+  canCreateAdvance(chiTiet.value, tamUngList.value, { id: null, role: 'GIANG_VIEN' })
+)
+const extensionGuard = computed(() =>
+  canCreateExtension(chiTiet.value, giaHanList.value, { id: null, role: 'GIANG_VIEN' })
+)
 
 const STEPS = [
   { key: 'DRAFT', label: 'Bản nháp', icon: Edit3 },
@@ -136,6 +165,24 @@ async function xoaTaiLieu(taiLieuId) {
   } catch (e) {
     showToast('error', e.response?.data?.message ?? 'Không thể xóa tài liệu.')
   }
+}
+// Handler sau khi tạo tạm ứng thành công
+async function onAdvanceCreated(data) {
+  showAdvanceModal.value = false
+  showToast('success', `Đã gửi đề nghị tạm ứng đợt ${data.dotThu}.`)
+}
+
+// Badge helpers dùng trong tab
+const STATUS_LABELS = {
+  CHO_DUYET: 'Chờ duyệt', DA_GIAI_NGAN: 'Đã giải ngân', BI_TU_CHOI: 'Từ chối',
+  PENDING: 'Chờ duyệt', APPROVED: 'Đã duyệt', REJECTED: 'Từ chối',
+}
+function statusLabel(s) { return STATUS_LABELS[s] ?? s }
+function badgeCls(s) {
+  if (['CHO_DUYET','PENDING'].includes(s)) return 'badge-warning'
+  if (['DA_GIAI_NGAN','APPROVED'].includes(s)) return 'badge-success'
+  if (['BI_TU_CHOI','REJECTED'].includes(s)) return 'badge-danger'
+  return 'badge-secondary'
 }
 </script>
 
@@ -306,6 +353,122 @@ async function xoaTaiLieu(taiLieuId) {
               </div>
             </div>
           </div>
+
+          <!-- ── Tab Tạm ứng (Sprint N+1 1A) ───────────────────────────────── -->
+          <div v-if="chiTiet.trangThai === 'DANG_THUC_HIEN'" class="card mt-4">
+            <div class="card-header">
+              <h3 class="card-title">Tạm ứng kinh phí</h3>
+              <button
+                v-if="advanceGuard.allowed"
+                class="btn btn-primary btn-sm flex items-center gap-2"
+                @click="showAdvanceModal = true"
+              >
+                + Tạo đề nghị
+              </button>
+              <span v-else-if="advanceGuard.reason" class="reason-hint">{{ advanceGuard.reason }}</span>
+            </div>
+            <div class="card-body">
+              <div v-if="tamUngStore.loading" class="skeleton" style="height:48px;border-radius:6px" />
+              <div v-else-if="!tamUngList.length" class="empty-docs">
+                <span>Chưa có đề nghị tạm ứng nào.</span>
+              </div>
+              <div v-else class="document-list">
+                <div v-for="a in tamUngList" :key="a.id" class="advance-row">
+                  <div class="advance-row-left">
+                    <span class="advance-dot">Đợt {{ a.dotThu }}</span>
+                    <span class="advance-amount mono">{{ formatVND(a.amount) }}</span>
+                    <span v-if="a.purpose" class="advance-purpose">{{ a.purpose }}</span>
+                  </div>
+                  <div class="advance-row-right">
+                    <span class="badge" :class="badgeCls(a.status)">{{ statusLabel(a.status) }}</span>
+                    <span class="advance-date mono">{{ formatDateTime(a.createdAt) }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── Tab Gia hạn (Sprint N+1 1B) ───────────────────────────────── -->
+          <div v-if="chiTiet.trangThai === 'DANG_THUC_HIEN'" class="card mt-4">
+            <div class="card-header">
+              <h3 class="card-title">Gia hạn thực hiện</h3>
+              <span v-if="!extensionGuard.allowed && extensionGuard.reason" class="reason-hint">
+                {{ extensionGuard.reason }}
+              </span>
+            </div>
+            <div class="card-body">
+              <div v-if="giaHanStore.loading" class="skeleton" style="height:48px;border-radius:6px" />
+              <div v-else-if="!giaHanList.length" class="empty-docs">
+                <span>Chưa có yêu cầu gia hạn nào.</span>
+              </div>
+              <div v-else class="document-list">
+                <div v-for="e in giaHanList" :key="e.id" class="advance-row">
+                  <div class="advance-row-left">
+                    <span class="advance-purpose">→ {{ e.proposedEndDate }}</span>
+                    <span v-if="e.reason" class="advance-purpose muted">{{ e.reason }}</span>
+                  </div>
+                  <div class="advance-row-right">
+                    <span class="badge" :class="badgeCls(e.status)">{{ statusLabel(e.status) }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── 1C: Báo cáo kết quả ────────────────────────────────── -->
+          <div v-if="chiTiet.trangThai === 'DANG_THUC_HIEN'" class="card mt-4">
+            <div class="card-header">
+              <h3 class="card-title">Báo cáo kết quả</h3>
+            </div>
+            <div class="card-body">
+              <SubmitResultReportSection
+                :topic-id="chiTiet.id"
+                :trang-thai="chiTiet.trangThai"
+                @submitted="showToast('success', 'P.NCKH sẽ xem xét và xác nhận đủ điều kiện nghiệm thu.')"
+              />
+            </div>
+          </div>
+
+          <!-- ── 1D: Rút đề tài ─────────────────────────────────────── -->
+          <div class="card mt-4">
+            <div class="card-header">
+              <h3 class="card-title" style="color: var(--color-error-text, #dc2626)">Rút đề tài</h3>
+            </div>
+            <div class="card-body">
+              <WithdrawRequestSection
+                :topic-id="chiTiet.id"
+                :trang-thai="chiTiet.trangThai"
+                :existing-withdraw="chiTiet.withdrawRequest ?? null"
+                @created="store.layChiTiet(chiTiet.id)"
+              />
+            </div>
+          </div>
+
+          <!-- ── 1E: Điều chỉnh dự toán ─────────────────────────────── -->
+          <div v-if="chiTiet.trangThai === 'DANG_THUC_HIEN'" class="card mt-4">
+            <div class="card-header">
+              <h3 class="card-title">Điều chỉnh dự toán</h3>
+              <button
+                v-if="!showAdjustmentForm"
+                class="btn btn-secondary btn-sm"
+                @click="showAdjustmentForm = true"
+              >
+                + Tạo yêu cầu
+              </button>
+            </div>
+            <div class="card-body">
+              <Transition name="slide-down">
+                <CreateAdjustmentForm
+                  v-if="showAdjustmentForm"
+                  :topic-id="chiTiet.id"
+                  :based-on-version="chiTiet.budgetProposalVersion ?? 0"
+                  @success="showAdjustmentForm = false; showToast('success', 'Đã gửi yêu cầu điều chỉnh dự toán.')"
+                  @cancel="showAdjustmentForm = false"
+                />
+              </Transition>
+            </div>
+          </div>
+
         </div>
 
         <div class="detail-sidebar">
@@ -379,6 +542,18 @@ async function xoaTaiLieu(taiLieuId) {
         </div>
       </div>
     </template>
+
+    <!-- CreateAdvanceModal -->
+    <Teleport to="body">
+      <CreateAdvanceModal
+        v-if="showAdvanceModal"
+        :topic-id="Number(route.params.id)"
+        :kinh-phi="chiTiet?.kinhPhi ?? 0"
+        :da-giai-ngan="chiTiet?.tongTamUngDaGiaiNgan ?? 0"
+        @close="showAdvanceModal = false"
+        @success="onAdvanceCreated"
+      />
+    </Teleport>
   </div>
 </template>
 
@@ -578,4 +753,24 @@ async function xoaTaiLieu(taiLieuId) {
     justify-content: flex-end;
   }
 }
+.advance-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.advance-row:last-child { border-bottom: none; }
+.advance-row-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.advance-row-right { display: flex; align-items: center; gap: var(--space-2); flex-shrink: 0; }
+.advance-dot { font-size: 11px; font-weight: 700; color: var(--color-accent); }
+.advance-amount { font-family: var(--font-mono); font-size: 14px; font-weight: 600; color: var(--color-text-primary); }
+.advance-purpose { font: var(--text-sm); color: var(--color-text-secondary); }
+.advance-purpose.muted { color: var(--color-text-muted); }
+.advance-date { font-size: 11px; color: var(--color-text-muted); }
+.reason-hint { font: var(--text-sm); color: var(--color-text-muted); font-style: italic; }
+
+/* mt-4 utility class */
+.mt-4 { margin-top: var(--space-4); }
 </style>
