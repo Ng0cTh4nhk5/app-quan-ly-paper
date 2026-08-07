@@ -112,6 +112,16 @@ public class DeTai {
     @Column(name = "gv_da_dong_y_hop_dong")
     private Boolean gvDaDongYHopDong = false;
 
+    // ── Báo cáo kết quả flag ──────────────────────────────────────────────────
+
+    /**
+     * Flag: GV đã nộp ít nhất 1 báo cáo kết quả.
+     * Guard bắt buộc trong ResultReportService.confirmEligible() — phải = true trước khi NCKH xác nhận.
+     * Set = true trong submitReport() — KHÔNG bao giờ reset về false.
+     */
+    @Column(name = "bao_cao_da_nop", nullable = false)
+    private Boolean baoCaoDaNop = false;
+
     // ── Timestamps ────────────────────────────────────────────────────────────
 
     @Column(name = "created_at", nullable = false, updatable = false)

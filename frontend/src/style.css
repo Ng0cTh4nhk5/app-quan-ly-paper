@@ -191,6 +191,32 @@ a:hover { color: var(--color-accent-hover); }
 .card-title { font: var(--text-h3); color: var(--color-text-primary); }
 .card-body  { padding: var(--space-6); }
 
+/* Action button in card header (Sprint N+1 pattern) */
+.btn-card-action {
+  display: inline-flex; align-items: center; gap: var(--sp-1);
+  padding: var(--sp-1) var(--sp-3);
+  background: transparent;
+  color: var(--color-accent);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  font: var(--text-body-sm, 12px/1.4 var(--font-sans)); font-weight: 500;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+  min-height: 28px;
+}
+.btn-card-action:hover:not(:disabled) { background: var(--color-accent-light, #F0FDFA); }
+.btn-card-action:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Inline hint bar below card header */
+.reason-hint-bar {
+  padding: var(--sp-2) var(--sp-4) var(--sp-2) var(--sp-6);
+  background: var(--color-warning-bg);
+  border-bottom: 1px solid var(--color-warning-border);
+  font: var(--text-body-sm, 12px/1.4 var(--font-sans)); color: var(--color-warning-text);
+}
+
+
+
 /* ── BUTTONS ───────────────────────────────────── */
 .btn {
   display: inline-flex;

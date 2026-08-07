@@ -11,6 +11,7 @@ import { canCreateAdvance, canCreateExtension } from '@/utils/actionGuards'
 import { formatVND, formatDateTime } from '@/utils/statusConfig'
 import StatusBadge from '@/components/StatusBadge.vue'
 import CreateAdvanceModal from '@/components/tamung/CreateAdvanceModal.vue'
+import CreateExtensionModal from '@/components/giahan/CreateExtensionModal.vue'
 import SubmitResultReportSection from '@/components/detai/SubmitResultReportSection.vue'
 import WithdrawRequestSection from '@/components/detai/WithdrawRequestSection.vue'
 import CreateAdjustmentForm from '@/components/budget/CreateAdjustmentForm.vue'
@@ -42,6 +43,7 @@ const { list: giaHanList } = storeToRefs(giaHanStore)
 
 const uploading = ref(false)
 const showAdvanceModal = ref(false)
+const showExtensionModal = ref(false)
 const showAdjustmentForm = ref(false)
 const supportsDocumentDelete = !import.meta.env.VITE_API_URL
 
@@ -392,9 +394,17 @@ function badgeCls(s) {
           <div v-if="chiTiet.trangThai === 'DANG_THUC_HIEN'" class="card mt-4">
             <div class="card-header">
               <h3 class="card-title">Gia hạn thực hiện</h3>
-              <span v-if="!extensionGuard.allowed && extensionGuard.reason" class="reason-hint">
-                {{ extensionGuard.reason }}
-              </span>
+              <button
+                class="btn-card-action"
+                :disabled="!extensionGuard.allowed"
+                :title="extensionGuard.reason ?? 'Tạo đề nghị gia hạn'"
+                @click="showExtensionModal = true"
+              >
+                + Tạo đề nghị
+              </button>
+            </div>
+            <div v-if="!extensionGuard.allowed && extensionGuard.reason" class="reason-hint-bar">
+              {{ extensionGuard.reason }}
             </div>
             <div class="card-body">
               <div v-if="giaHanStore.loading" class="skeleton" style="height:48px;border-radius:6px" />
@@ -414,6 +424,18 @@ function badgeCls(s) {
               </div>
             </div>
           </div>
+
+          <!-- Modal Tạo đề nghị gia hạn -->
+          <Teleport to="body">
+            <CreateExtensionModal
+              v-if="showExtensionModal"
+              :topic-id="chiTiet.id"
+              :ngay-ket-thuc-hop-dong="chiTiet.ngayKetThuc"
+              :dang-co-pending="giaHanList.some(e => e.status === 'PENDING')"
+              @close="showExtensionModal = false"
+              @success="() => { showExtensionModal = false; giaHanStore.layDanhSach(chiTiet.id) }"
+            />
+          </Teleport>
 
           <!-- ── 1C: Báo cáo kết quả ────────────────────────────────── -->
           <div v-if="chiTiet.trangThai === 'DANG_THUC_HIEN'" class="card mt-4">

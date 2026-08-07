@@ -224,6 +224,20 @@ public class FsmService {
                 default -> invalidTransition(current, event);
             };
 
+            // ── S8: CHO_NGHIEM_THU ───────────────────────────────────────────
+            // Module 1C Sprint N+1: NCKH xác nhận đủ ĐK
+            // TODO Phase 2: Thêm TopicEvent.HOI_DONG_THONG_QUA → DA_NGHIEM_THU
+            case CHO_NGHIEM_THU -> switch (event) {
+                case HE_THONG_TREO -> TopicState.BI_TREO;
+                default -> invalidTransition(current, event);
+            };
+
+            // ── S9: DA_NGHIEM_THU ────────────────────────────────────────────
+            // TODO Phase 2: DA_NGHIEM_THU → Quyết toán flow
+            case DA_NGHIEM_THU -> switch (event) {
+                default -> invalidTransition(current, event);
+            };
+
             // ── Terminal States — không có outgoing transition ─────────────────
             case BI_TREO, BI_TU_CHOI, DA_RUT, DA_HUY ->
                 throw new BusinessException("FSM_TERMINAL_STATE",

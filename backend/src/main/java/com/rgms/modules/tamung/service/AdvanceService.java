@@ -1,8 +1,13 @@
 package com.rgms.modules.tamung.service;
 
 import com.rgms.exception.BusinessException;
+import com.rgms.modules.detai.entity.AuditLog;
 import com.rgms.modules.detai.entity.DeTai;
+import com.rgms.modules.detai.repo.AuditLogRepository;
 import com.rgms.modules.detai.repo.DeTaiRepository;
+import com.rgms.modules.email.EmailService;
+import com.rgms.modules.nguoidung.entity.NguoiDung;
+import com.rgms.modules.nguoidung.repository.NguoiDungRepository;
 import com.rgms.modules.tamung.dto.*;
 import com.rgms.modules.tamung.entity.AdvanceRequest;
 import com.rgms.modules.tamung.entity.AdvanceStatus;
@@ -10,6 +15,7 @@ import com.rgms.modules.tamung.repo.AdvanceRequestRepository;
 import com.rgms.shared.enums.TopicState;
 import com.rgms.shared.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 /**
  * AdvanceService — Nghiệp vụ tạm ứng kinh phí (Module 1A).
@@ -31,16 +38,20 @@ import java.util.List;
  *   7. AuditLog (TODO: inject AuditLogService khi sẵn sàng)
  *   8. Notification (TODO: inject NotificationService khi sẵn sàng)
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class AdvanceService {
 
-    // Tỷ lệ tạm ứng tối đa mặc định nếu chưa có SystemConfig
+    // Ty le tam ung toi da mac dinh neu chua co SystemConfig
     private static final BigDecimal DEFAULT_MAX_ADVANCE_RATE = new BigDecimal("0.70");
 
     private final AdvanceRequestRepository advanceRepo;
-    private final DeTaiRepository deTaiRepo;
+    private final DeTaiRepository          deTaiRepo;
+    private final AuditLogRepository       auditLogRepo;
+    private final NguoiDungRepository      nguoiDungRepo;
+    private final EmailService             emailService;
 
     // ─── PUBLIC API ───────────────────────────────────────────────────────────
 
@@ -125,8 +136,21 @@ public class AdvanceService {
         entity.setStatus(AdvanceStatus.CHO_DUYET);
         advanceRepo.save(entity);
 
-        // TODO: auditLog.log(actor.getId(), "TAO_TAM_UNG", "advance_requests", entity.getId(), null, entity)
-        // TODO: notification.notifyKeToanNewAdvance(topic, entity)
+        // AuditLog
+        writeAuditLog(topic, actor, "GV_TAO_TAM_UNG", null, null,
+                "{\"amount\":" + req.amount() + ",\"dot\":" + nextDot + "}");
+
+        // Email Ke toan
+        emailService.guiEmail(
+                "ke.toan@rgms.edu.vn",
+                "[RGMS] De nghi tam ung moi can duyet - " + topic.getMaSo(),
+                "generic",
+                Map.of(
+                        "title", "De nghi tam ung moi",
+                        "body", "De tai <b>" + topic.getTenDeTai() + "</b> co de nghi tam ung dot "
+                              + nextDot + " can duyet."
+                )
+        );
 
         return toResponse(entity);
     }
@@ -182,13 +206,48 @@ public class AdvanceService {
         }
         advanceRepo.save(entity);
 
-        // TODO: auditLog.log(actor.getId(), "DUYET_TAM_UNG", "advance_requests", entity.getId(), before, entity)
-        // TODO: notification.notifyGvAdvanceResult(topic, entity)
+        // AuditLog
+        DeTai topicForLog = findTopicOrThrow(entity.getTopicId());
+        String decision = AdvanceDecision.APPROVED.equals(req.decision()) ? "DA_GIAI_NGAN" : "BI_TU_CHOI";
+        writeAuditLog(topicForLog, actor, "KE_TOAN_DUYET_TAM_UNG", "CHO_DUYET", decision,
+                req.feedback() != null ? "{\"feedback\":\"" + req.feedback() + "\"}" : null);
+
+        // Email GV
+        String emailGv = topicForLog.getChuNhiem() != null ? topicForLog.getChuNhiem().getEmail() : null;
+        String resultText = AdvanceDecision.APPROVED.equals(req.decision()) ? "duoc duyet" : "bi tu choi";
+        emailService.guiEmail(
+                emailGv,
+                "[RGMS] De nghi tam ung " + resultText + " - " + topicForLog.getMaSo(),
+                "generic",
+                Map.of(
+                        "title", "De nghi tam ung " + resultText,
+                        "body", "De nghi tam ung dot " + entity.getDotThu()
+                              + " cua de tai <b>" + topicForLog.getTenDeTai() + "</b> da " + resultText + "."
+                              + (req.feedback() != null ? " Ly do: " + req.feedback() : "")
+                )
+        );
 
         return toResponse(entity);
     }
 
     // ─── PRIVATE HELPERS ──────────────────────────────────────────────────────
+
+    private void writeAuditLog(DeTai topic, CustomUserDetails actor,
+                               String hanhDong, String truoc, String sau, String meta) {
+        NguoiDung actorEntity = nguoiDungRepo.findById(actor.getId()).orElse(null);
+        if (actorEntity == null) {
+            log.warn("writeAuditLog: Khong tim thay NguoiDung id={}", actor.getId());
+            return;
+        }
+        auditLogRepo.save(AuditLog.builder()
+                .deTai(topic)
+                .actor(actorEntity)
+                .hanhDong(hanhDong)
+                .trangThaiTruoc(truoc)
+                .trangThaiSau(sau)
+                .meta(meta)
+                .build());
+    }
 
     private DeTai findTopicOrThrow(Long topicId) {
         return deTaiRepo.findById(topicId)
@@ -205,7 +264,7 @@ public class AdvanceService {
                 e.getPurpose(),
                 e.getStatus() != null ? e.getStatus().name() : null,
                 e.getFeedback(),
-                null,   // TODO: join với NguoiDung để lấy tên reviewedBy
+                e.getReviewedByUserId() != null ? nguoiDungRepo.findById(e.getReviewedByUserId()).map(NguoiDung::getHoTen).orElse(null) : null,
                 e.getReviewedAt(),
                 e.getCreatedAt()
         );

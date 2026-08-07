@@ -1,17 +1,23 @@
 package com.rgms.modules.giahan.service;
 
 import com.rgms.exception.BusinessException;
+import com.rgms.modules.detai.entity.AuditLog;
 import com.rgms.modules.detai.entity.DeTai;
 import com.rgms.modules.detai.entity.HopDong;
+import com.rgms.modules.detai.repo.AuditLogRepository;
 import com.rgms.modules.detai.repo.DeTaiRepository;
 import com.rgms.modules.detai.repo.HopDongRepository;
+import com.rgms.modules.email.EmailService;
 import com.rgms.modules.giahan.dto.*;
 import com.rgms.modules.giahan.entity.ExtensionRequest;
 import com.rgms.modules.giahan.entity.ExtensionStatus;
 import com.rgms.modules.giahan.repo.ExtensionRequestRepository;
+import com.rgms.modules.nguoidung.entity.NguoiDung;
+import com.rgms.modules.nguoidung.repository.NguoiDungRepository;
 import com.rgms.shared.enums.TopicState;
 import com.rgms.shared.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 /**
  * ExtensionService — Nghiệp vụ gia hạn thực hiện (Module 1B).
@@ -26,14 +33,18 @@ import java.util.List;
  * ⚠️ Q-01 (open question): Nếu NCKH duyệt approvedEndDate < proposedEndDate GV xin,
  * có hợp lệ không? Tạm thời cho phép — để TODO và hỏi BA.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class ExtensionService {
 
     private final ExtensionRequestRepository extRepo;
-    private final DeTaiRepository deTaiRepo;
-    private final HopDongRepository hopDongRepo;
+    private final DeTaiRepository            deTaiRepo;
+    private final HopDongRepository          hopDongRepo;
+    private final AuditLogRepository         auditLogRepo;
+    private final NguoiDungRepository        nguoiDungRepo;
+    private final EmailService               emailService;
 
     @Transactional(readOnly = true)
     public List<ExtensionResponse> listByTopic(Long topicId, CustomUserDetails actor) {
@@ -81,8 +92,21 @@ public class ExtensionService {
         entity.setStatus(ExtensionStatus.PENDING);
         extRepo.save(entity);
 
-        // TODO: notification.notifyNckhNewExtension(topic, entity)
-        // TODO: auditLog
+        // AuditLog
+        writeAuditLog(topic, actor, "GV_TAO_GIA_HAN", null, null,
+                "{\"proposedEndDate\":\"" + req.proposedEndDate() + "\"}");
+
+        // Email NCKH
+        emailService.guiEmail(
+                "phong.nckh@rgms.edu.vn",
+                "[RGMS] Yeu cau gia han moi - " + topic.getMaSo(),
+                "generic",
+                Map.of(
+                        "title", "Yeu cau gia han moi",
+                        "body", "De tai <b>" + topic.getTenDeTai() + "</b> co yeu cau gia han den "
+                              + req.proposedEndDate() + " can duyet."
+                )
+        );
 
         return toResponse(entity);
     }
@@ -126,16 +150,39 @@ public class ExtensionService {
         }
         extRepo.save(entity);
 
-        // TODO: notification.notifyGvExtensionResult(entity)
+        // AuditLog
+        DeTai topicForLog = findTopicOrThrow(entity.getTopicId());
+        String decision = ExtensionDecision.APPROVED.equals(req.decision()) ? "APPROVED" : "REJECTED";
+        writeAuditLog(topicForLog, actor, "NCKH_DUYET_GIA_HAN", "PENDING", decision,
+                req.feedback() != null ? "{\"feedback\":\"" + req.feedback() + "\"}" : null);
+
+        // Email GV
+        String emailGv = topicForLog.getChuNhiem() != null ? topicForLog.getChuNhiem().getEmail() : null;
+        String resultText = ExtensionDecision.APPROVED.equals(req.decision()) ? "duoc duyet" : "bi tu choi";
+        emailService.guiEmail(
+                emailGv,
+                "[RGMS] Yeu cau gia han " + resultText + " - " + topicForLog.getMaSo(),
+                "generic",
+                Map.of(
+                        "title", "Yeu cau gia han " + resultText,
+                        "body", "Yeu cau gia han cua de tai <b>" + topicForLog.getTenDeTai() + "</b> da "
+                              + resultText + "."
+                              + (ExtensionDecision.APPROVED.equals(req.decision())
+                                  ? " Ngay ket thuc moi: " + entity.getApprovedEndDate() + "."
+                                  : " Ly do: " + req.feedback())
+                )
+        );
+
         return toResponse(entity);
     }
 
     /**
-     * NCKH gia hạn hàng loạt — cộng additionalDays cho tất cả đề tài DANG_THUC_HIEN.
+     * NCKH gia han hang loat - cong additionalDays cho tat ca de tai DANG_THUC_HIEN.
+     * Sau khi cap nhat: gui email toi tung GV va ghi AuditLog cho tung de tai.
      */
     public int bulkExtend(BulkExtendRequest req, CustomUserDetails actor) {
         if (!"NCKH".equals(actor.getRole()))
-            throw BusinessException.forbidden("Chỉ P.NCKH mới được gia hạn hàng loạt.");
+            throw BusinessException.forbidden("Chi P.NCKH moi duoc gia han hang loat.");
 
         List<DeTai> dangThucHien = deTaiRepo.findAllByStatus(TopicState.DANG_THUC_HIEN);
         int count = 0;
@@ -144,15 +191,52 @@ public class ExtensionService {
                 hd.setNgayKetThuc(hd.getNgayKetThuc().plusDays(req.additionalDays()));
                 hopDongRepo.save(hd);
             });
+
+            // AuditLog cho tung de tai
+            writeAuditLog(topic, actor, "NCKH_GIA_HAN_HANG_LOAT", null, null,
+                    "{\"additionalDays\":" + req.additionalDays()
+                    + (req.reason() != null ? ",\"reason\":\"" + req.reason() + "\"" : "") + "}");
+
+            // Email GV (async)
+            String emailGv = topic.getChuNhiem() != null ? topic.getChuNhiem().getEmail() : null;
+            emailService.guiEmail(
+                    emailGv,
+                    "[RGMS] Thong bao gia han de tai - " + topic.getMaSo(),
+                    "generic",
+                    Map.of(
+                            "title", "De tai duoc gia han them " + req.additionalDays() + " ngay",
+                            "body", "De tai <b>" + topic.getTenDeTai() + "</b> da duoc P.NCKH gia han them "
+                                  + "<b>" + req.additionalDays() + " ngay</b>."
+                                  + (req.reason() != null ? " Ly do: " + req.reason() : "")
+                    )
+            );
+
             count++;
         }
-        // TODO: email broadcast toàn bộ GV
         return count;
     }
 
+
     private DeTai findTopicOrThrow(Long topicId) {
         return deTaiRepo.findById(topicId)
-                .orElseThrow(() -> new BusinessException("Không tìm thấy đề tài #" + topicId + ".", HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new BusinessException("Khong tim thay de tai #" + topicId + ".", HttpStatus.NOT_FOUND));
+    }
+
+    private void writeAuditLog(DeTai topic, CustomUserDetails actor,
+                               String hanhDong, String truoc, String sau, String meta) {
+        NguoiDung actorEntity = nguoiDungRepo.findById(actor.getId()).orElse(null);
+        if (actorEntity == null) {
+            log.warn("writeAuditLog: Khong tim thay NguoiDung id={}", actor.getId());
+            return;
+        }
+        auditLogRepo.save(AuditLog.builder()
+                .deTai(topic)
+                .actor(actorEntity)
+                .hanhDong(hanhDong)
+                .trangThaiTruoc(truoc)
+                .trangThaiSau(sau)
+                .meta(meta)
+                .build());
     }
 
     private ExtensionResponse toResponse(ExtensionRequest e) {
