@@ -31,6 +31,10 @@ public class DeTai {
     @Column(name = "id", updatable = false, nullable = false)
     private Long id;
 
+    @Version
+    @Column(name = "version", nullable = false)
+    private Integer version = 0;
+
     // ── Thông tin cơ bản ──────────────────────────────────────────────────────
 
     @Column(name = "ma_so", unique = true, length = 50)

@@ -40,7 +40,7 @@ public class BusinessException extends RuntimeException {
      * Full constructor.
      */
     public BusinessException(String errorCode, String message, HttpStatus status) {
-        super("[" + errorCode + "] " + message);
+        super(message);
         this.status = status;
         this.errorCode = errorCode;
     }

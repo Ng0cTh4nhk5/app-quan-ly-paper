@@ -28,18 +28,29 @@ public enum TopicState {
     DANG_LAP_HOP_DONG,
     DANG_THUC_HIEN,
 
+    // ── Nghiệm thu & Quyết toán ──────────────────────────────────────────────
+    CHO_NGHIEM_THU,
+    CHO_CHINH_SUA_SAU_NGHIEM_THU,
+    CHO_QUYET_TOAN,
+    DANG_QUYET_TOAN,
+    CHO_HOAN_TRA_TAM_UNG,
+
     // ── Terminal — Ngoại lệ ──────────────────────────────────────────────────
+    HOAN_TAT,
     BI_TREO,
     BI_TU_CHOI,
     DA_RUT,
-    DA_HUY;
+    DA_HUY,
+    KHONG_NGHIEM_THU,
+    BI_THU_HOI;
 
     /**
      * EnumSet chứa tất cả terminal states — lookup O(1) thay vì O(n) với chuỗi ||.
      * Dùng EnumSet thay vì Set.of() vì EnumSet tối ưu hóa nội bộ bằng bit vector.
      */
     private static final EnumSet<TopicState> TERMINAL_STATES =
-            EnumSet.of(BI_TREO, BI_TU_CHOI, DA_RUT, DA_HUY);
+            EnumSet.of(HOAN_TAT, BI_TREO, BI_TU_CHOI, DA_RUT, DA_HUY,
+                    KHONG_NGHIEM_THU, BI_THU_HOI);
 
     /**
      * Terminal state = không có outgoing transition nào.

@@ -16,6 +16,7 @@ import java.util.List;
 public class DeTaiDetailResponse {
 
     private Long id;
+    private Integer version;
     private String maSo;
     private String tenDeTai;
     private String trangThai;

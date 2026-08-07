@@ -55,6 +55,11 @@ public class FsmService {
      * @throws BusinessException nếu: đề tài không tồn tại, terminal state, event không hợp lệ
      */
     public DeTai transition(Long deTaiId, TopicEvent event, Long actorId) {
+        return transition(deTaiId, event, actorId, "INFO", null);
+    }
+
+    public DeTai transition(Long deTaiId, TopicEvent event, Long actorId,
+                            String severity, String meta) {
 
         // 1. Load đề tài
         DeTai deTai = deTaiRepository.findById(deTaiId)
@@ -87,6 +92,8 @@ public class FsmService {
                 .hanhDong(event.name())
                 .trangThaiTruoc(currentState.name())
                 .trangThaiSau(nextState.name())
+                .severity(severity)
+                .meta(meta)
                 .build());
 
         log.info("[FSM] DeTai={} | {} + {} → {} | Actor={}",
@@ -144,7 +151,8 @@ public class FsmService {
             case DRAFT -> switch (event) {
                 case GV_GUI_HO_SO  -> TopicState.CHO_PNCKH_XEM_XET;
                 case HE_THONG_TREO -> TopicState.BI_TREO;
-                case GV_RUT        -> TopicState.DA_RUT;
+                case XAC_NHAN_RUT  -> TopicState.DA_RUT;
+                case XAC_NHAN_RUT_CO_TAM_UNG -> TopicState.CHO_HOAN_TRA_TAM_UNG;
                 default -> invalidTransition(current, event);
             };
 
@@ -152,6 +160,8 @@ public class FsmService {
             // T03: PNCKH tiếp nhận, bắt đầu xem xét
             case CHO_PNCKH_XEM_XET -> switch (event) {
                 case PNCKH_TIEP_NHAN -> TopicState.DANG_XEM_XET_BOI_PNCKH;
+                case XAC_NHAN_RUT -> TopicState.DA_RUT;
+                case XAC_NHAN_RUT_CO_TAM_UNG -> TopicState.CHO_HOAN_TRA_TAM_UNG;
                 default -> invalidTransition(current, event);
             };
 
@@ -164,7 +174,8 @@ public class FsmService {
                 case PNCKH_YEU_CAU_BO_SUNG -> TopicState.CHO_BO_SUNG_HO_SO;
                 case PNCKH_LAP_TO_PB       -> TopicState.DANG_PHAN_BIEN;
                 case PNCKH_TU_CHOI         -> TopicState.BI_TU_CHOI;
-                case GV_RUT                -> TopicState.DA_RUT;
+                case XAC_NHAN_RUT           -> TopicState.DA_RUT;
+                case XAC_NHAN_RUT_CO_TAM_UNG -> TopicState.CHO_HOAN_TRA_TAM_UNG;
                 default -> invalidTransition(current, event);
             };
 
@@ -175,7 +186,8 @@ public class FsmService {
             case CHO_BO_SUNG_HO_SO -> switch (event) {
                 case GV_NOP_BO_SUNG -> TopicState.DANG_XEM_XET_BOI_PNCKH;
                 case HE_THONG_TREO  -> TopicState.BI_TREO;
-                case GV_RUT         -> TopicState.DA_RUT;
+                case XAC_NHAN_RUT   -> TopicState.DA_RUT;
+                case XAC_NHAN_RUT_CO_TAM_UNG -> TopicState.CHO_HOAN_TRA_TAM_UNG;
                 default -> invalidTransition(current, event);
             };
 
@@ -190,7 +202,8 @@ public class FsmService {
                 case PNCKH_ACCEPT_PB      -> TopicState.DANG_LAP_HOP_DONG;
                 case PNCKH_TU_CHOI        -> TopicState.BI_TU_CHOI;
                 case HE_THONG_TREO        -> TopicState.BI_TREO;
-                case GV_RUT               -> TopicState.DA_RUT;
+                case XAC_NHAN_RUT         -> TopicState.DA_RUT;
+                case XAC_NHAN_RUT_CO_TAM_UNG -> TopicState.CHO_HOAN_TRA_TAM_UNG;
                 default -> invalidTransition(current, event);
             };
 
@@ -201,7 +214,8 @@ public class FsmService {
             case CHO_CHINH_SUA_THUYET_MINH -> switch (event) {
                 case GV_NOP_SUA_TM  -> TopicState.DANG_PHAN_BIEN;
                 case HE_THONG_TREO  -> TopicState.BI_TREO;
-                case GV_RUT         -> TopicState.DA_RUT;
+                case XAC_NHAN_RUT   -> TopicState.DA_RUT;
+                case XAC_NHAN_RUT_CO_TAM_UNG -> TopicState.CHO_HOAN_TRA_TAM_UNG;
                 default -> invalidTransition(current, event);
             };
 
@@ -212,7 +226,8 @@ public class FsmService {
             case DANG_LAP_HOP_DONG -> switch (event) {
                 case HAI_BEN_KY_HD -> TopicState.DANG_THUC_HIEN;
                 case HE_THONG_TREO -> TopicState.BI_TREO;
-                case GV_RUT        -> TopicState.DA_RUT;
+                case XAC_NHAN_RUT  -> TopicState.DA_RUT;
+                case XAC_NHAN_RUT_CO_TAM_UNG -> TopicState.CHO_HOAN_TRA_TAM_UNG;
                 default -> invalidTransition(current, event);
             };
 
@@ -220,12 +235,18 @@ public class FsmService {
             // Phase 2 sẽ thêm: GV_NOP_BAO_CAO → CHO_NGHIEM_THU
             case DANG_THUC_HIEN -> switch (event) {
                 case HE_THONG_TREO -> TopicState.DA_HUY;   // E09: hủy khi không có tạm ứng
-                case GV_RUT        -> TopicState.DA_RUT;   // E21: rút khi không có tạm ứng
+                case XAC_NHAN_RUT  -> TopicState.DA_RUT;
+                case XAC_NHAN_RUT_CO_TAM_UNG -> TopicState.CHO_HOAN_TRA_TAM_UNG;
                 default -> invalidTransition(current, event);
             };
 
+            case CHO_NGHIEM_THU, CHO_CHINH_SUA_SAU_NGHIEM_THU,
+                 CHO_QUYET_TOAN, DANG_QUYET_TOAN, CHO_HOAN_TRA_TAM_UNG ->
+                    invalidTransition(current, event);
+
             // ── Terminal States — không có outgoing transition ─────────────────
-            case BI_TREO, BI_TU_CHOI, DA_RUT, DA_HUY ->
+            case HOAN_TAT, BI_TREO, BI_TU_CHOI, DA_RUT, DA_HUY,
+                 KHONG_NGHIEM_THU, BI_THU_HOI ->
                 throw new BusinessException("FSM_TERMINAL_STATE",
                         "Trạng thái " + current + " là terminal — không có transition nào.");
         };

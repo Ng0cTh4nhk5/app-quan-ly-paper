@@ -436,22 +436,4 @@ public class DeTaiController {
         return ResponseEntity.ok(topicService.getCanActions(id, currentUser));
     }
 
-    @PostMapping("/{id}/rut-de-tai")
-    @PreAuthorize("hasRole('GIANG_VIEN')")
-    @Operation(
-            summary = "GV rút đề tài",
-            description = "Chủ nhiệm đề tài rút đề tài ra khỏi quy trình xử lý. Áp dụng cho các trạng thái cho phép rút theo FSM."
-    )
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Rút đề tài thành công",
-                    content = @Content(schema = @Schema(implementation = DeTaiResponse.class))),
-            @ApiResponse(responseCode = "403", description = "Không phải chủ nhiệm đề tài"),
-            @ApiResponse(responseCode = "404", description = "Không tìm thấy đề tài"),
-            @ApiResponse(responseCode = "409", description = "Trạng thái đề tài không cho phép rút")
-    })
-    public ResponseEntity<DeTaiResponse> rutDeTai(
-            @Parameter(description = "ID đề tài cần rút", required = true) @PathVariable Long id,
-            @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails currentUser) {
-        return ResponseEntity.ok(topicService.gvRutDeTai(id, currentUser.getId()));
-    }
 }

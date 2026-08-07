@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 public class DeTaiResponse {
 
     private Long id;
+    private Integer version;
     private String maSo;
     private String tenDeTai;
     private String trangThai;

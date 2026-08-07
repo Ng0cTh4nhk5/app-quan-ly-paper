@@ -427,15 +427,8 @@ public class ResearchTopicService {
     }
 
     // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-    // 17. GV RÃšT Äá»€ TÃ€I  [FSM: GV_RUT]
+    // 17. GV rút đề tài được xử lý qua TopicLifecycleService
     // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-    public DeTaiResponse gvRutDeTai(Long id, Long gvId) {
-        requireRole(loadUser(gvId), ROLE_GIANG_VIEN);
-        requireOwner(loadDeTai(id), gvId);
-        DeTai saved = fsmService.transition(id, TopicEvent.GV_RUT, gvId);
-        return deTaiMapper.toResponse(saved);
-    }
-
     // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
     // 18. SCHEDULER: AUTO TREO  [FSM: HE_THONG_TREO]
     // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
@@ -509,7 +502,9 @@ public class ResearchTopicService {
                 && !gvDaDongY && !hasHdFeedback);
         actions.put("rutDeTai", ROLE_GIANG_VIEN.equals(role) && isOwner
                 && Set.of(TopicState.DRAFT, TopicState.CHO_PNCKH_XEM_XET,
-                    TopicState.DANG_XEM_XET_BOI_PNCKH, TopicState.CHO_BO_SUNG_HO_SO).contains(state));
+                    TopicState.DANG_XEM_XET_BOI_PNCKH, TopicState.CHO_BO_SUNG_HO_SO,
+                    TopicState.DANG_PHAN_BIEN, TopicState.CHO_CHINH_SUA_THUYET_MINH,
+                    TopicState.DANG_LAP_HOP_DONG, TopicState.DANG_THUC_HIEN).contains(state));
 
         return actions;
     }

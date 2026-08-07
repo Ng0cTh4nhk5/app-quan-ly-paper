@@ -29,5 +29,6 @@ public enum TopicEvent {
 
     // ── Chấm dứt / Ngoại lệ ─────────────────────────────────────────────────
     HE_THONG_TREO,          // Hệ thống auto-treo khi quá hạn (E1, E2, E6, E8)
-    GV_RUT;                 // GV chủ động rút đề tài (E21)
+    XAC_NHAN_RUT,           // NCKH xác nhận rút, chưa có tạm ứng
+    XAC_NHAN_RUT_CO_TAM_UNG;// NCKH xác nhận rút, đã có tạm ứng
 }

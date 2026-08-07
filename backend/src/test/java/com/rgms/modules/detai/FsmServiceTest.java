@@ -204,13 +204,24 @@ class FsmServiceTest {
         }
 
         @Test
-        @DisplayName("E21: DRAFT + GV_RUT → DA_RUT")
-        void e21_draft_gvRut_chuyenSangDaRut() {
+        @DisplayName("E21: DRAFT + XAC_NHAN_RUT → DA_RUT")
+        void e21_draft_xacNhanRut_chuyenSangDaRut() {
             givenDeTaiAtState(TopicState.DRAFT);
 
-            DeTai result = fsmService.transition(DE_TAI_ID, TopicEvent.GV_RUT, ACTOR_ID, List.of());
+            DeTai result = fsmService.transition(DE_TAI_ID, TopicEvent.XAC_NHAN_RUT, ACTOR_ID, List.of());
 
             assertThat(result.getStatus()).isEqualTo(TopicState.DA_RUT);
+        }
+
+        @Test
+        @DisplayName("E21: DANG_THUC_HIEN + XAC_NHAN_RUT_CO_TAM_UNG → CHO_HOAN_TRA_TAM_UNG")
+        void e21_dangThucHien_coTamUng_chuyenSangChoHoanTra() {
+            givenDeTaiAtState(TopicState.DANG_THUC_HIEN);
+
+            DeTai result = fsmService.transition(
+                    DE_TAI_ID, TopicEvent.XAC_NHAN_RUT_CO_TAM_UNG, ACTOR_ID, List.of());
+
+            assertThat(result.getStatus()).isEqualTo(TopicState.CHO_HOAN_TRA_TAM_UNG);
         }
     }
 

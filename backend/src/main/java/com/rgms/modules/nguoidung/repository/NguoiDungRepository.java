@@ -4,6 +4,7 @@ import com.rgms.modules.nguoidung.entity.NguoiDung;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -17,4 +18,6 @@ public interface NguoiDungRepository extends JpaRepository<NguoiDung, Long> {
     Optional<NguoiDung> findByUsername(String username);
 
     boolean existsByEmail(String email);
+
+    List<NguoiDung> findByVaiTro(String vaiTro);
 }

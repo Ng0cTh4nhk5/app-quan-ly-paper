@@ -22,6 +22,7 @@ public class DeTaiMapper {
     public DeTaiResponse toResponse(DeTai deTai) {
         return DeTaiResponse.builder()
                 .id(deTai.getId())
+                .version(deTai.getVersion())
                 .maSo(deTai.getMaSo())
                 .tenDeTai(deTai.getTenDeTai())
                 .trangThai(deTai.getStatus() != null ? deTai.getStatus().name() : null)
@@ -50,6 +51,7 @@ public class DeTaiMapper {
 
         return DeTaiDetailResponse.builder()
                 .id(deTai.getId())
+                .version(deTai.getVersion())
                 .maSo(deTai.getMaSo())
                 .tenDeTai(deTai.getTenDeTai())
                 .trangThai(deTai.getStatus() != null ? deTai.getStatus().name() : null)
@@ -82,7 +84,8 @@ public class DeTaiMapper {
                 .actor(actorName)
                 .tuTrangThai(log.getTrangThaiTruoc())
                 .sangTrangThai(log.getTrangThaiSau())
-                .ghiChu(log.getMeta())
+                .severity(log.getSeverity())
+                .ghiChu(log.getGhiChu() != null ? log.getGhiChu() : log.getMeta())
                 .createdAt(log.getThoiGian())
                 .build();
     }
