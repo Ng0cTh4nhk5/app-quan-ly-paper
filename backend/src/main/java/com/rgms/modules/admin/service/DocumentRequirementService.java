@@ -1,0 +1,90 @@
+package com.rgms.modules.admin.service;
+
+import com.rgms.exception.BusinessException;
+import com.rgms.exception.ResourceNotFoundException;
+import com.rgms.modules.admin.dto.CreateDocumentRequirementRequest;
+import com.rgms.modules.admin.dto.DocumentRequirementResponse;
+import com.rgms.modules.admin.entity.DocumentRequirementConfig;
+import com.rgms.modules.admin.mapper.DocumentRequirementMapper;
+import com.rgms.modules.admin.repo.BieuMauTemplateRepository;
+import com.rgms.modules.admin.repo.DocumentRequirementConfigRepository;
+import com.rgms.modules.admin.repo.ResearchProgramRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+/**
+ * Service: DocumentRequirementService
+ * Spec Ref: F-AD-03, admin.yaml
+ *
+ * Guard: không trùng biểu mẫu trong cùng giai đoạn + program
+ */
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class DocumentRequirementService {
+
+    private final DocumentRequirementConfigRepository docReqRepo;
+    private final ResearchProgramRepository programRepo;
+    private final BieuMauTemplateRepository templateRepo;
+    private final DocumentRequirementMapper mapper;
+
+    public List<DocumentRequirementResponse> listRequirements(Long programId) {
+        // Verify program exists
+        if (!programRepo.existsById(programId)) {
+            throw new ResourceNotFoundException("Không tìm thấy chương trình NCKH");
+        }
+
+        var requirements = docReqRepo.findByChuongTrinhIdOrderByGiaiDoanAscThuTuHienThiAsc(programId);
+
+        return requirements.stream()
+            .map(req -> {
+                var template = templateRepo.findById(req.getBieuMauId()).orElse(null);
+                return mapper.toResponse(req, template != null ? template.getTenBieuMau() : null);
+            })
+            .collect(Collectors.toList());
+    }
+
+    @Transactional
+    public DocumentRequirementResponse createRequirement(
+        Long programId,
+        CreateDocumentRequirementRequest request
+    ) {
+        // Verify program exists
+        if (!programRepo.existsById(programId)) {
+            throw new ResourceNotFoundException("Không tìm thấy chương trình NCKH");
+        }
+
+        // Verify template exists
+        var template = templateRepo.findById(request.getBieuMauId())
+            .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy biểu mẫu"));
+
+        // Guard: không trùng biểu mẫu trong cùng giai đoạn
+        if (docReqRepo.existsByChuongTrinhIdAndBieuMauIdAndGiaiDoan(
+            programId, request.getBieuMauId(), request.getGiaiDoan()
+        )) {
+            throw new BusinessException("DUPLICATE_DOCUMENT_REQUIREMENT",
+                "Biểu mẫu này đã được quy định trong giai đoạn hiện tại.");
+        }
+
+        var config = DocumentRequirementConfig.builder()
+            .chuongTrinhId(programId)
+            .bieuMauId(request.getBieuMauId())
+            .giaiDoan(request.getGiaiDoan())
+            .isRequired(request.getIsRequired())
+            .isMultiple(request.getIsMultiple() != null ? request.getIsMultiple() : false)
+            .thuTuHienThi(request.getThuTuHienThi() != null ? request.getThuTuHienThi() : 0)
+            .build();
+
+        var saved = docReqRepo.save(config);
+
+        log.info("✅ Created document requirement: programId={}, templateId={}, stage={}",
+            programId, request.getBieuMauId(), request.getGiaiDoan());
+
+        return mapper.toResponse(saved, template.getTenBieuMau());
+    }
+}
