@@ -9,7 +9,7 @@
  */
 import { ref, computed } from "vue";
 import api from "@/api/axios";
-import { Layers, AlertCircle, X } from "lucide-vue-next";
+import { Layers, AlertCircle, X } from "@lucide/vue";
 
 const props = defineProps({
   soLuongDeTai: { type: Number, default: 0 }, // so de tai Dang_Thuc_Hien

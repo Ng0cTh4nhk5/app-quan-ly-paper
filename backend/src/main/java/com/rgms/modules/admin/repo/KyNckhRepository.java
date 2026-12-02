@@ -23,5 +23,7 @@ public interface KyNckhRepository extends JpaRepository<KyNckh, Long> {
 
     boolean existsByTrangThai(CycleStatus trangThai);
 
+    long countByTrangThai(CycleStatus trangThai);
+
     List<KyNckh> findAllByOrderByNamHocDesc();
 }

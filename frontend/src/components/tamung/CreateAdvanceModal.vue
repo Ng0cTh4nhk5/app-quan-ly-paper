@@ -12,7 +12,7 @@
 import { ref, computed } from 'vue'
 import { useTamUngStore } from '@/stores/tamung.store'
 import { formatVND } from '@/utils/statusConfig'
-import { X, CircleDollarSign, AlertCircle } from 'lucide-vue-next'
+import { X, CircleDollarSign, AlertCircle } from '@lucide/vue'
 
 const props = defineProps({
   topicId:     { type: Number, required: true },

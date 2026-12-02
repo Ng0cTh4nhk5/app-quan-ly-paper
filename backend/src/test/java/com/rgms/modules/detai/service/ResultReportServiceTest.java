@@ -2,7 +2,10 @@ package com.rgms.modules.detai.service;
 
 import com.rgms.exception.BusinessException;
 import com.rgms.modules.detai.entity.DeTai;
+import com.rgms.modules.detai.repo.AuditLogRepository;
 import com.rgms.modules.detai.repo.DeTaiRepository;
+import com.rgms.modules.email.EmailService;
+import com.rgms.modules.nguoidung.repository.NguoiDungRepository;
 import com.rgms.modules.nguoidung.entity.NguoiDung;
 import com.rgms.shared.enums.TopicState;
 import com.rgms.shared.security.CustomUserDetails;
@@ -26,7 +29,10 @@ import static org.mockito.Mockito.*;
 @DisplayName("ResultReportService — Unit Tests")
 class ResultReportServiceTest {
 
-    @Mock DeTaiRepository deTaiRepo;
+    @Mock DeTaiRepository     deTaiRepo;
+    @Mock AuditLogRepository  auditLogRepo;
+    @Mock NguoiDungRepository nguoiDungRepo;
+    @Mock EmailService        emailService;
 
     @InjectMocks ResultReportService resultReportService;
 
@@ -47,15 +53,16 @@ class ResultReportServiceTest {
         topic.setChuNhiem(chuNhiem);
 
         gvActor = mock(CustomUserDetails.class);
-        when(gvActor.getId()).thenReturn(50L);
-        when(gvActor.getRole()).thenReturn("GIANG_VIEN");
+        lenient().when(gvActor.getId()).thenReturn(50L);
+        lenient().when(gvActor.getRole()).thenReturn("GIANG_VIEN");
 
         nckhActor = mock(CustomUserDetails.class);
-        when(nckhActor.getRole()).thenReturn("NCKH");
+        lenient().when(nckhActor.getId()).thenReturn(1L);
+        lenient().when(nckhActor.getRole()).thenReturn("NCKH");
 
         strangerActor = mock(CustomUserDetails.class);
-        when(strangerActor.getId()).thenReturn(999L);
-        when(strangerActor.getRole()).thenReturn("GIANG_VIEN");
+        lenient().when(strangerActor.getId()).thenReturn(999L);
+        lenient().when(strangerActor.getRole()).thenReturn("GIANG_VIEN");
     }
 
     // ─────────────────────────────────────────────────────────────────
@@ -72,8 +79,10 @@ class ResultReportServiceTest {
 
             // Trạng thái chưa thay đổi (GV chỉ báo, NCKH phải xác nhận)
             assertThat(result.getStatus()).isEqualTo(TopicState.DANG_THUC_HIEN);
-            // Không cần save vì chỉ ghi nhận (TODO: auditLog)
-            verify(deTaiRepo, never()).save(any());
+            // Đánh dấu đã nộp báo cáo để NCKH có thể xác nhận đủ ĐK NT
+            assertThat(result.getBaoCaoDaNop()).isTrue();
+            verify(deTaiRepo).save(topic);
+            verify(emailService).guiEmail(eq("phong.nckh@rgms.edu.vn"), anyString(), eq("generic"), anyMap());
         }
 
         @Test
@@ -116,6 +125,7 @@ class ResultReportServiceTest {
         @Test
         @DisplayName("✅ NCKH xác nhận đủ ĐK → CHO_NGHIEM_THU")
         void confirm_success() {
+            topic.setBaoCaoDaNop(true);
             when(deTaiRepo.findById(5L)).thenReturn(Optional.of(topic));
             when(deTaiRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -139,11 +149,24 @@ class ResultReportServiceTest {
         @DisplayName("❌ 409 — Đề tài không ở DANG_THUC_HIEN")
         void confirm_conflict_wrongStatus() {
             topic.setStatus(TopicState.CHO_NGHIEM_THU);
+            topic.setBaoCaoDaNop(true);
             when(deTaiRepo.findById(5L)).thenReturn(Optional.of(topic));
 
             var ex = assertThrows(BusinessException.class,
                     () -> resultReportService.confirmEligible(5L, nckhActor));
             assertThat(ex.getStatus().value()).isEqualTo(409);
+        }
+
+        @Test
+        @DisplayName("❌ 409 — GV chưa nộp báo cáo kết quả")
+        void confirm_conflict_reportNotSubmitted() {
+            when(deTaiRepo.findById(5L)).thenReturn(Optional.of(topic));
+
+            var ex = assertThrows(BusinessException.class,
+                    () -> resultReportService.confirmEligible(5L, nckhActor));
+            assertThat(ex.getStatus().value()).isEqualTo(409);
+            assertThat(topic.getStatus()).isEqualTo(TopicState.DANG_THUC_HIEN);
+            verify(deTaiRepo, never()).save(any());
         }
 
         @Test

@@ -1,6 +1,6 @@
 # RGMS Project Knowledge Base cho Frontend
 
-Tài liệu này chưng cất phần BA trong `ba-docs` thành định hướng triển khai FE. Khi sửa hoặc xây mới giao diện, ưu tiên bám theo tài liệu này trước, rồi đối chiếu lại BA gốc khi cần chi tiết nghiệp vụ.
+Tài liệu này chưng cất phần BA trong submodule `docs/` (trước đây là `ba-docs`) thành định hướng triển khai FE. Khi sửa hoặc xây mới giao diện, ưu tiên bám theo tài liệu này trước, rồi đối chiếu lại BA gốc khi cần chi tiết nghiệp vụ.
 
 ## 1. Bản chất dự án
 
@@ -31,7 +31,9 @@ FE không chỉ hiển thị dữ liệu. FE phải giúp người dùng hiểu 
 | `ADMIN` | Người dùng, template, cấu hình, tài khoản tạm, audit log | Bảng quản trị, form cấu hình, audit log read-only |
 | `LANH_DAO` | Theo dõi, báo cáo, thống kê | Dashboard KPI read-only, lọc/xuất báo cáo |
 
-Giai đoạn source hiện tại tập trung rõ vào `GIANG_VIEN`, `NCKH`, `TO_PHAN_BIEN`.
+Source hiện tại đã có giao diện cho `GIANG_VIEN`, `NCKH`, `TO_PHAN_BIEN`, `KE_TOAN` (tạm ứng) và `ADMIN` (thiết lập ban đầu). `HOI_DONG` và `LANH_DAO` chưa có màn riêng.
+
+Mã vai trò chuẩn lấy theo `docs/traceability/glossary.md`: `GIANG_VIEN`, `NCKH`, `TO_PHAN_BIEN`, `HOI_DONG`, `KE_TOAN`, `ADMIN`, `LANH_DAO` (DB constraint V023, `@PreAuthorize` và router FE dùng đúng các mã này).
 
 ## 3. State machine cốt lõi
 
@@ -118,6 +120,9 @@ BA mô tả 32 màn hình/module đầy đủ. Với FE hiện tại, ưu tiên 
 | `/nckh/de-tai/:id/hop-dong` | NCKH | Soạn hợp đồng |
 | `/pb/de-tai` | Tổ phản biện | Danh sách đề tài được giao |
 | `/pb/de-tai/:id` | Tổ phản biện | Form đánh giá phản biện |
+| `/nckh/gia-han`, `/nckh/rut-de-tai`, `/nckh/du-dk-nghiem-thu`, `/nckh/dieu-chinh-du-toan` | NCKH | Sub-flow GĐ 1.7: gia hạn, rút đề tài, xác nhận đủ điều kiện nghiệm thu, điều chỉnh dự toán |
+| `/ketoan/tam-ung` | Kế toán | Duyệt/từ chối tạm ứng |
+| `/admin/dashboard`, `/admin/research-programs`, `/admin/templates`, `/admin/document-requirements`, `/admin/nckh-cycles`, `/admin/system-config` | Admin | Thiết lập ban đầu (Luồng Admin GĐ 0.1–0.2) |
 
 Khi thêm màn mới, ưu tiên đồng bộ với danh sách S-01 đến S-32 trong BA, đặc biệt: tài chính, nghiệm thu, admin, lãnh đạo, notification.
 
@@ -147,7 +152,7 @@ Các entity liên quan hay xuất hiện ở UI:
 | `TamUng`, `QuyetToan`, `ThuHoiTamUng` | Giai đoạn tài chính sau này |
 | `BieuMauTemplate` | Kho biểu mẫu và sinh file tự động |
 
-Lưu ý khác biệt naming: BA dùng enum dạng `Draft`, `Cho_PNCKH_Xem_Xet`; một số code/mock cũ có thể dùng uppercase như `DRAFT`, `CHO_PNCKH_XEM_XET`. Khi chỉnh code, nên chuẩn hóa mapping ở một nơi duy nhất trong component/helper trạng thái.
+Lưu ý khác biệt naming: BA dùng enum dạng `Draft`, `Cho_PNCKH_Xem_Xet`; backend (`TopicState`) và API trả về dạng uppercase `DRAFT`, `CHO_PNCKH_XEM_XET`. Mapping hiển thị tập trung ở `src/utils/statusConfig.js`.
 
 ## 7. File và tài liệu
 
@@ -167,9 +172,10 @@ FE nên luôn có loading, empty, error, success toast cho upload và submit for
 Hướng thiết kế từ BA:
 
 - App là công cụ nội bộ kiểu SaaS, ưu tiên rõ ràng, dày thông tin vừa đủ, không làm landing page.
-- Màu nền chính: `#F7F8FA`; card/nền nổi: `#FFFFFF`; accent: `#6366F1`.
-- Trạng thái thành công: `#10B981`; cảnh báo: `#F59E0B`; nguy hiểm/từ chối: `#EF4444`.
-- Font BA đề xuất: Be Vietnam Pro; code hiện có cần kiểm tra xem đã import đầy đủ chưa.
+- Bảng màu đang dùng: Profile 2 "Slate & Teal" (`docs/uiux-design/design_inspiration_report.md`), cài bằng OKLCH trong `src/design-tokens.css`: primary Teal `#0D9488`, nền `#F8FAFC`, surface `#FFFFFF`, chữ `#0F172A`, viền `#E2E8F0`.
+- Màu trạng thái success / warning / error / info lấy từ token semantic trong `design-tokens.css`, không hard-code mã màu.
+- Font: Inter (đã import), dùng qua `var(--font-sans)`.
+- Kết quả rà soát tuân thủ design: `UI_UX_REVIEW_REPORT.md` ở repo gốc.
 - Desktop là trọng tâm; tablet cần responsive; mobile ngoài phạm vi chính.
 - Mỗi màn cần trả lời nhanh: "Việc gì đang chờ tôi?" và "Tôi có thể bấm gì tiếp?"
 - Lãnh đạo luôn read-only.
@@ -182,24 +188,26 @@ Source hiện đang dùng:
 - Vue 3 + Vite
 - Pinia
 - Vue Router
-- Axios
-- Lucide Vue
-- Mock data trong `src/mock/db.js`
+- Axios — gọi API thật của backend Spring Boot (`/api/v1`), không còn mock data
+- Icon: `@lucide/vue`
 
 Các thư mục chính:
 
 ```text
-source-code/frontend/src
-├── api/axios.js
+app/frontend/src
+├── api/            # axios.js (base URL, JWT, unwrap {success,data}) + admin/budget/giahan/tamung
 ├── components/
 ├── composables/
-├── layouts/
+├── layouts/        # Admin, GV, NCKH, PB, KeToan
 ├── pages/
+│   ├── admin/
 │   ├── gv/
+│   ├── ketoan/
 │   ├── nckh/
 │   └── pb/
-├── router/index.js
+├── router/index.js # meta.requiresRole + checkGvOwner
 ├── stores/
+├── utils/          # actionGuards.js, sopDGuards.js, statusConfig.js, uploadValidation.js
 └── style.css / design-tokens.css
 ```
 
@@ -212,6 +220,8 @@ Khi phát triển tiếp:
 - Component chi tiết đề tài nên là trung tâm: header, status badge, timeline, tabs tài liệu/feedback/hợp đồng/tài chính, action panel theo role.
 
 ## 10. Phase 1 ưu tiên xây dựng
+
+> **Trạng thái (2026-12):** Phase 1 (luồng 1 đến ký hợp đồng) đã xong; Sprint N+1 đã thêm sub-flow GĐ 1.7 (tạm ứng, gia hạn, báo cáo, rút đề tài, điều chỉnh dự toán); Sprint N+2 đã thêm Admin Setup. Chưa làm: Luồng 2 (nghiệm thu), Luồng 3 (quyết toán), dashboard Lãnh đạo, notification. Danh sách tồn đọng kỹ thuật: `backend/OUTSTANDING_ISSUES.md`.
 
 Phase 1: Core Lifecycle từ khởi tạo đến ký hợp đồng.
 
@@ -260,17 +270,14 @@ Trước khi bàn giao:
 
 ## 12. Nguồn BA đã đọc
 
-Các file nền tảng chính:
+Các file nền tảng chính (submodule `docs/` ở repo gốc):
 
-- `ba-docs/reality/core-business.md`
-- `ba-docs/reality/analysis/state-machine.md`
-- `ba-docs/reality/analysis/use-case-permission.md`
-- `ba-docs/reality/analysis/er-diagram.md`
-- `ba-docs/reality/analysis/srs.md`
-- `ba-docs/reality/analysis/srs/02-actor-requirements.md`
-- `ba-docs/reality/analysis/srs/03-supporting-requirements.md`
-- `ba-docs/uiux-design/ui-design-spec/README.md`
-- `ba-docs/plans/phase1/sop-member-c.md`
-- `ba-docs/plans/phase1/sop-member-d.md`
+- `docs/reality/core-business.md`
+- `docs/reality/analysis/state-machine.md`
+- `docs/reality/analysis/use-case-permission.md`
+- `docs/reality/analysis/er-diagram.md`
+- `docs/traceability/glossary.md` — mã vai trò và enum trạng thái chuẩn
+- `docs/contracts/api/modules/*.yaml` — API contract (source of truth cho FE/BE)
+- `docs/uiux-design/design_inspiration_report.md`
 
-Các nhóm tài liệu còn lại trong `ba-docs/specs`, `ba-docs/plans`, `ba-docs/uiux-design` dùng để đối chiếu chi tiết từng giai đoạn khi triển khai sâu hơn.
+Đặc tả chi tiết từng giai đoạn nằm trong `docs/specs/` (`luong-1`, `luong-2`, `luong-3`, `luong-admin`, `luong-ngang`).

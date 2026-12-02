@@ -1,8 +1,8 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { Plus, Edit2, Trash2, Search } from 'lucide-vue-next'
+import { Plus, Edit2, Trash2, Search } from '@lucide/vue'
 import api from '@/api/axios'
-import { useToast } from '@/stores/toast.store'
+import { useToast } from '@/composables/useToast'
 
 const toast = useToast()
 const programs = ref([])
@@ -37,7 +37,7 @@ async function fetchPrograms() {
   loading.value = true
   try {
     const res = await api.get('/admin/research-programs')
-    programs.value = res.data.data || []
+    programs.value = res.data || []
   } catch (err) {
     toast.error('Không thể tải danh sách chương trình')
   } finally {

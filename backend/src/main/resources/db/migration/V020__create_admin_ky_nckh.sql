@@ -4,7 +4,7 @@
 DROP TABLE IF EXISTS ky_nckh CASCADE;
 
 CREATE TABLE ky_nckh (
-    id                          BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    id                          BIGSERIAL PRIMARY KEY,
     ten_ky                      VARCHAR(255) NOT NULL,
     nam_hoc                     INT          NOT NULL,
     ngay_bat_dau_nhan_dang_ky   DATE         NOT NULL,
@@ -12,8 +12,8 @@ CREATE TABLE ky_nckh (
     tong_kinh_phi_dot           DECIMAL(15,2) NULL,
     mo_ta                       TEXT         NULL,
     trang_thai                  VARCHAR(50)  NOT NULL DEFAULT 'CHUAN_BI',
-    created_at                  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at                  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    created_at                  TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at                  TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP ,
 
     CONSTRAINT chk_ky_nckh_trang_thai
         CHECK (trang_thai IN ('CHUAN_BI', 'DANG_MO', 'DA_DONG', 'DA_KET_THUC')),

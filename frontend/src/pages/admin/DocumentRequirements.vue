@@ -1,8 +1,9 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { Plus, Trash2, Search } from 'lucide-vue-next'
+import { Plus, Trash2, Search } from '@lucide/vue'
 import api from '@/api/axios'
-import { useToast } from '@/stores/toast.store'
+import { documentRequirementsApi } from '@/api/admin'
+import { useToast } from '@/composables/useToast'
 
 const toast = useToast()
 const programs = ref([])
@@ -33,7 +34,7 @@ onMounted(async () => {
 async function fetchPrograms() {
   try {
     const res = await api.get('/admin/research-programs')
-    programs.value = res.data.data || []
+    programs.value = res.data || []
     if (programs.value.length > 0) {
       selectedProgramId.value = programs.value[0].id
       fetchRequirements()
@@ -46,7 +47,7 @@ async function fetchPrograms() {
 async function fetchTemplates() {
   try {
     const res = await api.get('/admin/templates')
-    templates.value = res.data.data || []
+    templates.value = res.data || []
   } catch (err) {
     toast.error('Không thể tải danh sách biểu mẫu')
   }
@@ -57,7 +58,7 @@ async function fetchRequirements() {
   loading.value = true
   try {
     const res = await api.get(`/admin/research-programs/${selectedProgramId.value}/document-requirements`)
-    requirements.value = res.data.data || []
+    requirements.value = res.data || []
   } catch (err) {
     toast.error('Không thể tải quy định hồ sơ')
   } finally {
@@ -96,7 +97,7 @@ async function handleDelete(req) {
   if (!confirm(`Xóa quy định "${req.tenBieuMau}"?`)) return
 
   try {
-    await api.delete(`/admin/research-programs/${selectedProgramId.value}/document-requirements/${req.id}`)
+    await documentRequirementsApi.delete(selectedProgramId.value, req.id)
     toast.success('Xóa quy định thành công')
     fetchRequirements()
   } catch (err) {

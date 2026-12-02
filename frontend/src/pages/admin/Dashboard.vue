@@ -1,6 +1,8 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import { Plus, FileText, Calendar, Settings, FolderKanban } from 'lucide-vue-next'
+import { dashboardApi } from '@/api/admin'
+import { useToast } from '@/composables/useToast'
+import { Plus, FileText, Calendar, Settings, FolderKanban } from '@lucide/vue'
 
 const stats = ref({
   totalPrograms: 0,
@@ -9,19 +11,18 @@ const stats = ref({
   activeCycles: 0
 })
 
-const recentActivity = ref([
-  { action: 'Tạo chương trình NCKH', detail: 'NCKH Cấp Cơ sở 2026', time: '2 giờ trước' },
-  { action: 'Upload biểu mẫu', detail: 'Mẫu thuyết minh v2.0', time: '5 giờ trước' },
-  { action: 'Mở kỳ NCKH', detail: 'Kỳ 2026-2027', time: '1 ngày trước' },
-])
+const toast = useToast()
+const loading = ref(false)
 
 onMounted(async () => {
-  // TODO: Fetch actual stats from API
-  stats.value = {
-    totalPrograms: 2,
-    activePrograms: 1,
-    totalTemplates: 5,
-    activeCycles: 1
+  loading.value = true
+  try {
+    const res = await dashboardApi.stats()
+    stats.value = { ...stats.value, ...res.data }
+  } catch (err) {
+    toast.error('Không thể tải số liệu tổng quan')
+  } finally {
+    loading.value = false
   }
 })
 </script>
@@ -41,7 +42,7 @@ onMounted(async () => {
           <FolderKanban :size="20" />
         </div>
         <div class="stat-content">
-          <div class="stat-value">{{ stats.totalPrograms }}</div>
+          <div class="stat-value">{{ loading ? '…' : stats.totalPrograms }}</div>
           <div class="stat-label">Chương trình NCKH</div>
         </div>
       </div>
@@ -51,7 +52,7 @@ onMounted(async () => {
           <FileText :size="20" />
         </div>
         <div class="stat-content">
-          <div class="stat-value">{{ stats.totalTemplates }}</div>
+          <div class="stat-value">{{ loading ? '…' : stats.totalTemplates }}</div>
           <div class="stat-label">Biểu mẫu</div>
         </div>
       </div>
@@ -61,7 +62,7 @@ onMounted(async () => {
           <Calendar :size="20" />
         </div>
         <div class="stat-content">
-          <div class="stat-value">{{ stats.activeCycles }}</div>
+          <div class="stat-value">{{ loading ? '…' : stats.activeCycles }}</div>
           <div class="stat-label">Kỳ đang mở</div>
         </div>
       </div>
@@ -71,7 +72,7 @@ onMounted(async () => {
           <Settings :size="20" />
         </div>
         <div class="stat-content">
-          <div class="stat-value">{{ stats.activePrograms }}</div>
+          <div class="stat-value">{{ loading ? '…' : stats.activePrograms }}</div>
           <div class="stat-label">Chương trình Active</div>
         </div>
       </div>
@@ -101,21 +102,22 @@ onMounted(async () => {
 
     <div class="recent-activity-section">
       <h2 class="section-title">Hoạt động gần đây</h2>
+      <!-- Chưa có API audit log cho admin — không hiển thị dữ liệu giả -->
       <div class="activity-list">
-        <div v-for="(item, idx) in recentActivity" :key="idx" class="activity-item">
-          <div class="activity-dot"></div>
-          <div class="activity-content">
-            <div class="activity-action">{{ item.action }}</div>
-            <div class="activity-detail">{{ item.detail }}</div>
-          </div>
-          <div class="activity-time">{{ item.time }}</div>
-        </div>
+        <p class="activity-empty">Chưa có hoạt động gần đây.</p>
       </div>
     </div>
   </div>
 </template>
 
 <style scoped>
+.activity-empty {
+  font: var(--text-body);
+  color: var(--text-tertiary);
+  margin: 0;
+  padding: var(--space-4);
+}
+
 .admin-dashboard {
   max-width: 1400px;
 }

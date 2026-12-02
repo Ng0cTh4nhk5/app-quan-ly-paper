@@ -7,7 +7,7 @@
 import { ref, watch, computed } from 'vue'
 import { RouterLink, RouterView, useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth.store'
-import { LayoutDashboard, CircleDollarSign, LogOut, Menu, X } from 'lucide-vue-next'
+import { LayoutDashboard, CircleDollarSign, LogOut, Menu, X } from '@lucide/vue'
 
 const auth   = useAuthStore()
 const router = useRouter()

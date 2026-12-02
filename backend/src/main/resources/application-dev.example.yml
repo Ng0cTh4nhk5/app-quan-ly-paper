@@ -1,0 +1,41 @@
+# ============================================================
+#  DEV PROFILE — file mẫu
+#  1. Copy thành application-dev.yml (đã có trong .gitignore, KHÔNG commit)
+#  2. Điền thông tin local của bạn
+#  3. Chạy: mvn spring-boot:run -Dspring-boot.run.profiles=dev
+#  Hoặc bỏ qua file này và đặt biến môi trường DB_URL / DB_USERNAME / DB_PASSWORD / JWT_SECRET.
+# ============================================================
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/rgms_db    # <-- Tên DB local
+    username: postgres                               # <-- Username PostgreSQL
+    password: CHANGE_ME                              # <-- Password PostgreSQL
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: RGMS-HikariCP-Dev
+      maximum-pool-size: 10
+      minimum-idle: 2
+
+  mail:
+    host: smtp.gmail.com                             # <-- SMTP server (hoặc localhost:1025 với MailHog)
+    port: 587
+    username: your-email@gmail.com
+    password: CHANGE_ME_APP_PASSWORD                 # <-- App password, không phải mật khẩu Gmail
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+# JWT secret — tối thiểu 32 ký tự (HS256). Key đúng mà code đọc là app.jwt.secret
+app:
+  jwt:
+    secret: dev-secret-key-minimum-32-characters-required-change-in-prod
+
+logging:
+  level:
+    com.rgms: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.flywaydb: INFO

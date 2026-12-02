@@ -5,16 +5,16 @@
 -- ============================================================
 
 CREATE TABLE extension_requests (
-    id                   BIGINT AUTO_INCREMENT PRIMARY KEY,
+    id                   BIGSERIAL PRIMARY KEY,
     topic_id             BIGINT        NOT NULL,
-    proposed_end_date    DATE          NOT NULL COMMENT 'Ngày kết thúc GV đề xuất',
-    approved_end_date    DATE                   COMMENT 'Ngày NCKH chấp thuận (có thể khác đề xuất)',
-    previous_end_date    DATE                   COMMENT 'Ngày kết thúc trước khi gia hạn (snapshot)',
+    proposed_end_date    DATE          NOT NULL,
+    approved_end_date    DATE                  ,
+    previous_end_date    DATE                  ,
     reason               TEXT,
     feedback             TEXT,
     status               VARCHAR(20)   NOT NULL DEFAULT 'PENDING',
-    requested_at         DATETIME      NOT NULL DEFAULT NOW(),
-    reviewed_at          DATETIME,
+    requested_at         TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reviewed_at          TIMESTAMP,
     reviewed_by_user_id  BIGINT,
 
     CONSTRAINT fk_ext_topic FOREIGN KEY (topic_id) REFERENCES de_tai(id),

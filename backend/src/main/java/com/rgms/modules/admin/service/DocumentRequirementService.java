@@ -87,4 +87,18 @@ public class DocumentRequirementService {
 
         return mapper.toResponse(saved, template.getTenBieuMau());
     }
+
+    /** F-AD-03: Xoá một quy định hồ sơ khỏi chương trình. */
+    @Transactional
+    public void deleteRequirement(Long programId, Long requirementId) {
+        var config = docReqRepo.findById(requirementId)
+            .filter(c -> c.getChuongTrinhId().equals(programId))
+            .orElseThrow(() -> new ResourceNotFoundException(
+                "Không tìm thấy quy định hồ sơ trong chương trình NCKH này"));
+
+        docReqRepo.delete(config);
+
+        log.info("Deleted document requirement: programId={}, requirementId={}",
+            programId, requirementId);
+    }
 }

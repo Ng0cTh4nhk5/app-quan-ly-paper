@@ -159,6 +159,21 @@
                 </configuration>
             </plugin>
             <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <!--
+                        Docker Engine 29+ bỏ hỗ trợ API < 1.44, trong khi Testcontainers 1.19.x mặc định
+                        dùng API cũ → "Could not find a valid Docker environment" (Status 400).
+                        Ép docker-java dùng API 1.44 (Docker Engine >= 25). Bỏ dòng này khi nâng
+                        Testcontainers lên bản tự thương lượng API version.
+                        -->
+                        <api.version>1.44</api.version>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+            <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>

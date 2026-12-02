@@ -3,13 +3,16 @@ package com.rgms.modules.giahan.service;
 import com.rgms.exception.BusinessException;
 import com.rgms.modules.detai.entity.DeTai;
 import com.rgms.modules.detai.entity.HopDong;
+import com.rgms.modules.detai.repo.AuditLogRepository;
 import com.rgms.modules.detai.repo.DeTaiRepository;
 import com.rgms.modules.detai.repo.HopDongRepository;
 import com.rgms.modules.giahan.dto.*;
 import com.rgms.modules.giahan.entity.ExtensionRequest;
 import com.rgms.modules.giahan.entity.ExtensionStatus;
 import com.rgms.modules.giahan.repo.ExtensionRequestRepository;
+import com.rgms.modules.email.EmailService;
 import com.rgms.modules.nguoidung.entity.NguoiDung;
+import com.rgms.modules.nguoidung.repository.NguoiDungRepository;
 import com.rgms.shared.enums.TopicState;
 import com.rgms.shared.security.CustomUserDetails;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,7 +39,10 @@ class ExtensionServiceTest {
 
     @Mock ExtensionRequestRepository extRepo;
     @Mock DeTaiRepository            deTaiRepo;
-    @Mock HopDongRepository           hopDongRepo;
+    @Mock HopDongRepository          hopDongRepo;
+    @Mock AuditLogRepository         auditLogRepo;
+    @Mock NguoiDungRepository        nguoiDungRepo;
+    @Mock EmailService               emailService;
 
     @InjectMocks ExtensionService extensionService;
 
@@ -61,11 +67,12 @@ class ExtensionServiceTest {
         hopDong.setNgayKetThuc(LocalDate.of(2026, 12, 31));
 
         gvActor = mock(CustomUserDetails.class);
-        when(gvActor.getId()).thenReturn(20L);
-        when(gvActor.getRole()).thenReturn("GIANG_VIEN");
+        lenient().when(gvActor.getId()).thenReturn(20L);
+        lenient().when(gvActor.getRole()).thenReturn("GIANG_VIEN");
 
         nckhActor = mock(CustomUserDetails.class);
-        when(nckhActor.getRole()).thenReturn("NCKH");
+        lenient().when(nckhActor.getId()).thenReturn(1L);
+        lenient().when(nckhActor.getRole()).thenReturn("NCKH");
     }
 
     @Nested
@@ -104,7 +111,6 @@ class ExtensionServiceTest {
             when(deTaiRepo.findById(2L)).thenReturn(Optional.of(topic));
             var stranger = mock(CustomUserDetails.class);
             when(stranger.getId()).thenReturn(99L);
-            when(stranger.getRole()).thenReturn("GIANG_VIEN");
 
             var req = new CreateExtensionRequest(LocalDate.of(2027, 3, 31), "test");
             var ex = assertThrows(BusinessException.class,
@@ -155,6 +161,7 @@ class ExtensionServiceTest {
             when(extRepo.findById(3L)).thenReturn(Optional.of(entity));
             when(hopDongRepo.findByDeTaiId(2L)).thenReturn(Optional.of(hopDong));
             when(extRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            when(deTaiRepo.findById(2L)).thenReturn(Optional.of(topic));
 
             var req = new ReviewExtensionRequest(ExtensionDecision.APPROVED, LocalDate.of(2027, 6, 30), null);
             var result = extensionService.reviewExtension(3L, req, nckhActor);
@@ -175,6 +182,7 @@ class ExtensionServiceTest {
             when(extRepo.findById(4L)).thenReturn(Optional.of(entity));
             when(hopDongRepo.findByDeTaiId(2L)).thenReturn(Optional.of(hopDong));
             when(extRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            when(deTaiRepo.findById(2L)).thenReturn(Optional.of(topic));
 
             var req = new ReviewExtensionRequest(ExtensionDecision.APPROVED, null, null);
             var result = extensionService.reviewExtension(4L, req, nckhActor);
@@ -201,12 +209,12 @@ class ExtensionServiceTest {
             var entity = new ExtensionRequest();
             entity.setId(6L);
             entity.setStatus(ExtensionStatus.PENDING);
-            when(extRepo.findById(6L)).thenReturn(Optional.of(entity));
 
             var req = new ReviewExtensionRequest(ExtensionDecision.APPROVED, null, null);
             var ex = assertThrows(BusinessException.class,
                     () -> extensionService.reviewExtension(6L, req, gvActor));
             assertThat(ex.getStatus().value()).isEqualTo(403);
+            verifyNoInteractions(extRepo);
         }
 
         @Test

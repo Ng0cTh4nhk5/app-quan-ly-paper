@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 /**
  * Guard cho event GV_GUI_HO_SO — kiểm tra hồ sơ hợp lệ trước khi GV gửi đến P.NCKH.
  *
- * Bốn điều kiện (theo gd-1-1-khoi-tao.md F-GV-03):
+ * Bốn điều kiện (theo gd-1-2-gui-ho-so.md GUARD-1..4):
  *   [1] Đề tài phải ở trạng thái DRAFT.
  *   [2] Người gửi phải là chủ nhiệm đề tài (IDOR protection — F-GV-04 GUARD-1).
  *   [3] Phải có ít nhất 1 file thuyết minh (loaiFile = THUYET_MINH).
@@ -22,12 +22,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class HoSoHopLeGuard implements TransitionGuard {
 
-    /**
-     * Số lượng người phản biện đề xuất tối thiểu (BR nghiệp vụ).
-     * Nên externalize thành @Value("${rgms.fsm.min-phan-bien-de-xuat:1}") khi cần cấu hình
-     * linh hoạt qua application.properties.
-     */
-    private static final int MIN_PB_DE_XUAT = 1;
+    /** Số lượng người phản biện đề xuất tối thiểu — gd-1-2-gui-ho-so.md GUARD-4. */
+    static final int MIN_PB_DE_XUAT = 2;
 
     private final DeTaiRepository deTaiRepository;
     private final TaiLieuRepository taiLieuRepository;
@@ -49,7 +45,7 @@ public class HoSoHopLeGuard implements TransitionGuard {
 
         // [2] Người gửi phải là chủ nhiệm (IDOR)
         if (!deTai.getChuNhiem().getId().equals(actorId)) {
-            throw new BusinessException("GUARD_IDOR",
+            throw BusinessException.forbidden("GUARD_IDOR",
                     "Bạn không có quyền gửi hồ sơ cho đề tài này. " +
                     "Chỉ chủ nhiệm đề tài mới được thực hiện.");
         }
@@ -65,7 +61,8 @@ public class HoSoHopLeGuard implements TransitionGuard {
         long soPhanBienDeXuat = phanBienDeXuatRepository.countByDeTaiId(deTaiId);
         if (soPhanBienDeXuat < MIN_PB_DE_XUAT) {
             throw new BusinessException("GUARD_THIEU_PHAN_BIEN",
-                    "Cần ít nhất " + MIN_PB_DE_XUAT + " người phản biện đề xuất. Hiện chưa có ai.");
+                    "Cần tối thiểu " + MIN_PB_DE_XUAT + " chuyên gia trong danh sách người phản biện đề xuất. " +
+                    "Hiện có: " + soPhanBienDeXuat + ".");
         }
     }
 }

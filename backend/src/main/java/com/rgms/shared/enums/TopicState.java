@@ -53,6 +53,11 @@ public enum TopicState {
      *
      * @return true nếu state là terminal (BI_TREO, BI_TU_CHOI, DA_RUT, DA_HUY)
      */
+    /** Bản sao tập trạng thái kết thúc — dùng cho truy vấn thống kê. */
+    public static EnumSet<TopicState> terminalStates() {
+        return EnumSet.copyOf(TERMINAL_STATES);
+    }
+
     public boolean isTerminal() {
         return TERMINAL_STATES.contains(this);
     }

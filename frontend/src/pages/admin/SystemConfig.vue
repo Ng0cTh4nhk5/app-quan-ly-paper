@@ -1,8 +1,8 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { Settings, Save } from 'lucide-vue-next'
+import { Settings, Save } from '@lucide/vue'
 import api from '@/api/axios'
-import { useToast } from '@/stores/toast.store'
+import { useToast } from '@/composables/useToast'
 
 const toast = useToast()
 const cycles = ref([])
@@ -12,55 +12,21 @@ const loading = ref(false)
 const saving = ref(false)
 const lastUpdated = ref(null)
 
+// 6 tham số theo spec F-AD-10 (docs/specs/luong-admin/gd-0-1-cau-hinh-chuong-trinh.md)
+// và admin.yaml SystemConfigResponse — đều là số nguyên dương.
 const configDefinitions = [
-  {
-    key: 'max_advance_rate',
-    label: 'Tỷ lệ tạm ứng tối đa',
-    type: 'decimal',
-    unit: '%',
-    tooltip: 'Phần trăm kinh phí tối đa được tạm ứng (VD: 70 = 70%)',
-    default: '70'
-  },
-  {
-    key: 'deadline_reminder_days',
-    label: 'Nhắc trước hạn chót',
-    type: 'text',
-    unit: 'ngày',
-    tooltip: 'Danh sách số ngày nhắc trước deadline (VD: 7,3,1)',
-    default: '7,3,1'
-  },
-  {
-    key: 'max_extension_days',
-    label: 'Số ngày gia hạn tối đa',
-    type: 'number',
-    unit: 'ngày',
-    tooltip: 'Tổng số ngày tối đa có thể gia hạn',
-    default: '90'
-  },
-  {
-    key: 'auto_suspend_days',
-    label: 'Tự động treo sau',
-    type: 'number',
-    unit: 'ngày',
-    tooltip: 'Số ngày quá hạn trước khi tự động treo đề tài',
-    default: '30'
-  },
-  {
-    key: 'council_min_members',
-    label: 'Số thành viên hội đồng tối thiểu',
-    type: 'number',
-    unit: 'người',
-    tooltip: 'Số lượng thành viên tối thiểu trong hội đồng nghiệm thu',
-    default: '3'
-  },
-  {
-    key: 'temp_account_expiry_days',
-    label: 'Tài khoản tạm hết hạn sau',
-    type: 'number',
-    unit: 'ngày',
-    tooltip: 'Số ngày trước khi tài khoản tạm thời hết hạn',
-    default: '7'
-  }
+  { key: 'deadline_treo_draft_ngay', label: 'Tự động treo bản nháp sau', type: 'number', unit: 'ngày',
+    tooltip: 'Số ngày ở trạng thái Draft trước khi hệ thống tự động treo đề tài', default: 90 },
+  { key: 'deadline_treo_bo_sung_ngay', label: 'Tự động treo khi chờ bổ sung hồ sơ sau', type: 'number', unit: 'ngày',
+    tooltip: 'Số ngày ở Cho_Bo_Sung_Ho_So trước khi tự động treo', default: 30 },
+  { key: 'deadline_treo_sua_thuyet_minh_ngay', label: 'Tự động treo khi chờ sửa thuyết minh sau', type: 'number', unit: 'ngày',
+    tooltip: 'Số ngày ở Cho_Chinh_Sua_Thuyet_Minh trước khi tự động treo', default: 30 },
+  { key: 'deadline_treo_lap_hop_dong_ngay', label: 'Tự động treo khi lập hợp đồng sau', type: 'number', unit: 'ngày',
+    tooltip: 'Số ngày ở Dang_Lap_Hop_Dong trước khi tự động treo', default: 30 },
+  { key: 'phan_bien_de_xuat_toi_thieu', label: 'Số phản biện đề xuất tối thiểu', type: 'number', unit: 'người',
+    tooltip: 'Số người phản biện tối thiểu GV phải đề xuất khi nộp hồ sơ', default: 2 },
+  { key: 'han_chinh_sua_sau_nghiem_thu_ngay', label: 'Hạn chỉnh sửa sau nghiệm thu', type: 'number', unit: 'ngày',
+    tooltip: 'Số ngày GV được phép sửa báo cáo sau khi có kết luận nghiệm thu', default: 30 }
 ]
 
 onMounted(async () => {
@@ -70,7 +36,7 @@ onMounted(async () => {
 async function fetchCycles() {
   try {
     const res = await api.get('/admin/nckh-cycles')
-    cycles.value = res.data.data || []
+    cycles.value = res.data || []
     if (cycles.value.length > 0) {
       selectedCycleId.value = cycles.value[0].id
       fetchConfig()
@@ -85,15 +51,15 @@ async function fetchConfig() {
   loading.value = true
   try {
     const res = await api.get(`/admin/nckh-cycles/${selectedCycleId.value}/system-config`)
-    const data = res.data.data || {}
+    const data = res.data || {}
 
     // Initialize configs with defaults
     configs.value = {}
     configDefinitions.forEach(def => {
-      configs.value[def.key] = data[def.key] || def.default
+      configs.value[def.key] = data[def.key] ?? def.default
     })
 
-    lastUpdated.value = data.lastUpdated || null
+    lastUpdated.value = data.updatedAt || null
   } catch (err) {
     toast.error('Không thể tải cấu hình hệ thống')
   } finally {
@@ -106,10 +72,17 @@ async function handleSave() {
 
   saving.value = true
   try {
-    const payload = Object.entries(configs.value).map(([key, value]) => ({
-      configKey: key,
-      configValue: String(value)
-    }))
+    // admin.yaml UpdateSystemConfigRequest: object {key: integer}
+    const payload = {}
+    for (const def of configDefinitions) {
+      const value = Number(configs.value[def.key])
+      if (!Number.isInteger(value) || value <= 0) {
+        toast.error(`${def.label}: giá trị không hợp lệ. Vui lòng nhập số nguyên dương.`)
+        saving.value = false
+        return
+      }
+      payload[def.key] = value
+    }
 
     await api.put(`/admin/nckh-cycles/${selectedCycleId.value}/system-config`, payload)
     toast.success('Lưu cấu hình thành công')
@@ -178,7 +151,7 @@ const selectedCycle = computed(() =>
                 v-model="configs[def.key]"
                 :type="def.type"
                 :step="def.type === 'decimal' ? '0.01' : '1'"
-                :min="def.type === 'number' || def.type === 'decimal' ? '0' : undefined"
+                :min="def.type === 'number' || def.type === 'decimal' ? '1' : undefined"
                 class="config-input"
               />
               <span class="input-unit">{{ def.unit }}</span>

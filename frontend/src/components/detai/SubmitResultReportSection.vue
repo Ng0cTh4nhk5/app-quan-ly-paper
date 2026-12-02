@@ -5,7 +5,7 @@
  * Design: QLNCKH Design System — tonal Success Green khi đã nộp.
  */
 import { ref, computed } from 'vue'
-import { FileCheck2, Upload, CheckCircle } from 'lucide-vue-next'
+import { FileCheck2, Upload, CheckCircle } from '@lucide/vue'
 import api from '@/api/axios'
 
 const props = defineProps({

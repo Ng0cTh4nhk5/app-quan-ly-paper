@@ -10,9 +10,9 @@ import org.springframework.stereotype.Component;
  * Guard cho event PNCKH_LAP_TO_PB.
  *
  * Kiểm tra điều kiện trước khi P.NCKH lập tổ phản biện:
- *   1. Tổ phản biện phải có ít nhất 2 thành viên đã được thêm vào.
+ *   1. Tổ phản biện phải có ít nhất 1 thành viên đã được thêm vào.
  *
- * Tham chiếu: er-diagram.md BR-07, gd-1-1-khoi-tao.md Q3
+ * Tham chiếu: gd-1-4-phan-bien.md GUARD-4
  */
 @Component
 @RequiredArgsConstructor
@@ -23,9 +23,9 @@ public class ToPhanBienHopLeGuard implements TransitionGuard {
     @Override
     public void check(Long deTaiId, Long actorId) {
         long soThanhVien = toPhanBienRepository.countThanhVienByDeTaiId(deTaiId);
-        if (soThanhVien < 2) {
+        if (soThanhVien < 1) {
             throw new BusinessException("GUARD_THIEU_THANH_VIEN_PB",
-                    "Tổ phản biện cần ít nhất 2 thành viên. Hiện có: " + soThanhVien + ".");
+                    "Tổ phản biện cần ít nhất 1 thành viên. Hiện có: " + soThanhVien + ".");
         }
     }
 }

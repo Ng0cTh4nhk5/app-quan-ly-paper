@@ -10,7 +10,7 @@
  */
 import { ref, computed } from "vue";
 import api from "@/api/axios";
-import { CheckCircle2, MessageSquareWarning, FileCheck, AlertCircle } from "lucide-vue-next";
+import { CheckCircle2, MessageSquareWarning, FileCheck, AlertCircle } from "@lucide/vue";
 
 const props = defineProps({
   topic: { type: Object, required: true },

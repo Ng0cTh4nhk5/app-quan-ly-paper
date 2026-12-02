@@ -2,14 +2,14 @@
 -- Supports versioning: upload same code -> keep old file, increment version
 
 CREATE TABLE bieu_mau_templates (
-    id            BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    id            BIGSERIAL PRIMARY KEY,
     ma_bieu_mau   VARCHAR(50)  NOT NULL,
     ten_bieu_mau  VARCHAR(255) NOT NULL,
     mo_ta         TEXT         NULL,
     file_url      VARCHAR(500) NOT NULL,
     loai_file     VARCHAR(10)  NOT NULL,
     version       INT          NOT NULL DEFAULT 1,
-    uploaded_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    uploaded_at   TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     uploaded_by   VARCHAR(255) NOT NULL,
 
     CONSTRAINT chk_bmt_loai_file

@@ -1,6 +1,9 @@
 package com.rgms.modules.detai.service;
 
 import com.rgms.exception.BusinessException;
+import com.rgms.modules.admin.entity.CycleStatus;
+import com.rgms.modules.admin.entity.KyNckh;
+import com.rgms.modules.admin.repo.KyNckhRepository;
 import com.rgms.modules.detai.dto.DeTaiResponse;
 import com.rgms.modules.detai.dto.KetQuaPBRequest;
 import com.rgms.modules.detai.dto.LapToPhanBienRequest;
@@ -11,16 +14,18 @@ import com.rgms.modules.detai.entity.AuditLog;
 import com.rgms.modules.detai.entity.DeTai;
 import com.rgms.modules.detai.entity.Feedback;
 import com.rgms.modules.detai.entity.HopDong;
-import com.rgms.modules.detai.entity.KyNCKH;
 import com.rgms.modules.detai.entity.ThanhVienToPhanBien;
 import com.rgms.modules.detai.entity.ToPhanBien;
 import com.rgms.modules.detai.fsm.FsmService;
+import com.rgms.modules.detai.fsm.guards.GvDaDongYHopDongGuard;
+import com.rgms.modules.detai.fsm.guards.HoSoHopLeGuard;
+import com.rgms.modules.detai.fsm.guards.TatCaPBDaNopGuard;
+import com.rgms.modules.detai.fsm.guards.ToPhanBienHopLeGuard;
 import com.rgms.modules.detai.mapper.DeTaiMapper;
 import com.rgms.modules.detai.repo.AuditLogRepository;
 import com.rgms.modules.detai.repo.DeTaiRepository;
 import com.rgms.modules.detai.repo.FeedbackRepository;
 import com.rgms.modules.detai.repo.HopDongRepository;
-import com.rgms.modules.detai.repo.KyNCKHRepository;
 import com.rgms.modules.detai.repo.DetaiNguoiDungRepository;
 import com.rgms.modules.detai.repo.PhanBienDeXuatRepository;
 import com.rgms.modules.detai.repo.ThanhVienToPhanBienRepository;
@@ -59,6 +64,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -78,7 +84,7 @@ class ResearchTopicServiceTest {
 
     @Mock FsmService fsmService;
     @Mock DeTaiRepository deTaiRepository;
-    @Mock KyNCKHRepository kyNckhRepository;
+    @Mock KyNckhRepository kyNckhRepository;
     @Mock DetaiNguoiDungRepository nguoiDungRepository;
     @Mock TaiLieuRepository taiLieuRepository;
     @Mock AuditLogRepository auditLogRepository;
@@ -91,6 +97,10 @@ class ResearchTopicServiceTest {
     @Mock TaiLieuMapper taiLieuMapper;
     @Mock FileUploadService fileUploadService;
     @Mock EmailService emailService;
+    @Mock HoSoHopLeGuard hoSoHopLeGuard;
+    @Mock ToPhanBienHopLeGuard toPhanBienHopLeGuard;
+    @Mock TatCaPBDaNopGuard tatCaPBDaNopGuard;
+    @Mock GvDaDongYHopDongGuard gvDaDongYHopDongGuard;
     @Mock DeTaiResponse mappedResponse;
 
     @InjectMocks
@@ -98,7 +108,7 @@ class ResearchTopicServiceTest {
 
     private NguoiDung mockGv;
     private NguoiDung mockNckh;
-    private KyNCKH mockKyNckh;
+    private KyNckh mockKyNckh;
     private DeTai mockDeTai;
 
     @BeforeEach
@@ -107,9 +117,11 @@ class ResearchTopicServiceTest {
         mockGv.setDonVi(new DonVi());
         mockNckh = user(NCKH_ID, "NCKH", "nckh@rgms.test");
 
-        mockKyNckh = new KyNCKH();
-        mockKyNckh.setId(KY_NCKH_ID);
-        mockKyNckh.setTrangThai("DANG_MO");
+        mockKyNckh = KyNckh.builder()
+                .id(KY_NCKH_ID)
+                .tenKy("Ky kiem thu")
+                .trangThai(CycleStatus.DANG_MO)
+                .build();
 
         mockDeTai = new DeTai();
         mockDeTai.setId(DE_TAI_ID);
@@ -216,14 +228,13 @@ class ResearchTopicServiceTest {
         void delegatesToFsm() {
             stubUser(mockGv);
             stubTopic(TopicState.DRAFT);
-            when(taiLieuRepository.existsByDeTaiIdAndLoaiFile(DE_TAI_ID, "THUYET_MINH")).thenReturn(true);
-            when(phanBienDeXuatRepository.countByDeTaiId(DE_TAI_ID)).thenReturn(2L);
             when(fsmService.transition(DE_TAI_ID, TopicEvent.GV_GUI_HO_SO, GV_ID)).thenReturn(mockDeTai);
             stubMappedResponse();
 
             DeTaiResponse result = service.guiHoSo(DE_TAI_ID, GV_ID);
 
             assertThat(result).isSameAs(mappedResponse);
+            verify(hoSoHopLeGuard).check(DE_TAI_ID, GV_ID);
             verify(fsmService).transition(DE_TAI_ID, TopicEvent.GV_GUI_HO_SO, GV_ID);
             verify(nguoiDungRepository).findByVaiTro("NCKH");
         }
@@ -233,8 +244,6 @@ class ResearchTopicServiceTest {
         void propagatesTerminalStateError() {
             stubUser(mockGv);
             stubTopic(TopicState.DRAFT);
-            when(taiLieuRepository.existsByDeTaiIdAndLoaiFile(DE_TAI_ID, "THUYET_MINH")).thenReturn(true);
-            when(phanBienDeXuatRepository.countByDeTaiId(DE_TAI_ID)).thenReturn(2L);
             BusinessException fsmError = new BusinessException("FSM_TERMINAL_STATE", "Trang thai ket thuc");
             when(fsmService.transition(DE_TAI_ID, TopicEvent.GV_GUI_HO_SO, GV_ID)).thenThrow(fsmError);
 
@@ -246,6 +255,22 @@ class ResearchTopicServiceTest {
             assertThat(thrown.getErrorCode()).isEqualTo("FSM_TERMINAL_STATE");
             verify(emailService, never()).guiEmail(any(), any(), any(), anyMap());
             verify(deTaiMapper, never()).toResponse(any(DeTai.class));
+        }
+
+        @Test
+        @DisplayName("Loi guard: ho so chua hop le thi khong goi FSM")
+        void stopsWhenGuardFails() {
+            stubUser(mockGv);
+            stubTopic(TopicState.DRAFT);
+            doThrow(new BusinessException("GUARD_THIEU_PHAN_BIEN", "Thieu phan bien"))
+                    .when(hoSoHopLeGuard).check(DE_TAI_ID, GV_ID);
+
+            BusinessException thrown = assertThrows(
+                    BusinessException.class,
+                    () -> service.guiHoSo(DE_TAI_ID, GV_ID));
+
+            assertThat(thrown.getErrorCode()).isEqualTo("GUARD_THIEU_PHAN_BIEN");
+            verify(fsmService, never()).transition(any(), any(), any());
         }
     }
 
@@ -447,6 +472,23 @@ class ResearchTopicServiceTest {
         }
 
         @Test
+        @DisplayName("Loi guard: con thanh vien PB chua nop thi khong luu quyet dinh")
+        void rejectsWhenReviewersPending() {
+            stubUser(mockNckh);
+            stubTopic(TopicState.DANG_PHAN_BIEN);
+            doThrow(new BusinessException("GUARD_PB_CHUA_NOP", "Con PB chua nop"))
+                    .when(tatCaPBDaNopGuard).check(DE_TAI_ID, NCKH_ID);
+
+            BusinessException thrown = assertThrows(
+                    BusinessException.class,
+                    () -> service.xetDuyetPB(DE_TAI_ID, xetDuyetRequest("CHAP_NHAN"), NCKH_ID));
+
+            assertThat(thrown.getErrorCode()).isEqualTo("GUARD_PB_CHUA_NOP");
+            verify(toPhanBienRepository, never()).save(any(ToPhanBien.class));
+            verify(fsmService, never()).transition(any(), any(), any());
+        }
+
+        @Test
         @DisplayName("Loi FSM: FSM_INVALID_TRANSITION duoc propagate sau khi luu ket qua tong hop")
         void propagatesFsmErrorAfterSavingDecision() {
             ToPhanBien team = stubReviewDecision(TopicState.DANG_PHAN_BIEN);
@@ -531,6 +573,8 @@ class ResearchTopicServiceTest {
             DeTaiResponse result = service.phanHoiHopDong(DE_TAI_ID, request, GV_ID);
 
             assertThat(contract.getTrangThaiHopDong()).isEqualTo("CHO_KY");
+            assertThat(mockDeTai.getGvDaDongYHopDong()).isTrue();
+            verify(deTaiRepository).save(mockDeTai);
             assertThat(result).isSameAs(mappedResponse);
             verify(hopDongRepository).save(contract);
             verify(auditLogRepository).save(any(AuditLog.class));
@@ -550,6 +594,52 @@ class ResearchTopicServiceTest {
 
             verify(hopDongRepository, never()).findByDeTaiId(any());
             verify(hopDongRepository, never()).save(any(HopDong.class));
+        }
+
+        @Test
+        @DisplayName("GV khong dong y: chuyen YEU_CAU_SUA va danh dau chua dong y")
+        void rejectsContractDraft() {
+            HopDong contract = new HopDong();
+            contract.setTrangThaiHopDong("CHO_PHAN_HOI");
+            mockDeTai.setGvDaDongYHopDong(true);
+            PhanHoiHopDongRequest request = new PhanHoiHopDongRequest();
+            request.setDongY(false);
+            request.setNoiDungGhiChu("Can sua dieu khoan kinh phi");
+            stubUser(mockGv);
+            stubTopic(TopicState.DANG_LAP_HOP_DONG);
+            when(hopDongRepository.findByDeTaiId(DE_TAI_ID)).thenReturn(Optional.of(contract));
+            stubMappedResponse();
+
+            service.phanHoiHopDong(DE_TAI_ID, request, GV_ID);
+
+            assertThat(contract.getTrangThaiHopDong()).isEqualTo("YEU_CAU_SUA");
+            assertThat(mockDeTai.getGvDaDongYHopDong()).isFalse();
+            verify(deTaiRepository).save(mockDeTai);
+        }
+    }
+
+    @Nested
+    @DisplayName("9b. kyHopDong()")
+    class KyHopDongTests {
+
+        @Test
+        @DisplayName("Loi guard: GV chua dong y hop dong thi khong luu file scan va khong goi FSM")
+        void rejectsSigningWithoutLecturerAgreement() {
+            HopDong contract = new HopDong();
+            contract.setTrangThaiHopDong("CHO_KY");
+            stubUser(mockNckh);
+            stubTopic(TopicState.DANG_LAP_HOP_DONG);
+            when(hopDongRepository.findByDeTaiId(DE_TAI_ID)).thenReturn(Optional.of(contract));
+            doThrow(new BusinessException("GUARD_GV_CHUA_DONG_Y_HD", "GV chua dong y"))
+                    .when(gvDaDongYHopDongGuard).check(DE_TAI_ID, NCKH_ID);
+
+            BusinessException thrown = assertThrows(
+                    BusinessException.class,
+                    () -> service.kyHopDong(DE_TAI_ID, null, LocalDate.now(), NCKH_ID));
+
+            assertThat(thrown.getErrorCode()).isEqualTo("GUARD_GV_CHUA_DONG_Y_HD");
+            verifyNoInteractions(fileUploadService);
+            verify(fsmService, never()).transition(any(), any(), any());
         }
     }
 

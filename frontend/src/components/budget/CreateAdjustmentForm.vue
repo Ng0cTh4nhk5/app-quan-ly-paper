@@ -6,7 +6,7 @@
  * - Optimistic Lock: gửi kèm basedOnVersion từ parent
  */
 import { ref, computed } from 'vue'
-import { Plus, Trash2, SlidersHorizontal } from 'lucide-vue-next'
+import { Plus, Trash2, SlidersHorizontal } from '@lucide/vue'
 import { formatVND } from '@/utils/statusConfig'
 
 const props = defineProps({

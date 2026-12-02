@@ -6,7 +6,7 @@
 # ============================================================================
 
 # Cấu hình
-BASE_URL="http://localhost:8080/api"
+BASE_URL="http://localhost:8080/api/v1"   # controller đều map dưới /api/v1
 CONTENT_TYPE="Content-Type: application/json"
 
 # Mã màu hiển thị

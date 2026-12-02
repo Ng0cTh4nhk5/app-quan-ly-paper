@@ -6,11 +6,14 @@ import com.rgms.shared.fsm.TransitionGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
+
 /**
  * Guard cho event PNCKH_ACCEPT_PB (P.NCKH chấp nhận kết quả phản biện).
  *
- * Điều kiện: Tất cả thành viên trong tổ phản biện phải đã nộp kết quả.
- * Nếu còn ai chưa nộp (ketQua = CHUA_NOP), không cho phép xét duyệt.
+ * Điều kiện (gd-1-5 GUARD-3, review-council.yaml "hết hạn hoặc đã đủ phiếu"):
+ * tất cả thành viên tổ phản biện đã nộp kết quả, HOẶC đã quá hạn nộp phản biện
+ * (để một phản biện không nộp không làm đề tài kẹt mãi ở Dang_Phan_Bien).
  *
  * FIX (edge case): nếu tổ phản biện chưa có ai (tongSo = 0),
  * guard phải báo lỗi thay vì pass (0 < 0 = false là sai về nghiệp vụ).
@@ -34,11 +37,17 @@ public class TatCaPBDaNopGuard implements TransitionGuard {
                     "Chưa có tổ phản biện nào được lập. Không thể xét duyệt kết quả phản biện.");
         }
 
-        // Guard chính: còn thành viên chưa nộp
-        if (soChuaNop > 0) {
+        // Guard chính: còn thành viên chưa nộp và vẫn còn trong hạn
+        if (soChuaNop > 0 && !daQuaHanNop(deTaiId)) {
             throw new BusinessException("GUARD_PB_CHUA_NOP",
                     "Còn " + soChuaNop + " thành viên trong tổ phản biện chưa nộp kết quả. " +
-                    "Vui lòng đợi đủ kết quả trước khi xét duyệt.");
+                    "Vui lòng đợi đủ kết quả hoặc hết hạn nộp phản biện trước khi xét duyệt.");
         }
+    }
+
+    private boolean daQuaHanNop(Long deTaiId) {
+        return toPhanBienRepository.findByDeTaiId(deTaiId)
+                .map(tpb -> tpb.getDeadlineNop() != null && LocalDate.now().isAfter(tpb.getDeadlineNop()))
+                .orElse(false);
     }
 }

@@ -6,7 +6,7 @@
 import { ref, onMounted } from 'vue'
 import api from '@/api/axios'
 import { formatDate } from '@/utils/statusConfig'
-import { Clock, Inbox, Layers } from 'lucide-vue-next'
+import { Clock, Inbox, Layers } from '@lucide/vue'
 import ReviewExtensionPanel from '@/components/giahan/ReviewExtensionPanel.vue'
 import BulkExtendModal from '@/components/giahan/BulkExtendModal.vue'
 

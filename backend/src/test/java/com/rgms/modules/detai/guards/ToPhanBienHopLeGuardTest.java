@@ -48,14 +48,11 @@ class ToPhanBienHopLeGuardTest {
     }
 
     @Test
-    @DisplayName("NEGATIVE: Tổ phản biện có 1 thành viên → ném GUARD_THIEU_THANH_VIEN_PB")
-    void thieuThanhVien_fail() {
+    @DisplayName("POSITIVE: Tổ phản biện có 1 thành viên → pass (gd-1-4 GUARD-4)")
+    void motThanhVien_pass() {
         when(toPhanBienRepository.countThanhVienByDeTaiId(DE_TAI_ID)).thenReturn(1L);
 
-        BusinessException ex = assertThrows(BusinessException.class,
-                () -> guard.check(DE_TAI_ID, ACTOR_ID));
-
-        assertThat(ex.getErrorCode()).isEqualTo("GUARD_THIEU_THANH_VIEN_PB");
+        assertDoesNotThrow(() -> guard.check(DE_TAI_ID, ACTOR_ID));
     }
 
     @Test

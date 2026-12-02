@@ -5,16 +5,16 @@
 -- ============================================================
 
 CREATE TABLE advance_requests (
-    id                   BIGINT AUTO_INCREMENT PRIMARY KEY,
+    id                   BIGSERIAL PRIMARY KEY,
     topic_id             BIGINT        NOT NULL,
-    dot_thu              INT           NOT NULL COMMENT 'Số thứ tự đợt tạm ứng, tự tăng per topic',
+    dot_thu              INT           NOT NULL,
     amount               DECIMAL(15,2) NOT NULL,
     purpose              TEXT,
     status               VARCHAR(20)   NOT NULL DEFAULT 'CHO_DUYET',
     feedback             TEXT,
     reviewed_by_user_id  BIGINT,
-    reviewed_at          DATETIME,
-    created_at           DATETIME      NOT NULL DEFAULT NOW(),
+    reviewed_at          TIMESTAMP,
+    created_at           TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_advance_topic FOREIGN KEY (topic_id) REFERENCES de_tai(id),
     CONSTRAINT chk_advance_status CHECK (status IN ('CHO_DUYET', 'DA_GIAI_NGAN', 'BI_TU_CHOI')),

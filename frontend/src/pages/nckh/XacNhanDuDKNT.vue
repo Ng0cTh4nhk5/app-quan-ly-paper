@@ -6,7 +6,7 @@
  */
 import { ref, onMounted } from "vue";
 import api from "@/api/axios";
-import { BookCheck, Inbox, RefreshCw } from "lucide-vue-next";
+import { BookCheck, Inbox, RefreshCw } from "@lucide/vue";
 import ConfirmEligiblePanel from "@/components/detai/ConfirmEligiblePanel.vue";
 import { useToast } from "@/composables/useToast";
 
@@ -35,11 +35,11 @@ async function fetchList() {
 
 function onConfirmed(topic) {
   list.value = list.value.filter(t => t.id !== topic.id);
-  toast.show("success", "Da xac nhan du dieu kien nghiem thu.");
+  toast.show("success", "Đã xác nhận đủ điều kiện nghiệm thu.");
 }
 
 function onSupplementRequested() {
-  toast.show("info", "Da gui yeu cau bo sung toi GV.");
+  toast.show("info", "Đã gửi yêu cầu bổ sung tới GV.");
 }
 </script>
 

@@ -5,7 +5,7 @@
  * 2-step confirm: User phải nhập "XÁC NHẬN" trước khi submit (destructive action).
  */
 import { ref, computed } from 'vue'
-import { TriangleAlert, Undo2, CheckCircle } from 'lucide-vue-next'
+import { TriangleAlert, Undo2, CheckCircle } from '@lucide/vue'
 import api from '@/api/axios'
 
 const props = defineProps({

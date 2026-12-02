@@ -9,6 +9,7 @@ import com.rgms.modules.files.repo.TaiLieuRepository;
 import com.rgms.modules.nguoidung.entity.NguoiDung;
 import com.rgms.shared.enums.TopicState;
 import org.junit.jupiter.api.BeforeEach;
+import org.springframework.http.HttpStatus;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -118,6 +119,7 @@ class HoSoHopLeGuardTest {
                     () -> guard.check(DE_TAI_ID, khacId));
 
             assertThat(ex.getErrorCode()).isEqualTo("GUARD_IDOR");
+            assertThat(ex.getStatus()).isEqualTo(HttpStatus.FORBIDDEN);
         }
     }
 
@@ -153,15 +155,15 @@ class HoSoHopLeGuardTest {
     }
 
     // ──────────────────────────────────────────────────────────────────────────
-    // GUARD [4]: Phải có >= 1 người phản biện đề xuất (MIN_PB_DE_XUAT = 1)
+    // GUARD [4]: Phải có >= 2 người phản biện đề xuất (gd-1-2 GUARD-4)
     // ──────────────────────────────────────────────────────────────────────────
 
     @Nested
-    @DisplayName("Guard [4]: >= 1 phản biện đề xuất")
+    @DisplayName("Guard [4]: >= 2 phản biện đề xuất")
     class PhanBienDeXuatGuardTests {
 
         @Test
-        @DisplayName("POSITIVE: >= 1 PB đề xuất → pass")
+        @DisplayName("POSITIVE: >= 2 PB đề xuất → pass")
         void duPhanBienDeXuat_pass() {
             givenValidSetup(); // setup mặc định đã có 2
 
@@ -177,6 +179,22 @@ class HoSoHopLeGuardTest {
                     .thenReturn(true);
             when(phanBienDeXuatRepository.countByDeTaiId(DE_TAI_ID))
                     .thenReturn(0L); // Không có ai
+
+            BusinessException ex = assertThrows(BusinessException.class,
+                    () -> guard.check(DE_TAI_ID, ACTOR_ID));
+
+            assertThat(ex.getErrorCode()).isEqualTo("GUARD_THIEU_PHAN_BIEN");
+        }
+
+        @Test
+        @DisplayName("NEGATIVE: chỉ có 1 PB đề xuất → ném GUARD_THIEU_PHAN_BIEN")
+        void motPhanBienDeXuat_fail() {
+            when(deTaiRepository.findById(DE_TAI_ID))
+                    .thenReturn(Optional.of(mockDeTai));
+            when(taiLieuRepository.existsByDeTaiIdAndLoaiFile(DE_TAI_ID, "THUYET_MINH"))
+                    .thenReturn(true);
+            when(phanBienDeXuatRepository.countByDeTaiId(DE_TAI_ID))
+                    .thenReturn(1L);
 
             BusinessException ex = assertThrows(BusinessException.class,
                     () -> guard.check(DE_TAI_ID, ACTOR_ID));
@@ -209,6 +227,6 @@ class HoSoHopLeGuardTest {
         when(taiLieuRepository.existsByDeTaiIdAndLoaiFile(DE_TAI_ID, "THUYET_MINH"))
                 .thenReturn(true);          // Có thuyết minh
         when(phanBienDeXuatRepository.countByDeTaiId(DE_TAI_ID))
-                .thenReturn(2L);            // Đủ >= 1 PB đề xuất
+                .thenReturn(2L);            // Đủ >= 2 PB đề xuất
     }
 }

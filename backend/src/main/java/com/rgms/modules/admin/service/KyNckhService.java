@@ -5,6 +5,7 @@ import com.rgms.exception.ResourceNotFoundException;
 import com.rgms.modules.admin.dto.CreateNckhCycleRequest;
 import com.rgms.modules.admin.dto.NckhCycleDetailResponse;
 import com.rgms.modules.admin.dto.NckhCycleResponse;
+import com.rgms.modules.admin.dto.NckhCycleStatsResponse;
 import com.rgms.modules.admin.entity.CycleStatus;
 import com.rgms.modules.admin.entity.KyNckh;
 import com.rgms.modules.admin.mapper.KyNckhMapper;
@@ -13,12 +14,14 @@ import com.rgms.modules.detai.repo.DeTaiRepository;
 import com.rgms.modules.email.EmailService;
 import com.rgms.modules.nguoidung.entity.NguoiDung;
 import com.rgms.modules.nguoidung.repository.NguoiDungRepository;
+import com.rgms.shared.enums.TopicState;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -41,6 +44,7 @@ public class KyNckhService {
     private final NguoiDungRepository userRepo;
     private final EmailService emailService;
     private final KyNckhMapper mapper;
+    private final SystemConfigService configService;
 
     public List<NckhCycleResponse> listCycles(CycleStatus status, Integer namHoc) {
         List<KyNckh> cycles;
@@ -69,6 +73,7 @@ public class KyNckhService {
 
         var cycle = mapper.toEntity(request);
         var saved = cycleRepo.save(cycle);
+        configService.initDefaultsForCycle(saved.getId(), "system");   // F-AD-10
 
         log.info("✅ Created KyNCKH: id={}, name={}, status=CHUAN_BI",
             saved.getId(), saved.getTenKy());
@@ -80,21 +85,40 @@ public class KyNckhService {
         var cycle = cycleRepo.findById(cycleId)
             .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy Kỳ NCKH"));
 
-        // Aggregate statistics
-        // NOTE: Assuming de_tai has ky_nckh_id column (exists in old schema, will be preserved)
-        // For now, return mock stats until topics are properly linked
-        Integer tongDeTai = 0;
-        Integer dangXuLy = 0;
-        Integer hoanTat = 0;
-        Integer biHuy = 0;
+        var stats = computeStats(cycleId);
+        return mapper.toDetailResponse(cycle, stats.getTongDeTai(), stats.getDangXuLy(),
+            stats.getHoanTat(), stats.getBiHuy());
+    }
 
-        // TODO: Implement actual aggregation when topics linked to cycles
-        // tongDeTai = topicRepo.countByKyNckhId(cycleId);
-        // dangXuLy = topicRepo.countByKyNckhIdAndStatusIn(cycleId, PROCESSING_STATUSES);
-        // hoanTat = topicRepo.countByKyNckhIdAndStatus(cycleId, "HOAN_TAT");
-        // biHuy = topicRepo.countByKyNckhIdAndStatusIn(cycleId, TERMINATED_STATUSES);
+    /** F-AD-06: Thống kê đề tài theo kỳ — GET /admin/nckh-cycles/{cycleId}/stats */
+    public NckhCycleStatsResponse getCycleStats(Long cycleId) {
+        if (!cycleRepo.existsById(cycleId)) {
+            throw new ResourceNotFoundException("Không tìm thấy Kỳ NCKH");
+        }
+        return computeStats(cycleId);
+    }
 
-        return mapper.toDetailResponse(cycle, tongDeTai, dangXuLy, hoanTat, biHuy);
+    /**
+     * Trạng thái kết thúc thành công. TopicState chưa có HOAN_TAT (Luồng 3 chưa triển khai)
+     * nên tập này đang rỗng; khi thêm HOAN_TAT chỉ cần bổ sung vào đây.
+     */
+    private static final EnumSet<TopicState> COMPLETED_STATES = EnumSet.noneOf(TopicState.class);
+
+    private NckhCycleStatsResponse computeStats(Long cycleId) {
+        EnumSet<TopicState> failed = TopicState.terminalStates();
+        failed.removeAll(COMPLETED_STATES);
+
+        long tong = topicRepo.countByKyNckh_Id(cycleId);
+        long hoanTat = COMPLETED_STATES.isEmpty() ? 0
+            : topicRepo.countByKyNckh_IdAndStatusIn(cycleId, COMPLETED_STATES);
+        long biHuy = topicRepo.countByKyNckh_IdAndStatusIn(cycleId, failed);
+
+        return NckhCycleStatsResponse.builder()
+            .tongDeTai(Math.toIntExact(tong))
+            .hoanTat(Math.toIntExact(hoanTat))
+            .biHuy(Math.toIntExact(biHuy))
+            .dangXuLy(Math.toIntExact(tong - hoanTat - biHuy))
+            .build();
     }
 
     @Transactional

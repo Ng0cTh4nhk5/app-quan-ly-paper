@@ -5,7 +5,7 @@
 import { ref, onMounted } from 'vue'
 import api from '@/api/axios'
 import { formatDateTime } from '@/utils/statusConfig'
-import { Undo2, CheckCircle, XCircle, Inbox } from 'lucide-vue-next'
+import { Undo2, CheckCircle, XCircle, Inbox } from '@lucide/vue'
 
 const list     = ref([])
 const loading  = ref(false)

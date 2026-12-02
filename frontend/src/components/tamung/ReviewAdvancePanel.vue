@@ -9,7 +9,7 @@
 import { ref, computed } from 'vue'
 import { useTamUngStore } from '@/stores/tamung.store'
 import { formatVND, formatDateTime } from '@/utils/statusConfig'
-import { CheckCircle, XCircle, AlertCircle, Clock, User } from 'lucide-vue-next'
+import { CheckCircle, XCircle, AlertCircle, Clock, User } from '@lucide/vue'
 
 const props = defineProps({
   advance: { type: Object, required: true },  // AdvanceResponse
