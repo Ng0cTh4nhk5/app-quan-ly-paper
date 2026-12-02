@@ -21,6 +21,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -117,13 +118,15 @@ class ResearchProgramServiceTest {
     }
 
     @Test
-    @DisplayName("Delete program with topics - should set INACTIVE")
-    void testDeleteProgram_WithTopics_SetsInactive() {
+    @DisplayName("Delete program with topics - GUARD-2 rejects, no delete, status unchanged")
+    void testDeleteProgram_WithTopics_Rejected() {
         when(programRepo.findById(1L)).thenReturn(Optional.of(activeProgram));
+        when(programRepo.hasTopics(1L)).thenReturn(true);
 
-        programService.deleteProgram(1L);
+        BusinessException ex = assertThrows(BusinessException.class, () -> programService.deleteProgram(1L));
 
-        verify(programRepo).deleteById(1L);
+        assertThat(ex.getErrorCode()).isEqualTo("PROGRAM_HAS_TOPICS");
+        verify(programRepo, never()).deleteById(any());
         verify(programRepo, never()).save(any());
     }
 

@@ -60,6 +60,8 @@ public class DeTaiMapper {
                 .linhVuc(deTai.getLinhVuc())
                 .donVi(deTai.getDonVi() != null ? deTai.getDonVi().getTen() : null)
                 .kyNckh(deTai.getKyNckh() != null ? deTai.getKyNckh().getTenKy() : null)
+                .chuongTrinhId(deTai.getChuongTrinh() != null ? deTai.getChuongTrinh().getId() : null)
+                .chuongTrinh(deTai.getChuongTrinh() != null ? deTai.getChuongTrinh().getTenChuongTrinh() : null)
                 .taiLieu(taiLieu)
                 .auditLog(auditLog)
                 // B5-1: guard fields

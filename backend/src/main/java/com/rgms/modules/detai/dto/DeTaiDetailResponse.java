@@ -26,6 +26,9 @@ public class DeTaiDetailResponse {
     private String linhVuc;
     private String donVi;
     private String kyNckh;
+    /** Chương trình NCKH (F-AD-01) — null với đề tài tạo trước V024. */
+    private Long chuongTrinhId;
+    private String chuongTrinh;
     private List<TaiLieuResponse> taiLieu;
     private List<AuditLogEntry> auditLog;
 

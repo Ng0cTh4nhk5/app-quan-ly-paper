@@ -1,6 +1,7 @@
 package com.rgms.modules.detai.ctrl;
 
 import com.rgms.modules.detai.dto.DeTaiDetailResponse;
+import com.rgms.modules.detai.dto.HoSoChecklistResponse;
 import com.rgms.modules.detai.dto.DeTaiResponse;
 import com.rgms.modules.detai.dto.CapNhatDeTaiRequest;
 import com.rgms.modules.detai.dto.KetQuaPBRequest;
@@ -145,6 +146,26 @@ public class DeTaiController {
             @PathVariable Long id,
             @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails currentUser) {
         return ResponseEntity.ok(topicService.layChiTiet(id, currentUser));
+    }
+
+    @GetMapping("/{id}/ho-so-checklist")
+    @Operation(
+            summary = "Checklist hồ sơ đăng ký",
+            description = "Trả về danh sách tài liệu yêu cầu ở giai đoạn DANG_KY theo Quy định hồ sơ của chương trình (F-AD-03 BR-01), "
+                    + "trạng thái đã nộp của từng tài liệu và số phản biện đề xuất tối thiểu theo cấu hình Kỳ NCKH. "
+                    + "Sau khi đề tài đã gửi hồ sơ, danh sách lấy từ snapshot tại thời điểm nộp (BR-02)."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Lấy checklist thành công",
+                    content = @Content(schema = @Schema(implementation = HoSoChecklistResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Chưa đăng nhập hoặc token không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Giảng viên không phải chủ nhiệm đề tài"),
+            @ApiResponse(responseCode = "404", description = "Không tìm thấy đề tài")
+    })
+    public ResponseEntity<HoSoChecklistResponse> layChecklistHoSo(
+            @Parameter(description = "ID đề tài", required = true) @PathVariable Long id,
+            @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails currentUser) {
+        return ResponseEntity.ok(topicService.layChecklistHoSo(id, currentUser));
     }
 
     @PostMapping("/{id}/phan-bien-de-xuat")

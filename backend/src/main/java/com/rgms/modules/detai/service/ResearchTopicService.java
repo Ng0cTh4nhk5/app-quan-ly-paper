@@ -3,7 +3,11 @@ package com.rgms.modules.detai.service;
 import com.rgms.exception.BusinessException;
 import com.rgms.exception.ResourceNotFoundException;
 import com.rgms.modules.admin.entity.CycleStatus;
+import com.rgms.modules.admin.entity.DocumentStage;
 import com.rgms.modules.admin.entity.KyNckh;
+import com.rgms.modules.admin.entity.ResearchProgram;
+import com.rgms.modules.admin.entity.ResearchProgramStatus;
+import com.rgms.modules.admin.repo.ResearchProgramRepository;
 import com.rgms.modules.admin.repo.KyNckhRepository;
 import com.rgms.modules.detai.dto.*;
 import com.rgms.modules.detai.entity.*;
@@ -74,6 +78,8 @@ public class ResearchTopicService {
     private final FsmService                    fsmService;
     private final DeTaiRepository               deTaiRepository;
     private final KyNckhRepository              kyNckhRepository;
+    private final ResearchProgramRepository     researchProgramRepository;
+    private final HoSoRequirementService        hoSoRequirementService;
     private final DetaiNguoiDungRepository      nguoiDungRepository;
     private final TaiLieuRepository             taiLieuRepository;
     private final AuditLogRepository            auditLogRepository;
@@ -100,11 +106,16 @@ public class ResearchTopicService {
                 .orElseThrow(() -> new BusinessException("Kỳ NCKH không tồn tại.", HttpStatus.BAD_REQUEST));
         if (ky.getTrangThai() != CycleStatus.DANG_MO)
             throw new BusinessException("Kỳ NCKH đã đóng.", HttpStatus.BAD_REQUEST);
+        // F-AD-03 BR-01: đề tài thuộc một Chương trình NCKH đang hoạt động
+        ResearchProgram chuongTrinh = researchProgramRepository.findById(req.getChuongTrinhId())
+                .orElseThrow(() -> new BusinessException("Chương trình NCKH không tồn tại.", HttpStatus.BAD_REQUEST));
+        if (chuongTrinh.getStatus() != ResearchProgramStatus.ACTIVE)
+            throw new BusinessException("Chương trình NCKH đã ngưng hoạt động.", HttpStatus.BAD_REQUEST);
         DeTai dt = new DeTai();
         dt.setMaSo(generateMaSo()); dt.setTenDeTai(req.getTenDeTai().trim());
         dt.setMoTa(req.getMoTa()); dt.setLinhVuc(req.getLinhVuc());
         dt.setStatus(TopicState.DRAFT); dt.setChuNhiem(gv);
-        dt.setKyNckh(ky); dt.setDonVi(gv.getDonVi());
+        dt.setKyNckh(ky); dt.setDonVi(gv.getDonVi()); dt.setChuongTrinh(chuongTrinh);
         DeTai saved = deTaiRepository.save(dt);
         recordAudit(saved, "TAO_DE_TAI", gvId, null, TopicState.DRAFT.name(), "Khởi tạo nháp");
         return deTaiMapper.toResponse(saved);
@@ -171,6 +182,15 @@ public class ResearchTopicService {
         return deTaiMapper.toDetailResponse(dt, tl, entries, hd, tvList, hasOpenHdFeedback);
     }
 
+    // 3b. CHECKLIST HỒ SƠ ĐĂNG KÝ (F-AD-03 BR-01/BR-02)
+    @Transactional(readOnly = true)
+    public HoSoChecklistResponse layChecklistHoSo(Long id, CustomUserDetails cur) {
+        DeTai dt = loadDeTai(id);
+        if (ROLE_GIANG_VIEN.equals(cur.getRole()) && !dt.getChuNhiem().getId().equals(cur.getId()))
+            throw new AccessDeniedException("Bạn không có quyền xem đề tài này.");
+        return hoSoRequirementService.buildChecklist(dt, DocumentStage.DANG_KY);
+    }
+
     // 4. THÊM PHẢN BIỆN ĐỀ XUẤT
     public PhanBienDeXuatResponse themPhanBienDeXuat(Long id, PhanBienDeXuatRequest req, Long gvId) {
         requireRole(loadUser(gvId), ROLE_GIANG_VIEN);
@@ -187,8 +207,10 @@ public class ResearchTopicService {
     public DeTaiResponse guiHoSo(Long id, Long gvId) {
         requireRole(loadUser(gvId), ROLE_GIANG_VIEN);
         DeTai dt = loadDeTai(id); requireOwner(dt, gvId); requireState(dt, TopicState.DRAFT);
-        hoSoHopLeGuard.check(id, gvId);   // GĐ 1.2: có thuyết minh + đủ phản biện đề xuất
+        hoSoHopLeGuard.check(id, gvId);   // GĐ 1.2: đủ tài liệu theo Quy định hồ sơ + đủ phản biện đề xuất
         DeTai saved = fsmService.transition(id, TopicEvent.GV_GUI_HO_SO, gvId);
+        // F-AD-03 BR-02: chốt quy định DANG_KY tại thời điểm nộp
+        hoSoRequirementService.snapshotIfAbsent(saved, DocumentStage.DANG_KY);
         notifyNckh("QLNCKH - Hồ sơ mới chờ xem xét", saved, "Có hồ sơ đề tài mới.");
         return deTaiMapper.toResponse(saved);
     }
@@ -468,6 +490,9 @@ public class ResearchTopicService {
         TopicState state = dt.getStatus();
 
         boolean hasTM = taiLieuRepository.existsByDeTaiIdAndLoaiFile(deTaiId, LOAI_THUYET_MINH);
+        // DRAFT: điều kiện gửi hồ sơ theo Quy định hồ sơ động (F-AD-03 BR-01)
+        boolean hoSoDangKyDu = state == TopicState.DRAFT
+                && hoSoRequirementService.buildChecklist(dt, DocumentStage.DANG_KY).isDaDuDieuKien();
         HopDong hd = hopDongRepository.findByDeTaiId(deTaiId).orElse(null);
         String hdStatus = hd != null ? hd.getTrangThaiHopDong() : null;
         boolean gvDaDongY = Set.of(HD_CHO_KY, HD_DA_KY).contains(hdStatus);
@@ -491,7 +516,8 @@ public class ResearchTopicService {
 
         Map<String, Boolean> actions = new LinkedHashMap<>();
         actions.put("guiHoSo", ROLE_GIANG_VIEN.equals(role) && isOwner
-                && Set.of(TopicState.DRAFT, TopicState.CHO_CHINH_SUA_THUYET_MINH).contains(state) && hasTM);
+                && ((state == TopicState.DRAFT && hoSoDangKyDu)
+                    || (state == TopicState.CHO_CHINH_SUA_THUYET_MINH && hasTM)));
         actions.put("boSungHoSo", ROLE_GIANG_VIEN.equals(role) && isOwner
                 && state == TopicState.CHO_BO_SUNG_HO_SO);
         actions.put("xoaTaiLieu", ROLE_GIANG_VIEN.equals(role) && isOwner
