@@ -39,6 +39,9 @@ export const useDetaiStore = defineStore('detai', () => {
   const loading  = ref(false)
   const error    = ref(null)
   const actionLoading = ref({})
+  // F-AD-03 BR-01/BR-02: checklist hồ sơ đăng ký theo Quy định hồ sơ của chương trình
+  const checklist = ref(null)
+  const checklistLoading = ref(false)
 
   const deTaiDraft     = computed(() => danhSach.value.filter(d => d.trangThai === 'DRAFT'))
   const deTaiChoBoSung = computed(() => danhSach.value.filter(d => d.trangThai === 'CHO_BO_SUNG_HO_SO'))
@@ -77,12 +80,26 @@ export const useDetaiStore = defineStore('detai', () => {
     return canActions.value
   }
 
+  async function layChecklist(id) {
+    checklistLoading.value = true
+    try {
+      const res = await api.get(`/de-tai/${id}/ho-so-checklist`)
+      checklist.value = res.data
+    } catch {
+      checklist.value = null
+    } finally {
+      checklistLoading.value = false
+    }
+    return checklist.value
+  }
+
   async function runAction(key, id, fn) {
     actionLoading.value = { ...actionLoading.value, [key]: true }
     try {
       const updated = await fn()
       _sync(id, updated)
       await layCanActions(id)
+      if (key === 'guiHoSo') await layChecklist(id) // sau khi nộp: hiển thị snapshot (BR-02)
       return updated
     } finally {
       actionLoading.value = { ...actionLoading.value, [key]: false }
@@ -160,12 +177,14 @@ export const useDetaiStore = defineStore('detai', () => {
     await api.post('/files/upload', formData, { params: { deTaiId: detaiId, loai } })
     await layChiTiet(detaiId)
     await layCanActions(detaiId)
+    await layChecklist(detaiId)
   }
 
   async function xoaTaiLieu(detaiId, taiLieuId) {
     await api.delete(`/files/${taiLieuId}`)
     await layChiTiet(detaiId)
     await layCanActions(detaiId)
+    await layChecklist(detaiId)
   }
 
   function _sync(id, updated) {
@@ -177,9 +196,9 @@ export const useDetaiStore = defineStore('detai', () => {
   }
 
   return {
-    danhSach, chiTiet, canActions, loading, error, actionLoading,
+    danhSach, chiTiet, canActions, loading, error, actionLoading, checklist, checklistLoading,
     deTaiDraft, deTaiChoBoSung,
-    layDanhSach, layChiTiet, layCanActions, taoDeTai, capNhatDeTai,
+    layDanhSach, layChiTiet, layCanActions, layChecklist, taoDeTai, capNhatDeTai,
     guiHoSo, boSungHoSo, nopLaiThuyetMinh, dongYHopDong, yeuCauChinhSuaHopDong, uploadFile, xoaTaiLieu,
   }
 })

@@ -6,10 +6,11 @@ import { useDetaiStore } from '@/stores/detai.store'
 import { useTamUngStore } from '@/stores/tamung.store'
 import { useGiaHanStore } from '@/stores/giahan.store'
 import { useToast } from '@/composables/useToast'
-import { validateThuyetMinhFile } from '@/utils/uploadValidation'
+import { validateThuyetMinhFile, validateHoSoFile } from '@/utils/uploadValidation'
 import { canCreateAdvance, canCreateExtension } from '@/utils/actionGuards'
 import { formatVND, formatDateTime } from '@/utils/statusConfig'
 import StatusBadge from '@/components/StatusBadge.vue'
+import SubmitChecklist from '@/components/SubmitChecklist.vue'
 import CreateAdvanceModal from '@/components/tamung/CreateAdvanceModal.vue'
 import CreateExtensionModal from '@/components/giahan/CreateExtensionModal.vue'
 import SubmitResultReportSection from '@/components/detai/SubmitResultReportSection.vue'
@@ -37,11 +38,12 @@ const store = useDetaiStore()
 const tamUngStore = useTamUngStore()
 const giaHanStore = useGiaHanStore()
 const toast = useToast()
-const { chiTiet, loading, error, canActions, actionLoading } = storeToRefs(store)
+const { chiTiet, loading, error, canActions, actionLoading, checklist, checklistLoading } = storeToRefs(store)
 const { list: tamUngList } = storeToRefs(tamUngStore)
 const { list: giaHanList } = storeToRefs(giaHanStore)
 
 const uploading = ref(false)
+const uploadingMa = ref('')
 const showAdvanceModal = ref(false)
 const showExtensionModal = ref(false)
 const showAdjustmentForm = ref(false)
@@ -51,6 +53,8 @@ onMounted(async () => {
   try {
     await store.layChiTiet(route.params.id)
     await store.layCanActions(route.params.id)
+    // F-AD-03: checklist hồ sơ đăng ký theo Quy định hồ sơ của chương trình
+    await store.layChecklist(route.params.id)
     // Preload tạm ứng & gia hạn nếu đề tài đang thực hiện
     if (chiTiet.value?.trangThai === 'DANG_THUC_HIEN') {
       await Promise.all([
@@ -72,6 +76,19 @@ const canXemHopDong = computed(() => canActions.value.xemHopDong)
 const taiLieu = computed(() => chiTiet.value?.taiLieu ?? [])
 const auditItems = computed(() => chiTiet.value?.auditLog ?? [])
 const hasThuyetMinh = computed(() => taiLieu.value.some(t => t.loai === 'THUYET_MINH'))
+const isDraft = computed(() => chiTiet.value?.trangThai === 'DRAFT')
+// DRAFT: nộp theo từng biểu mẫu của checklist; sau khi nộp: hiển thị snapshot chỉ-đọc (BR-02)
+const showChecklist = computed(() =>
+  isDraft.value || checklist.value?.nguonQuyDinh === 'SNAPSHOT'
+)
+const hoSoDangKyDu = computed(() =>
+  checklist.value ? !!checklist.value.daDuDieuKien : hasThuyetMinh.value
+)
+const tenBieuMau = computed(() => {
+  const map = {}
+  for (const item of checklist.value?.taiLieu ?? []) map[item.maBieuMau] = item.tenBieuMau
+  return map
+})
 
 // ── Sprint N+1 action guards ──────────────────────────────────────────────────
 const advanceGuard = computed(() =>
@@ -121,7 +138,11 @@ function getStepState(stepKey, currentStatus) {
 }
 
 async function guiHoSo() {
-  if (!hasThuyetMinh.value) {
+  if (isDraft.value && !hoSoDangKyDu.value) {
+    showToast('error', 'Hồ sơ chưa đủ điều kiện. Vui lòng hoàn thành các mục trong "Điều kiện nộp hồ sơ".')
+    return
+  }
+  if (!isDraft.value && !hasThuyetMinh.value) {
     showToast('error', 'Vui lòng tải lên bản thuyết minh trước khi gửi hồ sơ.')
     return
   }
@@ -157,6 +178,27 @@ async function onUploadThuyetMinh(event) {
   } finally {
     uploading.value = false
     event.target.value = ''
+  }
+}
+
+async function onUploadBieuMau({ maBieuMau, tenBieuMau: ten, files }) {
+  for (const file of files) {
+    const result = await validateHoSoFile(file, ten)
+    if (!result.valid) {
+      showToast('error', result.message)
+      return
+    }
+  }
+  try {
+    uploadingMa.value = maBieuMau
+    for (const file of files) {
+      await store.uploadFile(route.params.id, file, maBieuMau)
+    }
+    showToast('success', `Đã tải lên ${ten}.`)
+  } catch (e) {
+    showToast('error', e.response?.data?.message ?? 'Không thể tải lên tài liệu.')
+  } finally {
+    uploadingMa.value = ''
   }
 }
 
@@ -210,7 +252,11 @@ function badgeCls(s) {
             <span class="mono text-sm text-muted">{{ chiTiet.maSo || 'Chưa có mã số' }}</span>
           </div>
           <h1 class="page-title">{{ chiTiet.tenDeTai }}</h1>
-          <p v-if="chiTiet.kyNckh" class="page-subtitle">Kỳ NCKH: {{ chiTiet.kyNckh }}</p>
+          <p v-if="chiTiet.kyNckh || chiTiet.chuongTrinh" class="page-subtitle">
+            <template v-if="chiTiet.chuongTrinh">Chương trình: {{ chiTiet.chuongTrinh }}</template>
+            <template v-if="chiTiet.chuongTrinh && chiTiet.kyNckh"> · </template>
+            <template v-if="chiTiet.kyNckh">Kỳ NCKH: {{ chiTiet.kyNckh }}</template>
+          </p>
         </div>
         <div class="action-bar">
           <button
@@ -239,7 +285,13 @@ function badgeCls(s) {
         </div>
       </div>
 
-      <div v-if="canEditSubmission && !hasThuyetMinh" class="warning-banner mb-4 flex gap-3">
+      <div v-if="isDraft && checklist && !checklist.daDuDieuKien" class="warning-banner mb-4 flex gap-3">
+        <AlertTriangle class="shrink-0" :size="20" />
+        <div>
+          <strong>Hồ sơ chưa đủ điều kiện:</strong> Hoàn thành các mục trong "Điều kiện nộp hồ sơ" trước khi gửi.
+        </div>
+      </div>
+      <div v-else-if="canEditSubmission && !isDraft && !hasThuyetMinh" class="warning-banner mb-4 flex gap-3">
         <AlertTriangle class="shrink-0" :size="20" />
         <div>
           <strong>Cần bản thuyết minh:</strong> Tải lên file PDF hoặc DOCX trước khi gửi hồ sơ.
@@ -295,7 +347,16 @@ function badgeCls(s) {
               <h3 class="card-title">Thuyết minh & tài liệu</h3>
             </div>
             <div class="card-body">
-              <div v-if="canEditSubmission" class="upload-panel mb-4">
+              <SubmitChecklist
+                v-if="showChecklist && (checklist || checklistLoading)"
+                class="mb-4"
+                :checklist="checklist"
+                :loading="checklistLoading && !checklist"
+                :editable="isDraft"
+                :uploading-ma="uploadingMa"
+                @upload="onUploadBieuMau"
+              />
+              <div v-if="canEditSubmission && !(isDraft && checklist)" class="upload-panel mb-4">
                 <div>
                   <div class="upload-title">Bản thuyết minh đề tài</div>
                   <p class="upload-desc">Tải lên file PDF hoặc DOCX, tối đa 20MB/file trước khi gửi hồ sơ.</p>
@@ -317,7 +378,7 @@ function badgeCls(s) {
                   <div class="document-icon"><FileText :size="16" /></div>
                   <div class="document-main">
                     <div class="document-name">{{ tl.tenFile }}</div>
-                    <div class="document-meta">{{ tl.loai }} · {{ tl.size || '—' }} · {{ fmt(tl.uploadedAt, true) }}</div>
+                    <div class="document-meta">{{ tenBieuMau[tl.loai] || tl.loai }} · {{ tl.size || '—' }} · {{ fmt(tl.uploadedAt, true) }}</div>
                   </div>
                   <div class="document-actions">
                     <a class="btn btn-ghost btn-sm" :href="tl.downloadUrl || '#'" target="_blank">Xem</a>
