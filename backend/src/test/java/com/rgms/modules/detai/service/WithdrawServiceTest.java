@@ -6,6 +6,9 @@ import com.rgms.modules.detai.repo.DeTaiRepository;
 import com.rgms.modules.detai.entity.WithdrawRequest;
 import com.rgms.modules.detai.entity.WithdrawStatus;
 import com.rgms.modules.detai.repo.WithdrawRequestRepository;
+import com.rgms.modules.detai.repo.AuditLogRepository;
+import com.rgms.modules.email.EmailService;
+import com.rgms.modules.nguoidung.repository.NguoiDungRepository;
 import com.rgms.modules.nguoidung.entity.NguoiDung;
 import com.rgms.shared.enums.TopicState;
 import com.rgms.shared.security.CustomUserDetails;
@@ -32,6 +35,9 @@ class WithdrawServiceTest {
 
     @Mock WithdrawRequestRepository withdrawRepo;
     @Mock DeTaiRepository           deTaiRepo;
+    @Mock AuditLogRepository        auditLogRepo;
+    @Mock NguoiDungRepository       nguoiDungRepo;
+    @Mock EmailService              emailService;
 
     @InjectMocks WithdrawService withdrawService;
 
@@ -51,11 +57,12 @@ class WithdrawServiceTest {
         topic.setChuNhiem(chuNhiem);
 
         gvActor = mock(CustomUserDetails.class);
-        when(gvActor.getId()).thenReturn(30L);
-        when(gvActor.getRole()).thenReturn("GIANG_VIEN");
+        lenient().when(gvActor.getId()).thenReturn(30L);
+        lenient().when(gvActor.getRole()).thenReturn("GIANG_VIEN");
 
         nckhActor = mock(CustomUserDetails.class);
-        when(nckhActor.getRole()).thenReturn("NCKH");
+        lenient().when(nckhActor.getId()).thenReturn(1L);
+        lenient().when(nckhActor.getRole()).thenReturn("NCKH");
     }
 
     @Nested
@@ -100,7 +107,6 @@ class WithdrawServiceTest {
             when(deTaiRepo.findById(3L)).thenReturn(Optional.of(topic));
             var stranger = mock(CustomUserDetails.class);
             when(stranger.getId()).thenReturn(999L);
-            when(stranger.getRole()).thenReturn("GIANG_VIEN");
 
             var ex = assertThrows(BusinessException.class,
                     () -> withdrawService.requestWithdraw(3L, "test", stranger));
@@ -150,6 +156,7 @@ class WithdrawServiceTest {
             entity.setTopicId(3L);
             entity.setStatus(WithdrawStatus.PENDING);
             when(withdrawRepo.findById(11L)).thenReturn(Optional.of(entity));
+            when(deTaiRepo.findById(3L)).thenReturn(Optional.of(topic));
             when(withdrawRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
             var result = withdrawService.processWithdraw(11L, false, "Cần xem xét thêm", nckhActor);
@@ -177,11 +184,11 @@ class WithdrawServiceTest {
             var entity = new WithdrawRequest();
             entity.setId(13L);
             entity.setStatus(WithdrawStatus.PENDING);
-            when(withdrawRepo.findById(13L)).thenReturn(Optional.of(entity));
 
             var ex = assertThrows(BusinessException.class,
                     () -> withdrawService.processWithdraw(13L, true, null, gvActor));
             assertThat(ex.getStatus().value()).isEqualTo(403);
+            verifyNoInteractions(withdrawRepo);
         }
     }
 }
