@@ -2,6 +2,7 @@ package com.rgms.modules.files.service;
 
 import com.rgms.exception.BusinessException;
 import com.rgms.exception.ResourceNotFoundException;
+import com.rgms.modules.admin.repo.BieuMauTemplateRepository;
 import com.rgms.modules.detai.entity.DeTai;
 import com.rgms.modules.detai.repo.DeTaiRepository;
 import com.rgms.shared.enums.TopicState;
@@ -39,9 +40,17 @@ public class FileUploadService {
             "application/pdf",
             "application/msword",
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            // Biểu mẫu dạng bảng tính (F-AD-02 cho phép .xlsx/.xls)
+            "application/vnd.ms-excel",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             "image/jpeg",
             "image/png"
     );
+    /**
+     * Loại tài liệu cố định của hệ thống. Ngoài ra `loai` được phép là mã biểu mẫu trong kho
+     * (bieu_mau_templates.ma_bieu_mau) — HoSoHopLeGuard khớp loai_file với mã biểu mẫu theo
+     * Quy định hồ sơ (F-AD-03 BR-01).
+     */
     private static final Set<String> ALLOWED_LOAI = Set.of(
             "THUYET_MINH",
             "BIEU_MAU",
@@ -57,6 +66,7 @@ public class FileUploadService {
 
     private final TaiLieuRepository taiLieuRepository;
     private final DeTaiRepository deTaiRepository;
+    private final BieuMauTemplateRepository bieuMauTemplateRepository;
 
     @Value("${app.upload.dir:./uploads}")
     private String uploadDir;
@@ -159,7 +169,7 @@ public class FileUploadService {
         if (!ALLOWED_TYPES.contains(file.getContentType())) {
             throw new BusinessException("Định dạng file không được hỗ trợ.", HttpStatus.BAD_REQUEST);
         }
-        if (!ALLOWED_LOAI.contains(loai)) {
+        if (loai == null || (!ALLOWED_LOAI.contains(loai) && !bieuMauTemplateRepository.existsByMaBieuMau(loai))) {
             throw new BusinessException("Loại tài liệu không hợp lệ.", HttpStatus.BAD_REQUEST);
         }
     }

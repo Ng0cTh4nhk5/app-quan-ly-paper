@@ -2,7 +2,11 @@ package com.rgms.modules.detai.service;
 
 import com.rgms.exception.BusinessException;
 import com.rgms.modules.admin.entity.CycleStatus;
+import com.rgms.modules.admin.entity.DocumentStage;
 import com.rgms.modules.admin.entity.KyNckh;
+import com.rgms.modules.admin.entity.ResearchProgram;
+import com.rgms.modules.admin.entity.ResearchProgramStatus;
+import com.rgms.modules.admin.repo.ResearchProgramRepository;
 import com.rgms.modules.admin.repo.KyNckhRepository;
 import com.rgms.modules.detai.dto.DeTaiResponse;
 import com.rgms.modules.detai.dto.KetQuaPBRequest;
@@ -79,12 +83,15 @@ class ResearchTopicServiceTest {
     private static final Long GV_ID = 2L;
     private static final Long NCKH_ID = 3L;
     private static final Long KY_NCKH_ID = 4L;
+    private static final Long CHUONG_TRINH_ID = 5L;
     private static final Long PB_1_ID = 5L;
     private static final Long PB_2_ID = 6L;
 
     @Mock FsmService fsmService;
     @Mock DeTaiRepository deTaiRepository;
     @Mock KyNckhRepository kyNckhRepository;
+    @Mock ResearchProgramRepository researchProgramRepository;
+    @Mock HoSoRequirementService hoSoRequirementService;
     @Mock DetaiNguoiDungRepository nguoiDungRepository;
     @Mock TaiLieuRepository taiLieuRepository;
     @Mock AuditLogRepository auditLogRepository;
@@ -141,6 +148,7 @@ class ResearchTopicServiceTest {
             TaoDeTaiRequest request = taoDeTaiRequest();
             stubUser(mockGv);
             when(kyNckhRepository.findById(KY_NCKH_ID)).thenReturn(Optional.of(mockKyNckh));
+            when(researchProgramRepository.findById(CHUONG_TRINH_ID)).thenReturn(Optional.of(program(ResearchProgramStatus.ACTIVE)));
             when(deTaiRepository.nextMaSoSequence()).thenReturn(1L);
             when(deTaiRepository.save(any(DeTai.class))).thenAnswer(invocation -> invocation.getArgument(0));
             stubMappedResponse();
@@ -151,8 +159,34 @@ class ResearchTopicServiceTest {
             verify(deTaiRepository).save(topicCaptor.capture());
             assertThat(topicCaptor.getValue().getStatus()).isEqualTo(TopicState.DRAFT);
             assertThat(topicCaptor.getValue().getChuNhiem()).isSameAs(mockGv);
+            assertThat(topicCaptor.getValue().getChuongTrinh().getId()).isEqualTo(CHUONG_TRINH_ID);
             assertThat(result).isSameAs(mappedResponse);
             verify(auditLogRepository).save(any(AuditLog.class));
+        }
+
+        @Test
+        @DisplayName("Loi: chuong trinh NCKH da ngung hoat dong (F-AD-03 BR-01)")
+        void rejectsInactiveProgram() {
+            stubUser(mockGv);
+            when(kyNckhRepository.findById(KY_NCKH_ID)).thenReturn(Optional.of(mockKyNckh));
+            when(researchProgramRepository.findById(CHUONG_TRINH_ID)).thenReturn(Optional.of(program(ResearchProgramStatus.INACTIVE)));
+
+            BusinessException thrown = assertThrows(BusinessException.class,
+                    () -> service.taoDeTai(taoDeTaiRequest(), GV_ID));
+
+            assertThat(thrown.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+            verify(deTaiRepository, never()).save(any(DeTai.class));
+        }
+
+        @Test
+        @DisplayName("Loi: chuong trinh NCKH khong ton tai")
+        void rejectsUnknownProgram() {
+            stubUser(mockGv);
+            when(kyNckhRepository.findById(KY_NCKH_ID)).thenReturn(Optional.of(mockKyNckh));
+            when(researchProgramRepository.findById(CHUONG_TRINH_ID)).thenReturn(Optional.empty());
+
+            assertThrows(BusinessException.class, () -> service.taoDeTai(taoDeTaiRequest(), GV_ID));
+            verify(deTaiRepository, never()).save(any(DeTai.class));
         }
 
         @Test
@@ -236,6 +270,7 @@ class ResearchTopicServiceTest {
             assertThat(result).isSameAs(mappedResponse);
             verify(hoSoHopLeGuard).check(DE_TAI_ID, GV_ID);
             verify(fsmService).transition(DE_TAI_ID, TopicEvent.GV_GUI_HO_SO, GV_ID);
+            verify(hoSoRequirementService).snapshotIfAbsent(mockDeTai, DocumentStage.DANG_KY);
             verify(nguoiDungRepository).findByVaiTro("NCKH");
         }
 
@@ -271,6 +306,7 @@ class ResearchTopicServiceTest {
 
             assertThat(thrown.getErrorCode()).isEqualTo("GUARD_THIEU_PHAN_BIEN");
             verify(fsmService, never()).transition(any(), any(), any());
+            verify(hoSoRequirementService, never()).snapshotIfAbsent(any(), any());
         }
     }
 
@@ -666,7 +702,17 @@ class ResearchTopicServiceTest {
         request.setMoTa("Mo ta");
         request.setLinhVuc("CNTT");
         request.setKyNckhId(KY_NCKH_ID);
+        request.setChuongTrinhId(CHUONG_TRINH_ID);
         return request;
+    }
+
+    private ResearchProgram program(ResearchProgramStatus status) {
+        return ResearchProgram.builder()
+                .id(CHUONG_TRINH_ID)
+                .maChuongTrinh("NCKH_CS")
+                .tenChuongTrinh("NCKH Cap Co So")
+                .status(status)
+                .build();
     }
 
     private LapToPhanBienRequest lapToPhanBienRequest(List<Long> memberIds) {

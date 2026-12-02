@@ -22,4 +22,8 @@ public class TaoDeTaiRequest {
 
     @NotNull(message = "Kỳ NCKH không được để trống")
     private Long kyNckhId;
+
+    /** Chương trình NCKH (F-AD-01) — quyết định Quy định hồ sơ áp dụng (F-AD-03 BR-01). */
+    @NotNull(message = "Chương trình NCKH không được để trống")
+    private Long chuongTrinhId;
 }

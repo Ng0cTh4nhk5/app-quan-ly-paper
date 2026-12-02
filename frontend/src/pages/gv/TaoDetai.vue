@@ -10,18 +10,22 @@ const store     = useDetaiStore()
 const toast     = useToast()
 const submitting = ref(false)
 const kyNckhList = ref([])
+const chuongTrinhList = ref([])
+
+function asList(data) {
+  return Array.isArray(data) ? data : (data?.content ?? data?.data ?? [])
+}
 
 onMounted(async () => {
-  try {
-    const res = await api.get('/ky-nckh')
-    kyNckhList.value = Array.isArray(res.data) ? res.data : (res.data?.content ?? [])
-  } catch {
-    kyNckhList.value = []
-  }
+  const [ky, ct] = await Promise.allSettled([api.get('/ky-nckh'), api.get('/chuong-trinh')])
+  kyNckhList.value = ky.status === 'fulfilled' ? asList(ky.value.data) : []
+  // F-AD-03 BR-01: chương trình quyết định Quy định hồ sơ áp dụng cho đề tài
+  chuongTrinhList.value = ct.status === 'fulfilled' ? asList(ct.value.data) : []
+  if (chuongTrinhList.value.length === 1) form.chuongTrinhId = chuongTrinhList.value[0].id
 })
 
-const form = reactive({ tenDeTai: '', linhVuc: '', kyNckhId: '', moTa: '' })
-const errors = reactive({ tenDeTai: '', kyNckhId: '' })
+const form = reactive({ tenDeTai: '', linhVuc: '', kyNckhId: '', chuongTrinhId: '', moTa: '' })
+const errors = reactive({ tenDeTai: '', kyNckhId: '', chuongTrinhId: '' })
 
 const LINH_VUC = [
   'Khoa học máy tính', 'Toán học', 'Vật lý', 'Hóa học',
@@ -32,7 +36,8 @@ const LINH_VUC = [
 function validate() {
   errors.tenDeTai = form.tenDeTai.trim().length < 10 ? 'Tên đề tài phải có ít nhất 10 ký tự.' : ''
   errors.kyNckhId = !form.kyNckhId ? 'Vui lòng chọn kỳ NCKH.' : ''
-  return !errors.tenDeTai && !errors.kyNckhId
+  errors.chuongTrinhId = !form.chuongTrinhId ? 'Vui lòng chọn chương trình NCKH.' : ''
+  return !errors.tenDeTai && !errors.kyNckhId && !errors.chuongTrinhId
 }
 
 async function submit() {
@@ -42,6 +47,7 @@ async function submit() {
     const dt = await store.taoDeTai({
       ...form,
       kyNckhId: Number(form.kyNckhId),
+      chuongTrinhId: Number(form.chuongTrinhId),
     })
     toast.add({ severity: 'success', summary: 'Tạo thành công',
       detail: `Mã đề tài: ${dt.maSo}`, life: 4000 })
@@ -77,6 +83,20 @@ async function submit() {
           />
           <span v-if="errors.tenDeTai" class="form-error">{{ errors.tenDeTai }}</span>
           <span class="form-hint">{{ form.tenDeTai.length }}/500 ký tự</span>
+        </div>
+
+        <!-- Chương trình NCKH (F-AD-03 BR-01) -->
+        <div class="form-group">
+          <label class="form-label">Chương trình NCKH <span class="required">*</span></label>
+          <select
+            v-model="form.chuongTrinhId"
+            class="form-select" :class="{ 'is-error': errors.chuongTrinhId }"
+          >
+            <option value="">— Chọn chương trình —</option>
+            <option v-for="ct in chuongTrinhList" :key="ct.id" :value="ct.id">{{ ct.ten }}</option>
+          </select>
+          <span v-if="errors.chuongTrinhId" class="form-error">{{ errors.chuongTrinhId }}</span>
+          <span v-else class="form-hint">Chương trình quyết định danh sách hồ sơ bắt buộc khi gửi đăng ký.</span>
         </div>
 
         <div class="form-row">

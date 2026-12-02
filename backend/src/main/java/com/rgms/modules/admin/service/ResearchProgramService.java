@@ -10,6 +10,7 @@ import com.rgms.modules.admin.mapper.ResearchProgramMapper;
 import com.rgms.modules.admin.repo.ResearchProgramRepository;
 import com.rgms.modules.detai.repo.DeTaiRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -93,21 +94,13 @@ public class ResearchProgramService {
         var program = programRepo.findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy chương trình NCKH"));
 
-        // Guard: soft delete if program has topics
-        // NOTE: Assuming de_tai has chuong_trinh_id column (will be added in future migration)
-        // For now, skip this check until topics are linked to programs
-        boolean hasTopics = false; // topicRepo.existsByChuongTrinhId(id);
-
-        if (hasTopics) {
-            // Soft delete: set INACTIVE
-            program.setStatus(ResearchProgramStatus.INACTIVE);
-            programRepo.save(program);
-
-            log.info("⚠️  Soft deleted research program (has topics): id={}", id);
-
+        // F-AD-01 GUARD-2: không xóa chương trình đã có đề tài (de_tai.chuong_trinh_id — V024).
+        // Không tự đổi trạng thái: người dùng tự chuyển sang 'Ngưng hoạt động'.
+        if (programRepo.hasTopics(id)) {
             throw new BusinessException("PROGRAM_HAS_TOPICS",
                 "Không thể xóa chương trình đã có đề tài đăng ký. " +
-                "Đã chuyển trạng thái sang 'Ngưng hoạt động'.");
+                "Vui lòng chuyển trạng thái sang 'Ngưng hoạt động'.",
+                HttpStatus.CONFLICT);
         }
 
         // Hard delete if no topics

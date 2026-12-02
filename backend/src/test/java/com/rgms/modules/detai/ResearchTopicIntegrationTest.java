@@ -69,6 +69,7 @@ class ResearchTopicIntegrationTest {
         TaoDeTaiRequest req = new TaoDeTaiRequest();
         req.setTenDeTai("Đề tài test");
         req.setKyNckhId(1L);
+        req.setChuongTrinhId(1L);
 
         mockMvc.perform(post(API_BASE)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -151,6 +152,7 @@ class ResearchTopicIntegrationTest {
         TaoDeTaiRequest req = new TaoDeTaiRequest();
         // Không set tenDeTai — @NotBlank sẽ trigger
         req.setKyNckhId(1L);
+        req.setChuongTrinhId(1L);
 
         mockMvc.perform(post(API_BASE)
                         .contentType(MediaType.APPLICATION_JSON)

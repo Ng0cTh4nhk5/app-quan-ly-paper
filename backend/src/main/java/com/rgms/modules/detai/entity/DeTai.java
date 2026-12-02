@@ -1,6 +1,7 @@
 package com.rgms.modules.detai.entity;
 
 import com.rgms.modules.admin.entity.KyNckh;
+import com.rgms.modules.admin.entity.ResearchProgram;
 import com.rgms.modules.nguoidung.entity.DonVi;
 import com.rgms.modules.nguoidung.entity.NguoiDung;
 import com.rgms.shared.enums.TopicState;
@@ -95,6 +96,14 @@ public class DeTai {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "ky_nckh_id", nullable = false)
     private KyNckh kyNckh;
+
+    /**
+     * Chương trình NCKH (F-AD-01) — quyết định Quy định hồ sơ áp dụng (F-AD-03 BR-01).
+     * Nullable cho đề tài tạo trước V024; đề tài mới bắt buộc chọn (TaoDeTaiRequest).
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "chuong_trinh_id")
+    private ResearchProgram chuongTrinh;
 
     /**
      * Nguồn khi vào Cho_Hoan_Tra_Tam_Ung.
