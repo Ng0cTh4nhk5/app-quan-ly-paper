@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth.store'
 import api from '@/api/axios'
+import { hasRequiredRole, CONFIG_AREA_ROLES } from '@/utils/roleGuard'
 
 const routes = [
   { path: '/', redirect: () => {
@@ -17,11 +18,13 @@ const routes = [
   { path: '/login',     component: () => import('@/pages/LoginPage.vue') },
   { path: '/forbidden', component: () => import('@/pages/ForbiddenPage.vue') },
 
-  // ── ADMIN ────────────────────────────────────────
+  // ── ADMIN + NCKH (cấu hình, Luồng Admin GĐ 0.1–0.2) ─────
+  // Backend cho NCKH đọc/ghi chương trình, quy định hồ sơ, kỳ NCKH; chỉ ADMIN được
+  // upload biểu mẫu và sửa tham số hệ thống (ẩn nút ghi trong trang tương ứng).
   {
     path: '/admin',
     component: () => import('@/layouts/AdminLayout.vue'),
-    meta: { requiresRole: 'ADMIN' },
+    meta: { requiresRole: CONFIG_AREA_ROLES },
     children: [
       { path: '',                    redirect: '/admin/dashboard' },
       { path: 'dashboard',           component: () => import('@/pages/admin/Dashboard.vue') },
@@ -105,7 +108,7 @@ router.beforeEach(async (to) => {
   const required = to.meta.requiresRole
   if (!required) return true
   if (!auth.isLoggedIn) return '/login'
-  if (auth.role !== required) return '/forbidden'
+  if (!hasRequiredRole(required, auth.role)) return '/forbidden'
   if (to.meta.checkGvOwner && to.params.id) {
     try {
       await api.get(`/de-tai/${to.params.id}`)

@@ -3,6 +3,12 @@ import { ref, computed, onMounted } from 'vue'
 import { Upload, FileText, Search, Download, Eye } from '@lucide/vue'
 import api from '@/api/axios'
 import { useToast } from '@/composables/useToast'
+import { useAuthStore } from '@/stores/auth.store'
+import { hasRequiredRole, CONFIG_WRITE_ROLES } from '@/utils/roleGuard'
+
+const auth = useAuthStore()
+// Upload biểu mẫu chỉ ADMIN (TemplateController POST hasRole('ADMIN'))
+const canEdit = computed(() => hasRequiredRole(CONFIG_WRITE_ROLES, auth.role))
 
 const toast = useToast()
 const templates = ref([])
@@ -133,7 +139,7 @@ const filteredTemplates = computed(() => {
         <h1 class="page-title">Kho Biểu mẫu</h1>
         <p class="page-subtitle">Quản lý biểu mẫu mẫu cho hệ thống</p>
       </div>
-      <button class="btn btn-primary" @click="openUploadModal">
+      <button v-if="canEdit" class="btn btn-primary" @click="openUploadModal">
         <Upload :size="18" /> Upload biểu mẫu
       </button>
     </div>

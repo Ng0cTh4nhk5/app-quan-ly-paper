@@ -6,6 +6,7 @@ import api from '@/api/axios'
 import {
   LayoutDashboard, Inbox, Settings, LogOut, Menu, X,
   Clock, Undo2, SlidersHorizontal, BookCheck,
+  FolderKanban, Database, Calendar,
 } from '@lucide/vue'
 
 const auth   = useAuthStore()
@@ -105,6 +106,18 @@ function logout() { auth.logout(); router.push('/login') }
         </RouterLink>
         <RouterLink to="/nckh/dieu-chinh-du-toan">
           <SlidersHorizontal class="nav-icon" :size="18" style="stroke-width:1.75" /> Dự toán
+        </RouterLink>
+
+        <!-- Luồng Admin GĐ 0.1–0.2: NCKH cấu hình chương trình, quy định hồ sơ, kỳ NCKH -->
+        <span class="sidebar-section-label">Cấu hình</span>
+        <RouterLink to="/admin/research-programs">
+          <FolderKanban class="nav-icon" :size="18" /> Chương trình NCKH
+        </RouterLink>
+        <RouterLink to="/admin/document-requirements">
+          <Database class="nav-icon" :size="18" /> Quy định Hồ sơ
+        </RouterLink>
+        <RouterLink to="/admin/nckh-cycles">
+          <Calendar class="nav-icon" :size="18" /> Kỳ NCKH
         </RouterLink>
       </nav>
 

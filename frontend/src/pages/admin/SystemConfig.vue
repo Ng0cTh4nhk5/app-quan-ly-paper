@@ -3,8 +3,13 @@ import { ref, computed, onMounted } from 'vue'
 import { Settings, Save } from '@lucide/vue'
 import api from '@/api/axios'
 import { useToast } from '@/composables/useToast'
+import { useAuthStore } from '@/stores/auth.store'
+import { hasRequiredRole, CONFIG_WRITE_ROLES } from '@/utils/roleGuard'
 
 const toast = useToast()
+const auth = useAuthStore()
+// Sửa tham số chỉ ADMIN (SystemConfigController PUT hasRole('ADMIN')); NCKH xem read-only
+const canEdit = computed(() => hasRequiredRole(CONFIG_WRITE_ROLES, auth.role))
 const cycles = ref([])
 const selectedCycleId = ref(null)
 const configs = ref({})
@@ -107,6 +112,7 @@ const selectedCycle = computed(() =>
         <p class="page-subtitle">Cấu hình tham số vận hành cho từng kỳ NCKH</p>
       </div>
       <button
+        v-if="canEdit"
         class="btn btn-primary"
         @click="handleSave"
         :disabled="!selectedCycleId || saving"
@@ -153,6 +159,7 @@ const selectedCycle = computed(() =>
                 :step="def.type === 'decimal' ? '0.01' : '1'"
                 :min="def.type === 'number' || def.type === 'decimal' ? '1' : undefined"
                 class="config-input"
+                :readonly="!canEdit"
               />
               <span class="input-unit">{{ def.unit }}</span>
             </div>

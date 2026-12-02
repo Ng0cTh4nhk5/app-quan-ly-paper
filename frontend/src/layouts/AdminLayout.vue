@@ -4,7 +4,7 @@ import { RouterLink, RouterView, useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth.store'
 import {
   LayoutDashboard, FolderKanban, FileText, Settings, LogOut, Menu, X,
-  Calendar, Database
+  Calendar, Database, ArrowLeft
 } from '@lucide/vue'
 
 const auth   = useAuthStore()
@@ -68,6 +68,12 @@ function logout() { auth.logout(); router.push('/login') }
       </div>
 
       <nav class="sidebar-nav">
+        <template v-if="auth.role === 'NCKH'">
+          <RouterLink to="/nckh/dashboard">
+            <ArrowLeft class="nav-icon" :size="18" /> Về khu xử lý P.NCKH
+          </RouterLink>
+        </template>
+
         <span class="sidebar-section-label">Tổng quan</span>
         <RouterLink to="/admin/dashboard">
           <LayoutDashboard class="nav-icon" :size="18" /> Dashboard
