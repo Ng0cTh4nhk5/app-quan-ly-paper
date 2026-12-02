@@ -1,9 +1,9 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { Plus, Calendar, Eye, Lock, Unlock, Search } from 'lucide-vue-next'
+import { Plus, Calendar, Eye, Lock, Unlock, Search } from '@lucide/vue'
 import { useRouter } from 'vue-router'
 import api from '@/api/axios'
-import { useToast } from '@/stores/toast.store'
+import { useToast } from '@/composables/useToast'
 
 const toast = useToast()
 const router = useRouter()
@@ -43,7 +43,7 @@ async function fetchCycles() {
   loading.value = true
   try {
     const res = await api.get('/admin/nckh-cycles')
-    cycles.value = res.data.data || []
+    cycles.value = res.data || []
   } catch (err) {
     toast.error('Không thể tải danh sách kỳ NCKH')
   } finally {

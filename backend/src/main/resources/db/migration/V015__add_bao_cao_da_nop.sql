@@ -1,5 +1,6 @@
--- V015: Th�m c?t bao_cao_da_nop v�o de_tai
--- GV n?p b�o c�o k?t qu? => flag = true => guard cho confirmEligible
+﻿-- V015: Thêm cột bao_cao_da_nop vào de_tai
+-- GV nộp báo cáo kết quả => flag = true => guard cho confirmEligible
 ALTER TABLE de_tai
-    ADD COLUMN bao_cao_da_nop TINYINT(1) NOT NULL DEFAULT 0
-        COMMENT 'Flag: GV da nop bao cao ket qua (1C-BE-01)';
+    ADD COLUMN bao_cao_da_nop BOOLEAN NOT NULL DEFAULT FALSE;
+
+COMMENT ON COLUMN de_tai.bao_cao_da_nop IS 'Flag: GV da nop bao cao ket qua (1C-BE-01)';

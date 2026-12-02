@@ -20,4 +20,6 @@ public interface ResearchProgramRepository extends JpaRepository<ResearchProgram
     Optional<ResearchProgram> findByMaChuongTrinh(String maChuongTrinh);
 
     List<ResearchProgram> findByStatus(ResearchProgramStatus status);
+
+    long countByStatus(ResearchProgramStatus status);
 }

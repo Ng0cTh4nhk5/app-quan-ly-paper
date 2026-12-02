@@ -3,7 +3,7 @@
 import { ref, onMounted } from 'vue'
 import api from '@/api/axios'
 import { formatVND, formatDateTime } from '@/utils/statusConfig'
-import { SlidersHorizontal, CheckCircle, XCircle, Inbox } from 'lucide-vue-next'
+import { SlidersHorizontal, CheckCircle, XCircle, Inbox } from '@lucide/vue'
 
 const list     = ref([])
 const loading  = ref(false)

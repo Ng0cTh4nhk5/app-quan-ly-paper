@@ -5,10 +5,12 @@ import com.rgms.exception.ResourceNotFoundException;
 import com.rgms.modules.admin.dto.CreateNckhCycleRequest;
 import com.rgms.modules.admin.dto.NckhCycleResponse;
 import com.rgms.modules.admin.dto.NckhCycleDetailResponse;
+import com.rgms.modules.admin.dto.NckhCycleStatsResponse;
 import com.rgms.modules.admin.entity.CycleStatus;
 import com.rgms.modules.admin.entity.KyNckh;
 import com.rgms.modules.admin.repo.KyNckhRepository;
 import com.rgms.modules.detai.repo.DeTaiRepository;
+import com.rgms.shared.enums.TopicState;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -35,6 +37,7 @@ class KyNckhServiceTest {
     @Mock KyNckhRepository cycleRepo;
     @Mock DeTaiRepository deTaiRepo;
     @Mock com.rgms.modules.admin.mapper.KyNckhMapper mapper;
+    @Mock SystemConfigService configService;
 
     @InjectMocks KyNckhService cycleService;
 
@@ -91,6 +94,7 @@ class KyNckhServiceTest {
         assertThat(response.getTenKy()).isEqualTo("Kỳ 2026-2027");
         assertThat(response.getTrangThai()).isEqualTo(CycleStatus.CHUAN_BI);
         verify(cycleRepo).save(any(KyNckh.class));
+        verify(configService).initDefaultsForCycle(preparingCycle.getId(), "system");
     }
 
     @Test
@@ -198,5 +202,43 @@ class KyNckhServiceTest {
         assertThatThrownBy(() -> cycleService.getCycleDetail(999L))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Không tìm thấy Kỳ NCKH");
+    }
+
+    @Test
+    @DisplayName("Cycle stats: dem tong, ket thuc that bai va dang xu ly theo ky")
+    void testGetCycleStats() {
+        when(cycleRepo.existsById(2L)).thenReturn(true);
+        when(deTaiRepo.countByKyNckh_Id(2L)).thenReturn(10L);
+        when(deTaiRepo.countByKyNckh_IdAndStatusIn(eq(2L), eq(TopicState.terminalStates())))
+                .thenReturn(3L);
+
+        NckhCycleStatsResponse stats = cycleService.getCycleStats(2L);
+
+        assertThat(stats.getTongDeTai()).isEqualTo(10);
+        assertThat(stats.getBiHuy()).isEqualTo(3);
+        assertThat(stats.getHoanTat()).isZero();
+        assertThat(stats.getDangXuLy()).isEqualTo(7);
+    }
+
+    @Test
+    @DisplayName("Cycle stats: ky khong ton tai -> 404")
+    void testGetCycleStats_NotFound() {
+        when(cycleRepo.existsById(999L)).thenReturn(false);
+
+        assertThatThrownBy(() -> cycleService.getCycleStats(999L))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verifyNoInteractions(deTaiRepo);
+    }
+
+    @Test
+    @DisplayName("Cycle detail dung so lieu thong ke that")
+    void testGetCycleDetail_UsesRealStats() {
+        when(cycleRepo.findById(2L)).thenReturn(Optional.of(openCycle));
+        when(deTaiRepo.countByKyNckh_Id(2L)).thenReturn(4L);
+        when(deTaiRepo.countByKyNckh_IdAndStatusIn(eq(2L), any())).thenReturn(1L);
+
+        cycleService.getCycleDetail(2L);
+
+        verify(mapper).toDetailResponse(openCycle, 4, 3, 0, 1);
     }
 }

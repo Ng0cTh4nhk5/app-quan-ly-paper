@@ -2,13 +2,13 @@
 -- Support multiple research program types with soft delete pattern
 
 CREATE TABLE research_programs (
-    id                BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    id                BIGSERIAL PRIMARY KEY,
     ma_chuong_trinh   VARCHAR(50)  NOT NULL UNIQUE,
     ten_chuong_trinh  VARCHAR(255) NOT NULL,
     cap_quan_ly       VARCHAR(50)  NOT NULL,
     status            VARCHAR(20)  NOT NULL DEFAULT 'ACTIVE',
-    created_at        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    created_at        TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at        TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT chk_rp_cap_quan_ly
         CHECK (cap_quan_ly IN ('CO_SO', 'CAP_BO', 'QUOC_GIA')),

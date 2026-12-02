@@ -14,7 +14,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -30,6 +32,38 @@ public class SystemConfigService {
 
     private final CauHinhHeThongRepository configRepo;
     private final KyNckhRepository cycleRepo;
+
+    /**
+     * Bộ tham số mặc định cho mỗi Kỳ NCKH — gd-0-1-cau-hinh-chuong-trinh.md F-AD-10
+     * (cùng giá trị với seed V022). Tham số không được xoá, chỉ được cập nhật (GUARD-2),
+     * nên kỳ mới luôn được khởi tạo đủ bộ này.
+     */
+    public static final Map<String, String> DEFAULT_CONFIGS;
+    static {
+        Map<String, String> m = new LinkedHashMap<>();
+        m.put("deadline_treo_draft_ngay", "90");
+        m.put("deadline_treo_bo_sung_ngay", "30");
+        m.put("deadline_treo_sua_thuyet_minh_ngay", "30");
+        m.put("deadline_treo_lap_hop_dong_ngay", "30");
+        m.put("phan_bien_de_xuat_toi_thieu", "2");
+        m.put("han_chinh_sua_sau_nghiem_thu_ngay", "30");
+        DEFAULT_CONFIGS = Map.copyOf(m);
+    }
+
+    /** Tạo các tham số mặc định còn thiếu cho một kỳ (idempotent). */
+    @Transactional
+    public void initDefaultsForCycle(Long cycleId, String actor) {
+        DEFAULT_CONFIGS.forEach((key, value) -> {
+            if (!configRepo.existsByCycleIdAndConfigKey(cycleId, key)) {
+                configRepo.save(CauHinhHeThong.builder()
+                    .cycleId(cycleId)
+                    .configKey(key)
+                    .valueStr(value)
+                    .updatedBy(actor)
+                    .build());
+            }
+        });
+    }
 
     public List<SystemConfigResponse> getConfigsByCycle(Long cycleId) {
         if (!cycleRepo.existsById(cycleId)) {
@@ -116,7 +150,61 @@ public class SystemConfigService {
         return toResponse(saved);
     }
 
+    /**
+     * admin.yaml SystemConfigResponse: object phẳng {cycleId, <key>: integer..., updatedBy, updatedAt}.
+     * Key thiếu trong DB trả về giá trị mặc định F-AD-10.
+     */
+    public Map<String, Object> getConfigMap(Long cycleId) {
+        if (!cycleRepo.existsById(cycleId)) {
+            throw new ResourceNotFoundException("Không tìm thấy Kỳ NCKH");
+        }
+        var rows = configRepo.findByCycleId(cycleId);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("cycleId", cycleId);
+        DEFAULT_CONFIGS.keySet().stream().sorted().forEach(key -> {
+            String raw = rows.stream().filter(r -> key.equals(r.getConfigKey()))
+                .map(CauHinhHeThong::getValueStr).findFirst().orElse(DEFAULT_CONFIGS.get(key));
+            result.put(key, Integer.valueOf(raw));
+        });
+        rows.stream()
+            .filter(r -> r.getUpdatedAt() != null)
+            .max(java.util.Comparator.comparing(CauHinhHeThong::getUpdatedAt))
+            .ifPresent(latest -> {
+                result.put("updatedBy", latest.getUpdatedBy());
+                result.put("updatedAt", latest.getUpdatedAt());
+            });
+        return result;
+    }
+
+    /** admin.yaml UpdateSystemConfigRequest: chỉ truyền các key cần đổi; key lạ → 422. */
+    @Transactional
+    public Map<String, Object> updateConfigs(Long cycleId, Map<String, Integer> values, String actor) {
+        if (values == null || values.isEmpty()) {
+            throw new BusinessException("INVALID_CONFIG_VALUE", "Không có tham số nào để cập nhật.");
+        }
+        values.forEach((key, value) -> {
+            if (!DEFAULT_CONFIGS.containsKey(key)) {
+                throw new BusinessException("UNKNOWN_CONFIG_KEY", "Tham số không hợp lệ: " + key);
+            }
+            updateConfig(cycleId,
+                SystemConfigRequest.builder().configKey(key)
+                    .valueStr(value == null ? "" : String.valueOf(value)).build(),
+                actor);
+        });
+        return getConfigMap(cycleId);
+    }
+
     private void validateConfigValue(String key, String value) {
+        // F-AD-10 GUARD-1: các tham số chuẩn là số nguyên dương (> 0)
+        if (DEFAULT_CONFIGS.containsKey(key)) {
+            try {
+                if (Integer.parseInt(value) > 0) return;
+            } catch (NumberFormatException ignored) {
+                // rơi xuống throw bên dưới
+            }
+            throw new BusinessException("INVALID_CONFIG_VALUE",
+                "Giá trị không hợp lệ. Vui lòng nhập số nguyên dương.");
+        }
         // Validate based on key type
         if (key.endsWith("_days") || key.endsWith("_members") || key.endsWith("_minimum")
             || key.equals("deadline_treo_draft_ngay")

@@ -1,5 +1,6 @@
 package com.rgms.modules.detai.entity;
 
+import com.rgms.modules.admin.entity.KyNckh;
 import com.rgms.modules.nguoidung.entity.DonVi;
 import com.rgms.modules.nguoidung.entity.NguoiDung;
 import com.rgms.shared.enums.TopicState;
@@ -93,7 +94,7 @@ public class DeTai {
      */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "ky_nckh_id", nullable = false)
-    private KyNCKH kyNckh;
+    private KyNckh kyNckh;
 
     /**
      * Nguồn khi vào Cho_Hoan_Tra_Tam_Ung.

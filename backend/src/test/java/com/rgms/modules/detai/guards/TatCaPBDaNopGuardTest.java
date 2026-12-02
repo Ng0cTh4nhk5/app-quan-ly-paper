@@ -50,12 +50,31 @@ class TatCaPBDaNopGuardTest {
     void conPbChuaNop_fail() {
         when(toPhanBienRepository.countThanhVienByDeTaiId(DE_TAI_ID)).thenReturn(3L);
         when(toPhanBienRepository.countPhanBienChuaNopByDeTaiId(DE_TAI_ID)).thenReturn(2L);
+        when(toPhanBienRepository.findByDeTaiId(DE_TAI_ID))
+                .thenReturn(java.util.Optional.of(toPhanBien(java.time.LocalDate.now().plusDays(1))));
 
         BusinessException ex = assertThrows(BusinessException.class,
                 () -> guard.check(DE_TAI_ID, ACTOR_ID));
 
         assertThat(ex.getErrorCode()).isEqualTo("GUARD_PB_CHUA_NOP");
         assertThat(ex.getMessage()).contains("2");
+    }
+
+    @Test
+    @DisplayName("POSITIVE: còn PB chưa nộp nhưng đã quá hạn nộp → pass (review-council.yaml)")
+    void conPbChuaNop_quaHan_pass() {
+        when(toPhanBienRepository.countThanhVienByDeTaiId(DE_TAI_ID)).thenReturn(3L);
+        when(toPhanBienRepository.countPhanBienChuaNopByDeTaiId(DE_TAI_ID)).thenReturn(1L);
+        when(toPhanBienRepository.findByDeTaiId(DE_TAI_ID))
+                .thenReturn(java.util.Optional.of(toPhanBien(java.time.LocalDate.now().minusDays(1))));
+
+        assertDoesNotThrow(() -> guard.check(DE_TAI_ID, ACTOR_ID));
+    }
+
+    private com.rgms.modules.detai.entity.ToPhanBien toPhanBien(java.time.LocalDate deadline) {
+        var tpb = new com.rgms.modules.detai.entity.ToPhanBien();
+        tpb.setDeadlineNop(deadline);
+        return tpb;
     }
 
     @Test

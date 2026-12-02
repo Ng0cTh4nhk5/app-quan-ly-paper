@@ -21,4 +21,8 @@ public interface BieuMauTemplateRepository extends JpaRepository<BieuMauTemplate
 
     @Query("SELECT MAX(t.version) FROM BieuMauTemplate t WHERE t.maBieuMau = ?1")
     Optional<Integer> findMaxVersionByMaBieuMau(String maBieuMau);
+
+    /** Số biểu mẫu khác nhau (mỗi mã đếm một lần, bất kể số phiên bản). */
+    @Query("SELECT COUNT(DISTINCT t.maBieuMau) FROM BieuMauTemplate t")
+    long countDistinctMaBieuMau();
 }

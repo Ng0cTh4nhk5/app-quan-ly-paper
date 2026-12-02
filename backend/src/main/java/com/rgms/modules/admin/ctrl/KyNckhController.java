@@ -3,6 +3,7 @@ package com.rgms.modules.admin.ctrl;
 import com.rgms.modules.admin.dto.CreateNckhCycleRequest;
 import com.rgms.modules.admin.dto.NckhCycleDetailResponse;
 import com.rgms.modules.admin.dto.NckhCycleResponse;
+import com.rgms.modules.admin.dto.NckhCycleStatsResponse;
 import com.rgms.modules.admin.entity.CycleStatus;
 import com.rgms.modules.admin.service.KyNckhService;
 import com.rgms.shared.dto.ApiResponse;
@@ -19,7 +20,7 @@ import java.util.List;
  * Controller: KyNckhController
  * Spec Ref: F-AD-04/05/06, admin.yaml
  *
- * Roles: ADMIN, NCKH_STAFF (most endpoints), LANH_DAO (list/detail only)
+ * Roles: ADMIN, NCKH (most endpoints), LANH_DAO (list/detail only)
  */
 @RestController
 @RequestMapping("/api/v1/admin/nckh-cycles")
@@ -29,7 +30,7 @@ public class KyNckhController {
     private final KyNckhService cycleService;
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'NCKH_STAFF', 'LANH_DAO')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'NCKH', 'LANH_DAO')")
     public ResponseEntity<ApiResponse<List<NckhCycleResponse>>> listCycles(
         @RequestParam(required = false) CycleStatus status,
         @RequestParam(required = false) Integer namHoc
@@ -39,7 +40,7 @@ public class KyNckhController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'NCKH_STAFF')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'NCKH')")
     public ResponseEntity<ApiResponse<NckhCycleResponse>> createCycle(
         @Valid @RequestBody CreateNckhCycleRequest request
     ) {
@@ -49,7 +50,7 @@ public class KyNckhController {
     }
 
     @GetMapping("/{cycleId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'NCKH_STAFF', 'LANH_DAO')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'NCKH', 'LANH_DAO')")
     public ResponseEntity<ApiResponse<NckhCycleDetailResponse>> getCycleDetail(
         @PathVariable Long cycleId
     ) {
@@ -57,8 +58,16 @@ public class KyNckhController {
         return ResponseEntity.ok(ApiResponse.success(detail));
     }
 
+    @GetMapping("/{cycleId}/stats")
+    @PreAuthorize("hasAnyRole('ADMIN', 'NCKH', 'LANH_DAO')")
+    public ResponseEntity<ApiResponse<NckhCycleStatsResponse>> getCycleStats(
+        @PathVariable Long cycleId
+    ) {
+        return ResponseEntity.ok(ApiResponse.success(cycleService.getCycleStats(cycleId)));
+    }
+
     @PatchMapping("/{cycleId}/open")
-    @PreAuthorize("hasAnyRole('ADMIN', 'NCKH_STAFF')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'NCKH')")
     public ResponseEntity<ApiResponse<NckhCycleResponse>> openCycle(
         @PathVariable Long cycleId
     ) {
@@ -67,7 +76,7 @@ public class KyNckhController {
     }
 
     @PatchMapping("/{cycleId}/close")
-    @PreAuthorize("hasAnyRole('ADMIN', 'NCKH_STAFF')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'NCKH')")
     public ResponseEntity<ApiResponse<NckhCycleResponse>> closeCycle(
         @PathVariable Long cycleId
     ) {

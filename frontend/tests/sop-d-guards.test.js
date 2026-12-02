@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { getDeTaiById, getDeTaiByRole, MOCK_USERS } from '../src/mock/db.js'
+import { getDeTaiById, getDeTaiByRole, MOCK_USERS } from './fixtures/mock-db.js'
 import {
   allPbSubmitted,
   canActionsFor,
@@ -14,7 +14,7 @@ import {
   validateTuChoiHoSo,
   validateXetDuyetPB,
   validateYeuCauBoSung,
-} from '../src/mock/sopDGuards.js'
+} from '../src/utils/sopDGuards.js'
 
 function isoPlusDays(days) {
   const date = new Date()

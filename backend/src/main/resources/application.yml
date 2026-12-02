@@ -12,7 +12,7 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/rgms}
     username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:whYlonElY0!}
+    password: ${DB_PASSWORD:}   # không để mật khẩu mặc định trong repo — đặt qua env hoặc application-dev.yml
   jpa:
     hibernate:
       ddl-auto: validate

@@ -5,7 +5,7 @@ import { useAuthStore } from '@/stores/auth.store'
 import {
   LayoutDashboard, FolderKanban, FileText, Settings, LogOut, Menu, X,
   Calendar, Database
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 
 const auth   = useAuthStore()
 const router = useRouter()

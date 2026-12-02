@@ -1,9 +1,9 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, Download, Calendar } from 'lucide-vue-next'
+import { ArrowLeft, Download, Calendar } from '@lucide/vue'
 import api from '@/api/axios'
-import { useToast } from '@/stores/toast.store'
+import { useToast } from '@/composables/useToast'
 
 const route = useRoute()
 const router = useRouter()
@@ -22,7 +22,7 @@ async function fetchCycleDetail() {
   loading.value = true
   try {
     const res = await api.get(`/admin/nckh-cycles/${cycleId.value}`)
-    cycle.value = res.data.data
+    cycle.value = res.data
   } catch (err) {
     toast.error('Không thể tải chi tiết kỳ NCKH')
     router.push('/admin/nckh-cycles')

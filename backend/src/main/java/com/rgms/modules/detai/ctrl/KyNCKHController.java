@@ -1,8 +1,8 @@
 package com.rgms.modules.detai.ctrl;
 
 import com.rgms.modules.detai.dto.KyNCKHResponse;
-import com.rgms.modules.detai.entity.KyNCKH;
-import com.rgms.modules.detai.repo.KyNCKHRepository;
+import com.rgms.modules.admin.entity.KyNckh;
+import com.rgms.modules.admin.repo.KyNckhRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -27,7 +27,7 @@ import java.util.List;
 @SecurityRequirement(name = "bearerAuth")
 public class KyNCKHController {
 
-    private final KyNCKHRepository kyNckhRepository;
+    private final KyNckhRepository kyNckhRepository;
 
     @GetMapping
     @Operation(
@@ -39,17 +39,17 @@ public class KyNCKHController {
             @ApiResponse(responseCode = "401", description = "Chưa đăng nhập hoặc token không hợp lệ")
     })
     public ResponseEntity<List<KyNCKHResponse>> danhSach() {
-        List<KyNCKHResponse> result = kyNckhRepository.findAll().stream()
+        List<KyNCKHResponse> result = kyNckhRepository.findAllByOrderByNamHocDesc().stream()
                 .map(this::toResponse)
                 .toList();
         return ResponseEntity.ok(result);
     }
 
-    private KyNCKHResponse toResponse(KyNCKH entity) {
+    private KyNCKHResponse toResponse(KyNckh entity) {
         return KyNCKHResponse.builder()
                 .id(entity.getId())
                 .ten(entity.getTenKy())
-                .trangThai(entity.getTrangThai())
+                .trangThai(entity.getTrangThai() != null ? entity.getTrangThai().name() : null)
                 .build();
     }
 }

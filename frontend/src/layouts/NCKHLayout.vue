@@ -6,7 +6,7 @@ import api from '@/api/axios'
 import {
   LayoutDashboard, Inbox, Settings, LogOut, Menu, X,
   Clock, Undo2, SlidersHorizontal, BookCheck,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 
 const auth   = useAuthStore()
 const router = useRouter()

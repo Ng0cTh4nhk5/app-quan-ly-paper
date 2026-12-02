@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,6 +18,11 @@ public interface DeTaiRepository extends JpaRepository<DeTai, Long> {
     Long nextMaSoSequence();
 
     List<DeTai> findAllByStatus(TopicState status);
+
+    // Thống kê theo Kỳ NCKH (F-AD-06)
+    long countByKyNckh_Id(Long kyNckhId);
+
+    long countByKyNckh_IdAndStatusIn(Long kyNckhId, Collection<TopicState> statuses);
 
     @EntityGraph(attributePaths = {"chuNhiem", "chuNhiem.donVi", "kyNckh", "donVi"})
     Page<DeTai> findByStatus(TopicState status, Pageable pageable);

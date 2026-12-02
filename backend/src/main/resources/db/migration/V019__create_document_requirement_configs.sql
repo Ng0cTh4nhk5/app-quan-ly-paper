@@ -2,14 +2,14 @@
 -- Dynamic configuration of required documents per program and stage
 
 CREATE TABLE document_requirement_configs (
-    id                BIGINT       NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    id                BIGSERIAL PRIMARY KEY,
     chuong_trinh_id   BIGINT       NOT NULL,
     bieu_mau_id       BIGINT       NOT NULL,
     giai_doan         VARCHAR(50)  NOT NULL,
     is_required       BOOLEAN      NOT NULL DEFAULT TRUE,
     is_multiple       BOOLEAN      NOT NULL DEFAULT FALSE,
     thu_tu_hien_thi   INT          NOT NULL DEFAULT 0,
-    created_at        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at        TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_drc_chuong_trinh
         FOREIGN KEY (chuong_trinh_id) REFERENCES research_programs(id) ON DELETE CASCADE,

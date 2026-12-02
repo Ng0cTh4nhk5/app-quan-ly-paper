@@ -21,5 +21,12 @@ export function useToast() {
     if (idx !== -1) toasts.value.splice(idx, 1)
   }
 
-  return { toasts, add, remove }
+  // Shortcut dùng ở các trang admin / NCKH: toast.success('...'), toast.show('info', '...')
+  const show    = (severity, detail, summary = '') => add({ severity, summary, detail })
+  const success = (detail, summary = '') => show('success', detail, summary)
+  const error   = (detail, summary = '') => show('error', detail, summary)
+  const info    = (detail, summary = '') => show('info', detail, summary)
+  const warn    = (detail, summary = '') => show('warning', detail, summary)
+
+  return { toasts, add, remove, show, success, error, info, warn }
 }

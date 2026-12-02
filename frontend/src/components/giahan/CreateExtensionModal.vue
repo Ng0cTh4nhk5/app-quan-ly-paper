@@ -11,7 +11,7 @@
  */
 import { ref, computed } from "vue";
 import { useGiaHanStore } from "@/stores/giahan.store";
-import { X, CalendarClock, AlertCircle } from "lucide-vue-next";
+import { X, CalendarClock, AlertCircle } from "@lucide/vue";
 
 const props = defineProps({
   topicId:          { type: Number, required: true },

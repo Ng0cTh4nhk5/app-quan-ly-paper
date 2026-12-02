@@ -1,8 +1,8 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { Upload, FileText, Search, Download, Eye } from 'lucide-vue-next'
+import { Upload, FileText, Search, Download, Eye } from '@lucide/vue'
 import api from '@/api/axios'
-import { useToast } from '@/stores/toast.store'
+import { useToast } from '@/composables/useToast'
 
 const toast = useToast()
 const templates = ref([])
@@ -28,7 +28,7 @@ async function fetchTemplates() {
   loading.value = true
   try {
     const res = await api.get('/admin/templates')
-    templates.value = res.data.data || []
+    templates.value = res.data || []
   } catch (err) {
     toast.error('Không thể tải danh sách biểu mẫu')
   } finally {

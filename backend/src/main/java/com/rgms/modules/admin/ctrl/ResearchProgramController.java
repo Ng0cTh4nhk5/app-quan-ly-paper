@@ -18,7 +18,7 @@ import java.util.List;
  * Controller: ResearchProgramController
  * Spec Ref: F-AD-01, admin.yaml
  *
- * Roles: ADMIN, NCKH_STAFF
+ * Roles: ADMIN, NCKH
  */
 @RestController
 @RequestMapping("/api/v1/admin/research-programs")
@@ -28,7 +28,7 @@ public class ResearchProgramController {
     private final ResearchProgramService programService;
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'NCKH_STAFF')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'NCKH')")
     public ResponseEntity<ApiResponse<List<ResearchProgramResponse>>> listPrograms(
         @RequestParam(required = false) ResearchProgramStatus status
     ) {
@@ -37,7 +37,7 @@ public class ResearchProgramController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'NCKH_STAFF')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'NCKH')")
     public ResponseEntity<ApiResponse<ResearchProgramResponse>> createProgram(
         @Valid @RequestBody CreateResearchProgramRequest request
     ) {
@@ -47,7 +47,7 @@ public class ResearchProgramController {
     }
 
     @PutMapping("/{programId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'NCKH_STAFF')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'NCKH')")
     public ResponseEntity<ApiResponse<ResearchProgramResponse>> updateProgram(
         @PathVariable Long programId,
         @Valid @RequestBody CreateResearchProgramRequest request
@@ -57,7 +57,7 @@ public class ResearchProgramController {
     }
 
     @DeleteMapping("/{programId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'NCKH_STAFF')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'NCKH')")
     public ResponseEntity<Void> deleteProgram(@PathVariable Long programId) {
         programService.deleteProgram(programId);
         return ResponseEntity.noContent().build();

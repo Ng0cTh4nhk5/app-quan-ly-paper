@@ -19,7 +19,7 @@ import java.util.List;
  * Controller: TemplateController
  * Spec Ref: F-AD-02, admin.yaml
  *
- * Roles: ADMIN (upload), ADMIN+NCKH_STAFF (list)
+ * Roles: ADMIN (upload), ADMIN+NCKH (list)
  */
 @RestController
 @RequestMapping("/api/v1/admin/templates")
@@ -29,7 +29,7 @@ public class TemplateController {
     private final TemplateService templateService;
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'NCKH_STAFF')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'NCKH')")
     public ResponseEntity<ApiResponse<List<TemplateResponse>>> listTemplates() {
         var templates = templateService.listTemplates();
         return ResponseEntity.ok(ApiResponse.success(templates));

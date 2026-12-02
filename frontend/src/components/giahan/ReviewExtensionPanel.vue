@@ -7,7 +7,7 @@
  * - NCKH co the nhap newEndDate khac ngay GV de xuat
  */
 import { ref, computed } from "vue";
-import { CheckCircle, XCircle, CalendarCheck, AlertCircle } from "lucide-vue-next";
+import { CheckCircle, XCircle, CalendarCheck, AlertCircle } from "@lucide/vue";
 
 const props = defineProps({
   extension:    { type: Object, required: true },

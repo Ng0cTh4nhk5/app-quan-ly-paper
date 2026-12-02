@@ -5,7 +5,7 @@
  * Design: QLNCKH Design System tokens.
  */
 import { ref } from 'vue'
-import { CheckCircle, XCircle, SlidersHorizontal } from 'lucide-vue-next'
+import { CheckCircle, XCircle, SlidersHorizontal } from '@lucide/vue'
 import { formatVND, formatDate } from '@/utils/statusConfig'
 import StatusBadge from '@/components/StatusBadge.vue'
 

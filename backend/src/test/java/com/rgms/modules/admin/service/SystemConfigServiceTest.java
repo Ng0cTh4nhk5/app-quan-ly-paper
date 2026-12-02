@@ -23,6 +23,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -190,5 +191,54 @@ class SystemConfigServiceTest {
         assertThat(configs).hasSize(1);
         assertThat(configs.get(0).getConfigKey()).isEqualTo("max_advance_rate");
         verify(configRepo).findByCycleId(1L);
+    }
+
+    @Test
+    @DisplayName("Init defaults: tao du 6 tham so F-AD-10, bo qua key da ton tai")
+    void testInitDefaultsForCycle() {
+        when(configRepo.existsByCycleIdAndConfigKey(eq(5L), any())).thenReturn(false);
+        when(configRepo.existsByCycleIdAndConfigKey(5L, "phan_bien_de_xuat_toi_thieu")).thenReturn(true);
+
+        configService.initDefaultsForCycle(5L, "system");
+
+        verify(configRepo, times(SystemConfigService.DEFAULT_CONFIGS.size() - 1)).save(any(CauHinhHeThong.class));
+        verify(configRepo, never()).save(argThat(c -> "phan_bien_de_xuat_toi_thieu".equals(c.getConfigKey())));
+    }
+
+    @Test
+    @DisplayName("Config map: tra object phang theo admin.yaml, key thieu dung gia tri mac dinh")
+    void testGetConfigMap() {
+        when(cycleRepo.existsById(1L)).thenReturn(true);
+        when(configRepo.findByCycleId(1L)).thenReturn(List.of(CauHinhHeThong.builder()
+                .cycleId(1L).configKey("deadline_treo_draft_ngay").valueStr("60")
+                .updatedBy("admin").updatedAt(java.time.LocalDateTime.of(2026, 12, 1, 9, 0)).build()));
+
+        var map = configService.getConfigMap(1L);
+
+        assertThat(map.get("cycleId")).isEqualTo(1L);
+        assertThat(map.get("deadline_treo_draft_ngay")).isEqualTo(60);
+        assertThat(map.get("phan_bien_de_xuat_toi_thieu")).isEqualTo(2);
+        assertThat(map.get("updatedBy")).isEqualTo("admin");
+        assertThat(map).containsKeys(SystemConfigService.DEFAULT_CONFIGS.keySet().toArray(new String[0]));
+    }
+
+    @Test
+    @DisplayName("Update configs: key la bi tu choi")
+    void testUpdateConfigs_UnknownKey() {
+        assertThatThrownBy(() -> configService.updateConfigs(1L, java.util.Map.of("khong_ton_tai", 5), "admin"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("UNKNOWN_CONFIG_KEY");
+        verify(configRepo, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Update configs: gia tri 0 vi pham F-AD-10 GUARD-1")
+    void testUpdateConfigs_ZeroRejected() {
+        when(cycleRepo.existsById(1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> configService.updateConfigs(1L, java.util.Map.of("deadline_treo_draft_ngay", 0), "admin"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("số nguyên dương");
+        verify(configRepo, never()).save(any());
     }
 }

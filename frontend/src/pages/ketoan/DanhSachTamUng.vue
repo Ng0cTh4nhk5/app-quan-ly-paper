@@ -13,7 +13,7 @@ import { useTamUngStore } from '@/stores/tamung.store'
 import { useAuthStore }   from '@/stores/auth.store'
 import ReviewAdvancePanel from '@/components/tamung/ReviewAdvancePanel.vue'
 import { formatVND, formatDateTime } from '@/utils/statusConfig'
-import { CircleDollarSign, Search, Filter, Inbox } from 'lucide-vue-next'
+import { CircleDollarSign, Search, Filter, Inbox } from '@lucide/vue'
 
 // Kế toán xem tất cả CHO_DUYET — cần API endpoint mới (GET /advances?status=CHO_DUYET).
 // Tạm dùng mock-style load: store.list sau khi gọi từng topic.
