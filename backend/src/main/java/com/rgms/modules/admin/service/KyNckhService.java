@@ -98,19 +98,15 @@ public class KyNckhService {
         return computeStats(cycleId);
     }
 
-    /**
-     * Trạng thái kết thúc thành công. TopicState chưa có HOAN_TAT (Luồng 3 chưa triển khai)
-     * nên tập này đang rỗng; khi thêm HOAN_TAT chỉ cần bổ sung vào đây.
-     */
-    private static final EnumSet<TopicState> COMPLETED_STATES = EnumSet.noneOf(TopicState.class);
+    /** Trạng thái kết thúc thành công (T1). Các terminal còn lại tính là thất bại/hủy. */
+    private static final EnumSet<TopicState> COMPLETED_STATES = EnumSet.of(TopicState.HOAN_TAT);
 
     private NckhCycleStatsResponse computeStats(Long cycleId) {
         EnumSet<TopicState> failed = TopicState.terminalStates();
         failed.removeAll(COMPLETED_STATES);
 
         long tong = topicRepo.countByKyNckh_Id(cycleId);
-        long hoanTat = COMPLETED_STATES.isEmpty() ? 0
-            : topicRepo.countByKyNckh_IdAndStatusIn(cycleId, COMPLETED_STATES);
+        long hoanTat = topicRepo.countByKyNckh_IdAndStatusIn(cycleId, COMPLETED_STATES);
         long biHuy = topicRepo.countByKyNckh_IdAndStatusIn(cycleId, failed);
 
         return NckhCycleStatsResponse.builder()

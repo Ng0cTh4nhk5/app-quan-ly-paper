@@ -21,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 
@@ -205,19 +206,21 @@ class KyNckhServiceTest {
     }
 
     @Test
-    @DisplayName("Cycle stats: dem tong, ket thuc that bai va dang xu ly theo ky")
+    @DisplayName("Cycle stats: dem tong, hoan tat (HOAN_TAT), ket thuc that bai va dang xu ly theo ky")
     void testGetCycleStats() {
         when(cycleRepo.existsById(2L)).thenReturn(true);
         when(deTaiRepo.countByKyNckh_Id(2L)).thenReturn(10L);
-        when(deTaiRepo.countByKyNckh_IdAndStatusIn(eq(2L), eq(TopicState.terminalStates())))
-                .thenReturn(3L);
+        EnumSet<TopicState> thatBai = TopicState.terminalStates();
+        thatBai.remove(TopicState.HOAN_TAT);
+        when(deTaiRepo.countByKyNckh_IdAndStatusIn(2L, EnumSet.of(TopicState.HOAN_TAT))).thenReturn(2L);
+        when(deTaiRepo.countByKyNckh_IdAndStatusIn(2L, thatBai)).thenReturn(3L);
 
         NckhCycleStatsResponse stats = cycleService.getCycleStats(2L);
 
         assertThat(stats.getTongDeTai()).isEqualTo(10);
+        assertThat(stats.getHoanTat()).isEqualTo(2);
         assertThat(stats.getBiHuy()).isEqualTo(3);
-        assertThat(stats.getHoanTat()).isZero();
-        assertThat(stats.getDangXuLy()).isEqualTo(7);
+        assertThat(stats.getDangXuLy()).isEqualTo(5);
     }
 
     @Test
@@ -235,10 +238,13 @@ class KyNckhServiceTest {
     void testGetCycleDetail_UsesRealStats() {
         when(cycleRepo.findById(2L)).thenReturn(Optional.of(openCycle));
         when(deTaiRepo.countByKyNckh_Id(2L)).thenReturn(4L);
-        when(deTaiRepo.countByKyNckh_IdAndStatusIn(eq(2L), any())).thenReturn(1L);
+        when(deTaiRepo.countByKyNckh_IdAndStatusIn(2L, EnumSet.of(TopicState.HOAN_TAT))).thenReturn(1L);
+        when(deTaiRepo.countByKyNckh_IdAndStatusIn(eq(2L), argThat(s -> !s.contains(TopicState.HOAN_TAT))))
+                .thenReturn(1L);
 
         cycleService.getCycleDetail(2L);
 
-        verify(mapper).toDetailResponse(openCycle, 4, 3, 0, 1);
+        // tong=4, dangXuLy=4-1-1=2, hoanTat=1, biHuy=1
+        verify(mapper).toDetailResponse(openCycle, 4, 2, 1, 1);
     }
 }

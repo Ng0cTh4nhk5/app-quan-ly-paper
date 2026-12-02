@@ -15,6 +15,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -259,6 +261,34 @@ class FsmServiceTest {
 
             assertThrows(BusinessException.class,
                     () -> fsmService.transition(DE_TAI_ID, TopicEvent.GV_GUI_HO_SO, ACTOR_ID, List.of()));
+        }
+
+        @ParameterizedTest(name = "{0} là terminal")
+        @EnumSource(value = TopicState.class, names = {"HOAN_TAT", "KHONG_NGHIEM_THU", "BI_THU_HOI"})
+        @DisplayName("Terminal Luồng 2/3 (T1, T4, T7) → FSM_TERMINAL_STATE")
+        void terminalLuong23_khongChoTransition(TopicState state) {
+            givenDeTaiAtState(state);
+
+            BusinessException ex = assertThrows(BusinessException.class,
+                    () -> fsmService.transition(DE_TAI_ID, TopicEvent.HE_THONG_TREO, ACTOR_ID, List.of()));
+
+            assertThat(state.isTerminal()).isTrue();
+            assertThat(ex.getErrorCode()).isEqualTo("FSM_TERMINAL_STATE");
+            verify(auditLogRepository, never()).save(any());
+        }
+
+        @ParameterizedTest(name = "{0} chưa có transition")
+        @EnumSource(value = TopicState.class,
+                names = {"CHO_CHINH_SUA_SAU_NGHIEM_THU", "CHO_QUYET_TOAN", "DANG_QUYET_TOAN", "CHO_HOAN_TRA_TAM_UNG"})
+        @DisplayName("State Luồng 2/3 chưa triển khai → FSM_INVALID_TRANSITION, không phải terminal")
+        void stateLuong23_chuaCoTransition(TopicState state) {
+            givenDeTaiAtState(state);
+
+            BusinessException ex = assertThrows(BusinessException.class,
+                    () -> fsmService.transition(DE_TAI_ID, TopicEvent.HE_THONG_TREO, ACTOR_ID, List.of()));
+
+            assertThat(state.isTerminal()).isFalse();
+            assertThat(ex.getErrorCode()).isEqualTo("FSM_INVALID_TRANSITION");
         }
     }
 

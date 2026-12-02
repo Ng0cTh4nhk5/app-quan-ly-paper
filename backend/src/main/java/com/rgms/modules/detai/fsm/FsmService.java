@@ -226,20 +226,22 @@ public class FsmService {
 
             // ── S8: CHO_NGHIEM_THU ───────────────────────────────────────────
             // Module 1C Sprint N+1: NCKH xác nhận đủ ĐK
-            // TODO Phase 2: Thêm TopicEvent.HOI_DONG_THONG_QUA → DA_NGHIEM_THU
+            // TODO Luồng 2: nghiệm thu đạt → CHO_QUYET_TOAN, cần sửa → CHO_CHINH_SUA_SAU_NGHIEM_THU,
+            //               không đạt → KHONG_NGHIEM_THU / CHO_HOAN_TRA_TAM_UNG (state-machine.md)
             case CHO_NGHIEM_THU -> switch (event) {
                 case HE_THONG_TREO -> TopicState.BI_TREO;
                 default -> invalidTransition(current, event);
             };
 
-            // ── S9: DA_NGHIEM_THU ────────────────────────────────────────────
-            // TODO Phase 2: DA_NGHIEM_THU → Quyết toán flow
-            case DA_NGHIEM_THU -> switch (event) {
-                default -> invalidTransition(current, event);
-            };
+            // ── S9–S12: Luồng 2/3 — chưa triển khai transition ───────────────
+            // TODO Luồng 2: CHO_CHINH_SUA_SAU_NGHIEM_THU → CHO_QUYET_TOAN | KHONG_NGHIEM_THU | CHO_HOAN_TRA_TAM_UNG
+            // TODO Luồng 3: CHO_QUYET_TOAN ⇄ DANG_QUYET_TOAN → HOAN_TAT | CHO_HOAN_TRA_TAM_UNG;
+            //               CHO_HOAN_TRA_TAM_UNG → DANG_QUYET_TOAN | DA_HUY | DA_RUT | KHONG_NGHIEM_THU
+            case CHO_CHINH_SUA_SAU_NGHIEM_THU, CHO_QUYET_TOAN, DANG_QUYET_TOAN, CHO_HOAN_TRA_TAM_UNG ->
+                invalidTransition(current, event);
 
             // ── Terminal States — không có outgoing transition ─────────────────
-            case BI_TREO, BI_TU_CHOI, DA_RUT, DA_HUY ->
+            case HOAN_TAT, BI_TREO, BI_TU_CHOI, DA_RUT, DA_HUY, KHONG_NGHIEM_THU, BI_THU_HOI ->
                 throw new BusinessException("FSM_TERMINAL_STATE",
                         "Trạng thái " + current + " là terminal — không có transition nào.");
         };

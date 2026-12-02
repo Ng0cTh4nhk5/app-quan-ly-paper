@@ -27,6 +27,12 @@ export const STATUS_CONFIG = {
   DANG_THUC_HIEN: { label: 'Đang thực hiện', bg: 'var(--color-info-bg)',   text: 'var(--color-info-text)',     border: 'var(--color-info-border)'    },
   CHO_NGHIEM_THU: { label: 'Chờ nghiệm thu', bg: 'var(--color-warning-bg)',text: 'var(--color-warning-text)',  border: 'var(--color-warning-border)' },
   HOAN_TAT:       { label: 'Hoàn tất',       bg: 'var(--color-success-bg)',text: 'var(--color-success-text)',  border: 'var(--color-success-border)' },
+  CHO_CHINH_SUA_SAU_NGHIEM_THU: { label: 'Chờ sửa sau NT', bg: 'var(--color-warning-bg)', text: 'var(--color-warning-text)', border: 'var(--color-warning-border)' },
+  CHO_QUYET_TOAN:       { label: 'Chờ quyết toán',       bg: 'var(--color-warning-bg)', text: 'var(--color-warning-text)', border: 'var(--color-warning-border)' },
+  DANG_QUYET_TOAN:      { label: 'Đang quyết toán',      bg: 'var(--color-info-bg)',    text: 'var(--color-info-text)',    border: 'var(--color-info-border)'    },
+  CHO_HOAN_TRA_TAM_UNG: { label: 'Chờ hoàn trả tạm ứng', bg: 'var(--color-warning-bg)', text: 'var(--color-warning-text)', border: 'var(--color-warning-border)' },
+  KHONG_NGHIEM_THU:     { label: 'Không nghiệm thu',     bg: 'var(--color-error-bg)',   text: 'var(--color-error-text)',   border: 'var(--color-error-border)'   },
+  BI_THU_HOI:           { label: 'Bị thu hồi',           bg: 'var(--color-error-bg)',   text: 'var(--color-error-text)',   border: 'var(--color-error-border)'   },
   DA_RUT:         { label: 'Đã rút',         bg: 'var(--color-bg-surface, #F1F5F9)', text: 'var(--color-text-muted)', border: 'var(--color-border)' },
 }
 

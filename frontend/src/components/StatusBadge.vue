@@ -15,7 +15,6 @@ const CONFIG = {
   DANG_LAP_HOP_DONG: { label: 'Đang lập HĐ', cls: 'badge-info', dot: '#06B6D4' },
   DANG_THUC_HIEN: { label: 'Đang thực hiện', cls: 'badge-success', dot: '#10B981' },
   CHO_NGHIEM_THU: { label: 'Chờ nghiệm thu', cls: 'badge-info', dot: '#6366F1' },
-  DA_NGHIEM_THU: { label: 'Đã nghiệm thu', cls: 'badge-success', dot: '#4F46E5' },
   CHO_CHINH_SUA_SAU_NGHIEM_THU: { label: 'Chờ sửa sau NT', cls: 'badge-warning', dot: '#7C3AED' },
   CHO_QUYET_TOAN: { label: 'Chờ quyết toán', cls: 'badge-warning', dot: '#F59E0B' },
   DANG_QUYET_TOAN: { label: 'Đang quyết toán', cls: 'badge-warning', dot: '#F97316' },
