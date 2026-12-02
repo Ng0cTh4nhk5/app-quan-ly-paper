@@ -6,6 +6,7 @@ const routes = [
   { path: '/', redirect: () => {
     const auth = useAuthStore()
     if (!auth.isLoggedIn) return '/login'
+    if (auth.role === 'ADMIN')        return '/admin/dashboard'
     if (auth.role === 'GIANG_VIEN')   return '/gv/dashboard'
     if (auth.role === 'NCKH')         return '/nckh/dashboard'
     if (auth.role === 'TO_PHAN_BIEN') return '/pb/de-tai'
@@ -15,6 +16,23 @@ const routes = [
 
   { path: '/login',     component: () => import('@/pages/LoginPage.vue') },
   { path: '/forbidden', component: () => import('@/pages/ForbiddenPage.vue') },
+
+  // ── ADMIN ────────────────────────────────────────
+  {
+    path: '/admin',
+    component: () => import('@/layouts/AdminLayout.vue'),
+    meta: { requiresRole: 'ADMIN' },
+    children: [
+      { path: '',                    redirect: '/admin/dashboard' },
+      { path: 'dashboard',           component: () => import('@/pages/admin/Dashboard.vue') },
+      { path: 'research-programs',   component: () => import('@/pages/admin/ResearchPrograms.vue') },
+      { path: 'templates',           component: () => import('@/pages/admin/Templates.vue') },
+      { path: 'document-requirements', component: () => import('@/pages/admin/DocumentRequirements.vue') },
+      { path: 'nckh-cycles',         component: () => import('@/pages/admin/NckhCycles.vue') },
+      { path: 'nckh-cycles/:id/detail', component: () => import('@/pages/admin/CycleDetail.vue') },
+      { path: 'system-config',       component: () => import('@/pages/admin/SystemConfig.vue') },
+    ]
+  },
 
   // ── GIẢNG VIÊN ──────────────────────────────────
   {

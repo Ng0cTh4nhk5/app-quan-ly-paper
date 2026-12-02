@@ -54,4 +54,26 @@ public class EmailService {
             log.warn("Không gửi được email tới {} với subject '{}': {}", toEmail, subject, ex.getMessage());
         }
     }
+
+    /**
+     * Send cycle open notification email
+     * NOTE: This is a simplified implementation. Actual template needs to be created.
+     */
+    @Async
+    public void sendCycleOpenNotification(String toEmail, com.rgms.modules.admin.entity.KyNckh cycle) {
+        Map<String, Object> vars = Map.of(
+            "tenKy", cycle.getTenKy(),
+            "namHoc", cycle.getNamHoc(),
+            "ngayBatDau", cycle.getNgayBatDauNhanDangKy(),
+            "ngayKetThuc", cycle.getNgayKetThucNhanDangKy()
+        );
+
+        String subject = String.format("Thông báo: Kỳ NCKH %s đã mở nhận đăng ký", cycle.getTenKy());
+
+        try {
+            guiEmail(toEmail, subject, "cycle-open-notification", vars);
+        } catch (Exception e) {
+            log.warn("⚠️ Failed to send cycle open notification to {}: {}", toEmail, e.getMessage());
+        }
+    }
 }
