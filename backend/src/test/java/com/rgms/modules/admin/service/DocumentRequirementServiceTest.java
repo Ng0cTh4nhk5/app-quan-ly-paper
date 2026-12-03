@@ -29,6 +29,7 @@ class DocumentRequirementServiceTest {
     @Mock ResearchProgramRepository programRepo;
     @Mock BieuMauTemplateRepository templateRepo;
     @Mock DocumentRequirementMapper mapper;
+    @Mock com.rgms.modules.auditlog.service.AuditLogWriter audit;
 
     @InjectMocks DocumentRequirementService service;
 

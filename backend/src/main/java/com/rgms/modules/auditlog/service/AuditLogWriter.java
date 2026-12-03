@@ -6,6 +6,7 @@ import com.rgms.modules.detai.entity.AuditLog;
 import com.rgms.modules.detai.entity.DeTai;
 import com.rgms.modules.detai.repo.AuditLogRepository;
 import com.rgms.modules.nguoidung.repository.NguoiDungRepository;
+import com.rgms.shared.security.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -52,6 +53,13 @@ public class AuditLogWriter {
                                       Map<String, ?> meta) {
         String state = topic == null ? null : topic.getStatus().name();
         return write(topic, actorId, action, severity, state, state, meta);
+    }
+
+    /**
+     * Thao tác cấp hệ thống (cấu hình, kỳ NCKH, biểu mẫu…): không gắn đề tài, actor = người đang đăng nhập.
+     */
+    public AuditLog writeSystem(String action, String severity, Map<String, ?> meta) {
+        return write(null, CurrentUser.idOrNull(), action, severity, null, null, meta);
     }
 
     /** Tiện ích tạo meta có thứ tự, bỏ qua giá trị null. */

@@ -8,6 +8,8 @@ import com.rgms.modules.admin.dto.TemplateResponse;
 import com.rgms.modules.admin.entity.BieuMauTemplate;
 import com.rgms.modules.admin.mapper.TemplateMapper;
 import com.rgms.modules.admin.repo.BieuMauTemplateRepository;
+import com.rgms.modules.auditlog.service.AuditLogWriter;
+import com.rgms.shared.util.TxFiles;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,6 +38,7 @@ public class TemplateService {
 
     private final BieuMauTemplateRepository templateRepo;
     private final TemplateMapper mapper;
+    private final AuditLogWriter audit;
 
     /** Thư mục gốc upload dùng chung (E5: bỏ key riêng file.upload.templates-dir). */
     @Value("${app.upload.dir:./uploads}")
@@ -129,6 +132,8 @@ public class TemplateService {
             .build();
 
         var saved = templateRepo.save(template);
+        audit.writeSystem("UPLOAD_TEMPLATE", AuditLogWriter.INFO, AuditLogWriter.meta(
+            "bieuMauId", saved.getId(), "maBieuMau", saved.getMaBieuMau(), "version", saved.getVersion()));
 
         log.info("✅ Uploaded template: id={}, code={}, version={}",
             saved.getId(), saved.getMaBieuMau(), saved.getVersion());
@@ -150,6 +155,7 @@ public class TemplateService {
 
             Path filePath = uploadPath.resolve(uniqueFilename);
             Files.copy(file.getInputStream(), filePath);
+            TxFiles.deleteOnRollback(filePath);
 
             // Return relative path for DB storage
             return "/storage/templates/" + uniqueFilename;

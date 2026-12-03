@@ -12,7 +12,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Gửi email thông báo về một đề tài theo template {@code email/generic.html}.
+ * Gửi email thông báo theo template {@code email/generic.html} — về một đề tài,
+ * hoặc thông báo chung khi {@code topic} là {@code null} (vd mở kỳ NCKH).
  *
  * <ul>
  *   <li>Biến template đúng tên ({@code recipientName, title, message, maSo, tenDeTai}).</li>

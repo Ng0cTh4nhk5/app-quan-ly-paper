@@ -143,7 +143,7 @@ async function submit() {
   padding: var(--sp-4);
 }
 .modal-card {
-  background: var(--color-surface, #fff);
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
   width: 100%; max-width: 460px;
@@ -193,7 +193,7 @@ async function submit() {
   border-radius: var(--radius-md);
   padding: var(--sp-3) var(--sp-4);
   font: var(--text-body); color: var(--color-text-primary);
-  background: var(--color-surface, #fff);
+  background: var(--color-surface);
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
   min-height: 40px;
 }
@@ -208,7 +208,7 @@ async function submit() {
   border: 1px solid var(--color-border); border-radius: var(--radius-md);
   padding: var(--sp-3) var(--sp-4);
   font: var(--text-body); color: var(--color-text-primary);
-  background: var(--color-surface, #fff);
+  background: var(--color-surface);
   resize: vertical; min-height: 80px;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
@@ -230,7 +230,7 @@ async function submit() {
 .modal-actions { display: flex; justify-content: flex-end; gap: var(--sp-3); }
 
 .btn-primary {
-  padding: var(--sp-2) var(--sp-5); background: var(--color-accent); color: #fff;
+  padding: var(--sp-2) var(--sp-5); background: var(--color-accent); color: var(--color-text-inverse);
   border: none; border-radius: var(--radius-md);
   font: var(--text-body); font-weight: 500; cursor: pointer;
   display: flex; align-items: center; gap: var(--sp-2);
@@ -253,7 +253,7 @@ async function submit() {
 
 .spinner {
   width: 14px; height: 14px;
-  border: 2px solid rgba(255,255,255,0.35); border-top-color: #fff;
+  border: 2px solid rgba(255,255,255,0.35); border-top-color: var(--color-text-inverse);
   border-radius: 50%; animation: spin 0.6s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }

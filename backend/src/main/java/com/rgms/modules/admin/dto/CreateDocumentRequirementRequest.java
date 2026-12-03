@@ -26,7 +26,9 @@ public class CreateDocumentRequirementRequest {
     @NotNull(message = "Trường isRequired không được để trống")
     private Boolean isRequired;
 
+    @Builder.Default
     private Boolean isMultiple = false;
 
+    @Builder.Default
     private Integer thuTuHienThi = 0;
 }

@@ -138,3 +138,19 @@ export function auditNote(ghiChu) {
     })
     .join(' · ')
 }
+
+/** Trạng thái kỳ NCKH (admin GĐ 0.2) — nhãn + lớp badge dùng chung. */
+export const CYCLE_STATUS = Object.freeze({
+  CHUAN_BI:    { label: 'Chuẩn bị',    badge: 'badge-secondary' },
+  DANG_MO:     { label: 'Đang mở',     badge: 'badge-success' },
+  DA_DONG:     { label: 'Đã đóng',     badge: 'badge-warning' },
+  DA_KET_THUC: { label: 'Đã kết thúc', badge: 'badge-secondary' },
+})
+
+export function cycleStatusLabel(code) {
+  return CYCLE_STATUS[code]?.label ?? code ?? ''
+}
+
+export function cycleStatusBadgeClass(code) {
+  return CYCLE_STATUS[code]?.badge ?? 'badge-secondary'
+}

@@ -187,13 +187,13 @@ function logout() { auth.logout(); router.push('/login') }
   display: block;
 }
 .logo-text { display: flex; flex-direction: column; }
-.logo-name { font: 700 14px/1 var(--font-sans); color: #fff; }
-.logo-desc { font: var(--text-caption); color: #64748B; margin-top: 2px; }
+.logo-name { font: 700 14px/1 var(--font-sans); color: var(--color-text-inverse); }
+.logo-desc { font: var(--text-caption); color: var(--color-sidebar-muted); margin-top: 2px; }
 
 .inbox-badge {
   margin-left: auto;
   background: var(--color-amber);
-  color: #fff;
+  color: var(--color-text-inverse);
   border-radius: 999px;
   font: var(--text-caption);
   font-weight: 600;
@@ -206,10 +206,10 @@ function logout() { auth.logout(); router.push('/login') }
   width: 100%;
   justify-content: center;
   margin-top: var(--space-2);
-  color: #64748B;
+  color: var(--color-sidebar-muted);
   font-size: 12px;
 }
-.sidebar-logout:hover { color: #CBD5E1 !important; }
+.sidebar-logout:hover { color: var(--color-sidebar-muted-hover) !important; }
 
 .page-content { flex: 1; padding: var(--space-8) var(--space-10); overflow-y: auto; }
 

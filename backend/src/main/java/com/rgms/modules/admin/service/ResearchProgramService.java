@@ -1,6 +1,7 @@
 package com.rgms.modules.admin.service;
 
 import com.rgms.exception.BusinessException;
+import com.rgms.modules.auditlog.service.AuditLogWriter;
 import com.rgms.exception.ResourceNotFoundException;
 import com.rgms.modules.admin.dto.CreateResearchProgramRequest;
 import com.rgms.modules.admin.dto.ResearchProgramResponse;
@@ -32,6 +33,7 @@ public class ResearchProgramService {
     private final ResearchProgramRepository programRepo;
     private final DeTaiRepository topicRepo;
     private final ResearchProgramMapper mapper;
+    private final AuditLogWriter audit;
 
     public List<ResearchProgramResponse> listPrograms(ResearchProgramStatus status) {
         List<ResearchProgram> programs;
@@ -60,6 +62,7 @@ public class ResearchProgramService {
 
         log.info("✅ Created research program: id={}, code={}",
             saved.getId(), saved.getMaChuongTrinh());
+        audit.writeSystem("TAO_CHUONG_TRINH", AuditLogWriter.INFO, programMeta(saved));
 
         return mapper.toResponse(saved);
     }
@@ -85,6 +88,7 @@ public class ResearchProgramService {
         var updated = programRepo.save(program);
 
         log.info("✅ Updated research program: id={}", id);
+        audit.writeSystem("CAP_NHAT_CHUONG_TRINH", AuditLogWriter.INFO, programMeta(updated));
 
         return mapper.toResponse(updated);
     }
@@ -105,7 +109,13 @@ public class ResearchProgramService {
 
         // Hard delete if no topics
         programRepo.deleteById(id);
+        audit.writeSystem("XOA_CHUONG_TRINH", AuditLogWriter.WARNING, programMeta(program));
 
         log.info("✅ Deleted research program: id={}", id);
+    }
+
+    private static java.util.Map<String, Object> programMeta(ResearchProgram p) {
+        return AuditLogWriter.meta("chuongTrinhId", p.getId(), "maChuongTrinh", p.getMaChuongTrinh(),
+            "tenChuongTrinh", p.getTenChuongTrinh(), "trangThai", p.getStatus() == null ? null : p.getStatus().name());
     }
 }

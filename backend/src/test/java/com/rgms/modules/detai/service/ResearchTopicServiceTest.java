@@ -31,7 +31,7 @@ import com.rgms.modules.detai.repo.AuditLogRepository;
 import com.rgms.modules.detai.repo.DeTaiRepository;
 import com.rgms.modules.detai.repo.FeedbackRepository;
 import com.rgms.modules.detai.repo.HopDongRepository;
-import com.rgms.modules.detai.repo.DetaiNguoiDungRepository;
+import com.rgms.modules.nguoidung.repository.NguoiDungRepository;
 import com.rgms.modules.detai.repo.PhanBienDeXuatRepository;
 import com.rgms.modules.detai.repo.ThanhVienToPhanBienRepository;
 import com.rgms.modules.detai.repo.ToPhanBienRepository;
@@ -72,7 +72,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyIterable;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -98,7 +98,7 @@ class ResearchTopicServiceTest {
     @Mock KyNckhRepository kyNckhRepository;
     @Mock ResearchProgramRepository researchProgramRepository;
     @Mock HoSoRequirementService hoSoRequirementService;
-    @Mock DetaiNguoiDungRepository nguoiDungRepository;
+    @Mock NguoiDungRepository nguoiDungRepository;
     @Mock TaiLieuRepository taiLieuRepository;
     @Mock AuditLogRepository auditLogRepository;
     @Mock PhanBienDeXuatRepository phanBienDeXuatRepository;
@@ -352,7 +352,7 @@ class ResearchTopicServiceTest {
             stubUser(mockNckh);
             stubTopic(TopicState.DANG_XEM_XET_BOI_PNCKH);
             stubChecklist(true);
-            when(nguoiDungRepository.findByIdIn(anyCollection())).thenReturn(List.of(pb1, pb2));
+            when(nguoiDungRepository.findAllById(anyIterable())).thenReturn(List.of(pb1, pb2));
             when(toPhanBienRepository.save(any(ToPhanBien.class)))
                     .thenAnswer(invocation -> invocation.getArgument(0));
             when(fsmService.transition(DE_TAI_ID, TopicEvent.PNCKH_LAP_TO_PB, NCKH_ID))
@@ -401,7 +401,7 @@ class ResearchTopicServiceTest {
             stubUser(mockNckh);
             stubTopic(TopicState.DANG_XEM_XET_BOI_PNCKH);
             stubChecklist(true);
-            when(nguoiDungRepository.findByIdIn(anyCollection())).thenReturn(List.of(pb1, pb2));
+            when(nguoiDungRepository.findAllById(anyIterable())).thenReturn(List.of(pb1, pb2));
             when(toPhanBienRepository.save(any(ToPhanBien.class)))
                     .thenAnswer(invocation -> invocation.getArgument(0));
             BusinessException fsmError = new BusinessException("FSM_INVALID_TRANSITION", "Transition sai");

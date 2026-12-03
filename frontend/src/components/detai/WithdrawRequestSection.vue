@@ -65,7 +65,7 @@ async function submit() {
     <!-- Form step 1 -->
     <div v-else-if="canCreate && step === 1" class="wr-form">
       <div class="wr-warn">
-        <TriangleAlert :size="16" style="stroke-width:1.75;flex-shrink:0;color:var(--color-warning-text,#d97706)" />
+        <TriangleAlert :size="16" style="stroke-width:1.75;flex-shrink:0;color:var(--color-warning-text)" />
         <span>Rút đề tài là hành động <strong>không thể hoàn tác</strong>. Sau khi P.NCKH xác nhận, đề tài chuyển sang <strong>Đã rút</strong>; nếu đã nhận tạm ứng, đề tài chuyển sang <strong>Chờ hoàn trả tạm ứng</strong>.</span>
       </div>
       <div class="wr-field">
@@ -106,8 +106,8 @@ async function submit() {
 .wr-warn {
   display: flex; align-items: flex-start; gap: var(--space-2);
   padding: var(--space-3); border-radius: var(--radius-md);
-  background: oklch(from #f59e0b calc(l + 0.4) c h / 0.15);
-  border: 1px solid oklch(from #f59e0b calc(l + 0.2) c h / 0.4);
+  background: var(--color-warning-bg);
+  border: 1px solid var(--color-warning-border);
   font: var(--text-sm); color: var(--color-text-primary); line-height: 1.5;
 }
 .wr-existing {
@@ -120,13 +120,13 @@ async function submit() {
 .wr-success {
   display: flex; align-items: center; gap: var(--space-2);
   padding: var(--space-3); border-radius: var(--radius-md);
-  background: oklch(from #22c55e calc(l + 0.36) c h / 0.15);
-  color: var(--color-success-text, #15803d); font: var(--text-sm);
+  background: var(--color-success-bg);
+  color: var(--color-success-text); font: var(--text-sm);
 }
 .wr-form { display: flex; flex-direction: column; gap: var(--space-3); }
 .wr-field { display: flex; flex-direction: column; gap: var(--space-1); }
 .wr-label { font: var(--text-sm); font-weight: 500; color: var(--color-text-secondary); }
-.req { color: var(--color-error-text, #dc2626); }
+.req { color: var(--color-error-text); }
 .wr-textarea, .wr-input {
   border: 1px solid var(--color-border); border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-3);
@@ -135,18 +135,18 @@ async function submit() {
   resize: vertical;
 }
 .wr-input { resize: none; font-family: var(--font-mono); letter-spacing: 0.05em; }
-.wr-textarea:focus, .wr-input:focus { outline: none; border-color: var(--color-error-text, #dc2626); }
-.wr-confirm-box { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); background: var(--color-error-bg, #fef2f2); border-radius: var(--radius-md); border: 1px solid var(--color-error-border, #fca5a5); }
+.wr-textarea:focus, .wr-input:focus { outline: none; border-color: var(--color-error-text); }
+.wr-confirm-box { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); background: var(--color-error-bg); border-radius: var(--radius-md); border: 1px solid var(--color-error-border); }
 .wr-confirm-text { font: var(--text-sm); color: var(--color-text-primary); }
-.wr-error { font: var(--text-sm); color: var(--color-error-text, #dc2626); }
+.wr-error { font: var(--text-sm); color: var(--color-error-text); }
 .wr-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
 .wr-inactive { font: var(--text-sm); color: var(--color-text-muted); padding: var(--space-2) 0; }
 .btn-danger {
-  background: var(--color-error-text, #dc2626); color: #fff; border: none;
+  background: var(--color-error-text); color: var(--color-text-inverse); border: none;
   padding: var(--space-2) var(--space-4); border-radius: var(--radius-md);
   font: var(--text-body); font-weight: 500; cursor: pointer;
   display: inline-flex; align-items: center; gap: var(--space-2);
 }
 .btn-danger:disabled { opacity: 0.6; cursor: not-allowed; }
-.btn-danger:not(:disabled):hover { background: #b91c1c; }
+.btn-danger:not(:disabled):hover { background: var(--color-danger-hover); }
 </style>

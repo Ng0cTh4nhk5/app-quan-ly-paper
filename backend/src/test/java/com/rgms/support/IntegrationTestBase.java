@@ -2,13 +2,18 @@ package com.rgms.support;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.mail.Session;
+import jakarta.mail.internet.MimeMessage;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -16,6 +21,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 /**
@@ -58,6 +64,18 @@ public abstract class IntegrationTestBase {
 
     @Autowired
     protected ObjectMapper objectMapper;
+
+    /**
+     * Không gửi mail thật trong test (không cần SMTP ở localhost:1025). Mock reset sau mỗi test;
+     * test cần kiểm email thì verify {@code mailSender.send(...)} (gửi bất đồng bộ → dùng timeout).
+     */
+    @MockitoBean
+    protected JavaMailSender mailSender;
+
+    @BeforeEach
+    void stubMailSender() {
+        when(mailSender.createMimeMessage()).thenAnswer(inv -> new MimeMessage((Session) null));
+    }
 
     /** JWT thật của tài khoản seed (cache theo username). */
     protected String tokenOf(String username) {

@@ -45,6 +45,7 @@ public class NguoiDung {
     private String vaiTro;
 
     @Column(name = "loai_tai_khoan", nullable = false, length = 20)
+    @Builder.Default
     private String loaiTaiKhoan = "CHINH_THUC"; // CHINH_THUC | TAM_THOI
 
     @Column(name = "hieu_luc_den")
@@ -58,6 +59,7 @@ public class NguoiDung {
     private DonVi donVi;
 
     @Column(name = "trang_thai", nullable = false, length = 20)
+    @Builder.Default
     private String trangThai = "HOAT_DONG"; // HOAT_DONG | DA_KHOA
 
     @Column(name = "created_at", nullable = false, updatable = false)

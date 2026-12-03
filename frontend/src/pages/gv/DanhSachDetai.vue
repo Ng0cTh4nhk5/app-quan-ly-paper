@@ -205,7 +205,7 @@ onUnmounted(() => {
   transition: background var(--transition-fast), color var(--transition-fast);
 }
 .view-btn:hover { background: var(--color-surface-alt); }
-.view-btn.active { background: var(--color-primary); color: #fff; }
+.view-btn.active { background: var(--color-primary); color: var(--color-text-inverse); }
 
 .skeleton-wrap { border-radius: var(--radius-lg); overflow: hidden; }
 

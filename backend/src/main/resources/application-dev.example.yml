@@ -37,5 +37,5 @@ app:
 logging:
   level:
     com.rgms: DEBUG
-    org.hibernate.SQL: DEBUG
+    # Bật khi cần soi câu SQL: org.hibernate.SQL: DEBUG (+ org.hibernate.orm.jdbc.bind: TRACE để xem tham số)
     org.flywaydb: INFO

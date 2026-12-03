@@ -39,6 +39,8 @@ class KyNckhServiceTest {
     @Mock DeTaiRepository deTaiRepo;
     @Mock com.rgms.modules.admin.mapper.KyNckhMapper mapper;
     @Mock SystemConfigService configService;
+    @Mock com.rgms.modules.email.TopicNotifier notifier;
+    @Mock com.rgms.modules.auditlog.service.AuditLogWriter audit;
 
     @InjectMocks KyNckhService cycleService;
 
@@ -118,6 +120,7 @@ class KyNckhServiceTest {
         verify(cycleRepo).save(argThat(cycle ->
                 cycle.getTrangThai() == CycleStatus.DANG_MO
         ));
+        verify(notifier).toRole(eq("GIANG_VIEN"), isNull(), contains("Kỳ 2026-2027"), anyString());
     }
 
     @Test

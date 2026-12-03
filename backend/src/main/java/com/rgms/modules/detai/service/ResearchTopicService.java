@@ -30,7 +30,7 @@ import com.rgms.modules.files.mapper.TaiLieuMapper;
 import com.rgms.modules.files.repo.TaiLieuRepository;
 import com.rgms.modules.files.service.FileUploadService;
 import com.rgms.modules.nguoidung.entity.NguoiDung;
-import com.rgms.modules.detai.repo.DetaiNguoiDungRepository;
+import com.rgms.modules.nguoidung.repository.NguoiDungRepository;
 import com.rgms.shared.enums.TopicEvent;
 import com.rgms.shared.enums.TopicState;
 import com.rgms.shared.security.CustomUserDetails;
@@ -88,7 +88,7 @@ public class ResearchTopicService {
     private final KyNckhRepository              kyNckhRepository;
     private final ResearchProgramRepository     researchProgramRepository;
     private final HoSoRequirementService        hoSoRequirementService;
-    private final DetaiNguoiDungRepository      nguoiDungRepository;
+    private final NguoiDungRepository           nguoiDungRepository;
     private final TaiLieuRepository             taiLieuRepository;
     private final AuditLogRepository            auditLogRepository;
     private final PhanBienDeXuatRepository      phanBienDeXuatRepository;
@@ -330,7 +330,7 @@ public class ResearchTopicService {
         if (toPhanBienRepository.existsByDeTaiId(id))
             throw new BusinessException("Đề tài đã được lập tổ phản biện.", HttpStatus.CONFLICT);
 
-        List<NguoiDung> members = nguoiDungRepository.findByIdIn(ids);
+        List<NguoiDung> members = nguoiDungRepository.findAllById(ids);
         if (members.size() != ids.size())
             throw new BusinessException("Có người dùng không tồn tại trong danh sách.", HttpStatus.BAD_REQUEST);
         if (members.stream().anyMatch(m -> !ROLE_TO_PHAN_BIEN.equals(m.getVaiTro())))

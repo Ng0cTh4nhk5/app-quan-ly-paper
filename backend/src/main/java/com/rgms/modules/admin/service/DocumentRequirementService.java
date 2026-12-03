@@ -2,6 +2,7 @@ package com.rgms.modules.admin.service;
 
 import com.rgms.exception.BusinessException;
 import com.rgms.exception.ResourceNotFoundException;
+import com.rgms.modules.auditlog.service.AuditLogWriter;
 import com.rgms.modules.admin.dto.CreateDocumentRequirementRequest;
 import com.rgms.modules.admin.dto.DocumentRequirementResponse;
 import com.rgms.modules.admin.entity.DocumentRequirementConfig;
@@ -32,6 +33,7 @@ public class DocumentRequirementService {
     private final ResearchProgramRepository programRepo;
     private final BieuMauTemplateRepository templateRepo;
     private final DocumentRequirementMapper mapper;
+    private final AuditLogWriter audit;
 
     public List<DocumentRequirementResponse> listRequirements(Long programId) {
         // Verify program exists
@@ -41,11 +43,14 @@ public class DocumentRequirementService {
 
         var requirements = docReqRepo.findByChuongTrinhIdOrderByGiaiDoanAscThuTuHienThiAsc(programId);
 
+        // Lấy tên biểu mẫu một lần cho cả danh sách (tránh N+1 query)
+        var templateNames = templateRepo.findAllById(requirements.stream()
+                .map(DocumentRequirementConfig::getBieuMauId).distinct().toList())
+            .stream()
+            .collect(Collectors.toMap(t -> t.getId(), t -> t.getTenBieuMau()));
+
         return requirements.stream()
-            .map(req -> {
-                var template = templateRepo.findById(req.getBieuMauId()).orElse(null);
-                return mapper.toResponse(req, template != null ? template.getTenBieuMau() : null);
-            })
+            .map(req -> mapper.toResponse(req, templateNames.get(req.getBieuMauId())))
             .collect(Collectors.toList());
     }
 
@@ -84,6 +89,7 @@ public class DocumentRequirementService {
 
         log.info("✅ Created document requirement: programId={}, templateId={}, stage={}",
             programId, request.getBieuMauId(), request.getGiaiDoan());
+        audit.writeSystem("TAO_QUY_DINH_HO_SO", AuditLogWriter.INFO, requirementMeta(saved, template.getMaBieuMau()));
 
         return mapper.toResponse(saved, template.getTenBieuMau());
     }
@@ -97,8 +103,16 @@ public class DocumentRequirementService {
                 "Không tìm thấy quy định hồ sơ trong chương trình NCKH này"));
 
         docReqRepo.delete(config);
+        audit.writeSystem("XOA_QUY_DINH_HO_SO", AuditLogWriter.WARNING, requirementMeta(config,
+            templateRepo.findById(config.getBieuMauId()).map(t -> t.getMaBieuMau()).orElse(null)));
 
         log.info("Deleted document requirement: programId={}, requirementId={}",
             programId, requirementId);
+    }
+
+    private static java.util.Map<String, Object> requirementMeta(DocumentRequirementConfig c, String maBieuMau) {
+        return AuditLogWriter.meta("quyDinhId", c.getId(), "chuongTrinhId", c.getChuongTrinhId(),
+            "maBieuMau", maBieuMau, "giaiDoan", c.getGiaiDoan() == null ? null : c.getGiaiDoan().toString(),
+            "batBuoc", c.getIsRequired());
     }
 }

@@ -3,7 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Download, Calendar } from '@lucide/vue'
 import api from '@/api/axios'
-import { formatDate, formatVND } from '@/utils/statusConfig'
+import { formatDate, formatVND, cycleStatusLabel, cycleStatusBadgeClass } from '@/utils/statusConfig'
 import { useToast } from '@/composables/useToast'
 
 const route = useRoute()
@@ -33,19 +33,6 @@ async function fetchCycleDetail() {
 }
 
 
-const statusLabels = {
-  CHUAN_BI: 'Chuẩn bị',
-  DANG_MO: 'Đang mở',
-  DA_DONG: 'Đã đóng',
-  DA_KET_THUC: 'Đã kết thúc'
-}
-
-const statusColors = {
-  CHUAN_BI: '#94a3b8',
-  DANG_MO: '#10b981',
-  DA_DONG: '#f59e0b',
-  DA_KET_THUC: '#64748b'
-}
 </script>
 
 <template>
@@ -68,11 +55,8 @@ const statusColors = {
             <span class="meta-item">
               <Calendar :size="16" /> Năm học {{ cycle.namHoc }}
             </span>
-            <span
-              class="status-badge"
-              :style="{ background: statusColors[cycle.trangThai] + '20', color: statusColors[cycle.trangThai] }"
-            >
-              {{ statusLabels[cycle.trangThai] }}
+            <span class="badge" :class="cycleStatusBadgeClass(cycle.trangThai)">
+              {{ cycleStatusLabel(cycle.trangThai) }}
             </span>
           </div>
         </div>
@@ -184,14 +168,6 @@ const statusColors = {
   color: var(--color-text-muted);
 }
 
-.status-badge {
-  display: inline-block;
-  padding: 6px 14px;
-  border-radius: 999px;
-  font: var(--text-sm);
-  font-weight: 600;
-}
-
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -220,7 +196,7 @@ const statusColors = {
 }
 
 .stat-processing .stat-value {
-  color: #3b82f6;
+  color: var(--color-info-text);
 }
 
 .stat-completed .stat-value {
@@ -228,7 +204,7 @@ const statusColors = {
 }
 
 .stat-cancelled .stat-value {
-  color: #ef4444;
+  color: var(--color-danger);
 }
 
 .info-section,

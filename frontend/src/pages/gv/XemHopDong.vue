@@ -455,7 +455,7 @@ async function yeuCauChinhSuaHopDong() {
 }
 
 .hop-dong-head {
-  background: linear-gradient(135deg, var(--color-accent) 0%, color-mix(in srgb, var(--color-accent) 70%, #000) 100%);
+  background: linear-gradient(135deg, var(--color-accent) 0%, color-mix(in srgb, var(--color-accent) 70%, var(--color-primary)) 100%);
   padding: var(--space-6);
   display: flex;
   align-items: center;
@@ -472,7 +472,7 @@ async function yeuCauChinhSuaHopDong() {
   align-items: center;
   justify-content: center;
   font: 700 20px/1 var(--font-sans);
-  color: #fff;
+  color: var(--color-text-inverse);
   flex-shrink: 0;
 }
 
@@ -485,7 +485,7 @@ async function yeuCauChinhSuaHopDong() {
 
 .hop-dong-main-title {
   font: 700 20px/1.2 var(--font-sans);
-  color: #fff;
+  color: var(--color-text-inverse);
   margin: 4px 0;
 }
 

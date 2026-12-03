@@ -216,7 +216,7 @@ async function confirm() {
 
 .btn-approve-confirm {
   padding: var(--sp-1) var(--sp-3);
-  background: var(--color-success-text); color: #fff;
+  background: var(--color-success-text); color: var(--color-text-inverse);
   border: none; border-radius: var(--radius-md);
   font: var(--text-sm); font-weight: 500;
   cursor: pointer; min-height: 32px;
@@ -227,7 +227,7 @@ async function confirm() {
 
 .btn-reject-confirm {
   padding: var(--sp-1) var(--sp-3);
-  background: var(--color-error-text); color: #fff;
+  background: var(--color-error-text); color: var(--color-text-inverse);
   border: none; border-radius: var(--radius-md);
   font: var(--text-sm); font-weight: 500;
   cursor: pointer; min-height: 32px;
@@ -241,7 +241,7 @@ async function confirm() {
 .spinner-sm {
   width: 12px; height: 12px;
   border: 2px solid rgba(255,255,255,0.3);
-  border-top-color: #fff;
+  border-top-color: var(--color-text-inverse);
   border-radius: 50%;
   animation: spin 0.6s linear infinite;
   display: inline-block;

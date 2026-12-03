@@ -191,17 +191,17 @@ async function submit() {
 .caf-input:focus { outline: none; border-color: var(--color-accent); }
 .caf-input.mono { font-family: var(--font-mono); text-align: right; }
 .delta-cell, .total-delta { text-align: right; font-family: var(--font-mono); font-size: 13px; }
-.up   { color: var(--color-success-text, #15803d); }
-.down { color: var(--color-error-text, #dc2626); }
+.up   { color: var(--color-success-text); }
+.down { color: var(--color-error-text); }
 .total-label { font-weight: 600; color: var(--color-text-primary); text-align: right; }
 .total-row { background: var(--color-surface-alt); }
 .btn-icon-danger {
   background: none; border: none; cursor: pointer; padding: var(--space-1);
-  color: var(--color-error-text, #dc2626); border-radius: var(--radius-sm);
+  color: var(--color-error-text); border-radius: var(--radius-sm);
   display: flex; align-items: center;
 }
 .btn-icon-danger:disabled { opacity: 0.3; cursor: not-allowed; }
-.btn-icon-danger:not(:disabled):hover { background: var(--color-error-bg, #fef2f2); }
+.btn-icon-danger:not(:disabled):hover { background: var(--color-error-bg); }
 .caf-error { font: var(--text-sm); color: var(--color-error-text); }
 .caf-label .required { color: var(--color-error-text); }
 .caf-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }

@@ -2,8 +2,7 @@ package com.rgms.modules.files.service;
 
 import com.rgms.modules.detai.security.TopicAccessPolicy;
 import com.rgms.shared.security.CustomUserDetails;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
+import com.rgms.shared.util.TxFiles;
 import com.rgms.exception.BusinessException;
 import com.rgms.exception.ResourceNotFoundException;
 import com.rgms.modules.admin.repo.BieuMauTemplateRepository;
@@ -104,7 +103,7 @@ public class FileUploadService {
         }
 
         writeFile(file, folderPath, targetPath, "Lỗi khi lưu file.");
-        deleteFileOnRollback(targetPath);
+        TxFiles.deleteOnRollback(targetPath);
 
         int nextVersion = taiLieuRepository.findFirstByDeTaiIdAndLoaiFileOrderByPhienBanDesc(deTaiId, loai)
                 .map(TaiLieu::getPhienBan)
@@ -161,7 +160,7 @@ public class FileUploadService {
         }
 
         writeFile(file, folderPath, targetPath, "Lỗi khi lưu file scan hợp đồng.");
-        deleteFileOnRollback(targetPath);
+        TxFiles.deleteOnRollback(targetPath);
         return targetPath.toString();
     }
 
@@ -182,39 +181,6 @@ public class FileUploadService {
             Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
             throw new BusinessException(errorMessage, HttpStatus.INTERNAL_SERVER_ERROR);
-        }
-    }
-
-    /** File ghi ra đĩa trước khi transaction commit → nếu rollback thì xoá để đĩa và DB không lệch nhau. */
-    private void deleteFileOnRollback(Path path) {
-        if (!TransactionSynchronizationManager.isSynchronizationActive()) return;
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCompletion(int status) {
-                if (status == STATUS_ROLLED_BACK) deleteQuietly(path);
-            }
-        });
-    }
-
-    /** Chỉ xoá file vật lý sau khi xoá bản ghi DB đã commit. */
-    private void deleteFileAfterCommit(Path path) {
-        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            deleteQuietly(path);
-            return;
-        }
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                deleteQuietly(path);
-            }
-        });
-    }
-
-    private void deleteQuietly(Path path) {
-        try {
-            Files.deleteIfExists(path);
-        } catch (IOException e) {
-            log.warn("Không thể xóa file vật lý: {}", path, e);
         }
     }
 
@@ -257,7 +223,7 @@ public class FileUploadService {
         }
 
         taiLieuRepository.delete(taiLieu);
-        deleteFileAfterCommit(Paths.get(taiLieu.getFilePath()).toAbsolutePath().normalize());
+        TxFiles.deleteAfterCommit(Paths.get(taiLieu.getFilePath()).toAbsolutePath().normalize());
     }
 
     @Getter

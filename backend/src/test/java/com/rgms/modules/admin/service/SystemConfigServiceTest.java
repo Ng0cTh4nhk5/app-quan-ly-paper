@@ -32,6 +32,7 @@ class SystemConfigServiceTest {
 
     @Mock CauHinhHeThongRepository configRepo;
     @Mock KyNckhRepository cycleRepo;
+    @Mock com.rgms.modules.auditlog.service.AuditLogWriter audit;
 
     @InjectMocks SystemConfigService configService;
 

@@ -2,6 +2,7 @@ package com.rgms.modules.admin.service;
 
 import com.rgms.exception.BusinessException;
 import com.rgms.exception.ResourceNotFoundException;
+import com.rgms.modules.auditlog.service.AuditLogWriter;
 import com.rgms.modules.admin.dto.CreateNckhCycleRequest;
 import com.rgms.modules.admin.dto.NckhCycleDetailResponse;
 import com.rgms.modules.admin.dto.NckhCycleResponse;
@@ -11,16 +12,15 @@ import com.rgms.modules.admin.entity.KyNckh;
 import com.rgms.modules.admin.mapper.KyNckhMapper;
 import com.rgms.modules.admin.repo.KyNckhRepository;
 import com.rgms.modules.detai.repo.DeTaiRepository;
-import com.rgms.modules.email.EmailService;
-import com.rgms.modules.nguoidung.entity.NguoiDung;
-import com.rgms.modules.nguoidung.repository.NguoiDungRepository;
+import com.rgms.modules.email.TopicNotifier;
 import com.rgms.shared.enums.TopicState;
+import com.rgms.shared.security.Roles;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.format.DateTimeFormatter;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -39,10 +39,12 @@ import java.util.stream.Collectors;
 @Slf4j
 public class KyNckhService {
 
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
     private final KyNckhRepository cycleRepo;
     private final DeTaiRepository topicRepo;
-    private final NguoiDungRepository userRepo;
-    private final EmailService emailService;
+    private final TopicNotifier notifier;
+    private final AuditLogWriter audit;
     private final KyNckhMapper mapper;
     private final SystemConfigService configService;
 
@@ -74,6 +76,7 @@ public class KyNckhService {
         var cycle = mapper.toEntity(request);
         var saved = cycleRepo.save(cycle);
         configService.initDefaultsForCycle(saved.getId(), "system");   // F-AD-10
+        audit.writeSystem("TAO_KY_NCKH", AuditLogWriter.INFO, cycleMeta(saved));
 
         log.info("✅ Created KyNCKH: id={}, name={}, status=CHUAN_BI",
             saved.getId(), saved.getTenKy());
@@ -137,10 +140,10 @@ public class KyNckhService {
 
         cycle.setTrangThai(CycleStatus.DANG_MO);
         var updated = cycleRepo.save(cycle);
+        audit.writeSystem("MO_KY_NCKH", AuditLogWriter.INFO, cycleMeta(updated));
 
         log.info("🔓 Opened KyNCKH: id={}, name={}", cycleId, cycle.getTenKy());
 
-        // Send email broadcast to all lecturers (async)
         broadcastCycleOpenEmail(cycle);
 
         return mapper.toResponse(updated);
@@ -159,41 +162,30 @@ public class KyNckhService {
 
         cycle.setTrangThai(CycleStatus.DA_DONG);
         var updated = cycleRepo.save(cycle);
+        audit.writeSystem("DONG_KY_NCKH", AuditLogWriter.WARNING, cycleMeta(updated));
 
         log.info("🔒 Closed KyNCKH: id={}, name={}", cycleId, cycle.getTenKy());
 
         return mapper.toResponse(updated);
     }
 
-    @Async
-    protected void broadcastCycleOpenEmail(KyNckh cycle) {
-        try {
-            // Find all LECTURER users
-            // NOTE: Assuming NguoiDung has role field
-            // TODO: Implement proper role filtering when auth system is complete
-            List<NguoiDung> lecturers = userRepo.findAll(); // Temporary: all users
+    /**
+     * Thông báo mở kỳ tới mọi giảng viên đang hoạt động.
+     * Email chỉ đi sau khi transaction mở kỳ commit, và gửi bất đồng bộ (xem {@link TopicNotifier}).
+     */
+    private void broadcastCycleOpenEmail(KyNckh cycle) {
+        String subject = "QLNCKH - Kỳ NCKH " + cycle.getTenKy() + " đã mở nhận đăng ký";
+        String message = String.format("Kỳ NCKH %s (năm học %s) đã mở nhận đăng ký đề tài từ %s đến %s.",
+            cycle.getTenKy(), cycle.getNamHoc(),
+            formatDate(cycle.getNgayBatDauNhanDangKy()), formatDate(cycle.getNgayKetThucNhanDangKy()));
+        notifier.toRole(Roles.GIANG_VIEN, null, subject, message);
+    }
 
-            log.info("📧 Broadcasting cycle-open email to {} users...", lecturers.size());
+    private static java.util.Map<String, Object> cycleMeta(KyNckh cycle) {
+        return AuditLogWriter.meta("kyNckhId", cycle.getId(), "tenKy", cycle.getTenKy(), "namHoc", cycle.getNamHoc());
+    }
 
-            int sentCount = 0;
-            for (NguoiDung lecturer : lecturers) {
-                try {
-                    emailService.sendCycleOpenNotification(lecturer.getEmail(), cycle);
-                    sentCount++;
-
-                    // Batch throttling: sleep 100ms every 20 emails
-                    if (sentCount % 20 == 0) {
-                        Thread.sleep(100);
-                    }
-                } catch (Exception e) {
-                    log.warn("⚠️  Failed to send email to {}: {}", lecturer.getEmail(), e.getMessage());
-                }
-            }
-
-            log.info("✅ Broadcast completed: sent /{} emails", sentCount, lecturers.size());
-
-        } catch (Exception e) {
-            log.error("❌ Email broadcast failed: {}", e.getMessage(), e);
-        }
+    private static String formatDate(java.time.temporal.TemporalAccessor value) {
+        return value == null ? "(chưa đặt)" : DATE.format(value);
     }
 }

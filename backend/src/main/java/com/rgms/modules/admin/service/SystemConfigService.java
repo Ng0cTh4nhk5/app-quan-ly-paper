@@ -2,6 +2,7 @@ package com.rgms.modules.admin.service;
 
 import com.rgms.exception.BusinessException;
 import com.rgms.exception.ResourceNotFoundException;
+import com.rgms.modules.auditlog.service.AuditLogWriter;
 import com.rgms.modules.admin.dto.SystemConfigRequest;
 import com.rgms.modules.admin.dto.SystemConfigResponse;
 import com.rgms.modules.admin.entity.CauHinhHeThong;
@@ -32,6 +33,7 @@ public class SystemConfigService {
 
     private final CauHinhHeThongRepository configRepo;
     private final KyNckhRepository cycleRepo;
+    private final AuditLogWriter audit;
 
     /**
      * Bộ tham số mặc định cho mỗi Kỳ NCKH — gd-0-1-cau-hinh-chuong-trinh.md F-AD-10
@@ -152,6 +154,12 @@ public class SystemConfigService {
 
         log.info("✅ SystemConfig change: cycleId={}, key={}, detail={}, actor={}",
             cycleId, request.getConfigKey(), changeDetail, actor);
+        // Danh mục audit (luong-ngang/audit-log.md): CAP_NHAT_CAU_HINH mức WARNING, ghi giá trị cũ và mới.
+        if (!request.getValueStr().equals(oldValue)) {
+            audit.writeSystem("CAP_NHAT_CAU_HINH", AuditLogWriter.WARNING, AuditLogWriter.meta(
+                "kyNckhId", cycleId, "configKey", request.getConfigKey(),
+                "giaTriCu", oldValue, "giaTriMoi", request.getValueStr()));
+        }
 
         return toResponse(saved);
     }

@@ -217,7 +217,7 @@ async function submit() {
 .limit-card {
   margin: var(--sp-4) var(--sp-6);
   padding: var(--sp-4);
-  background: var(--color-surface-alt, #F1F5F9);
+  background: var(--color-surface-alt);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   display: flex; flex-direction: column; gap: var(--sp-2);
@@ -315,7 +315,7 @@ async function submit() {
 .btn-primary {
   padding: var(--sp-2) var(--sp-5);
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-text-inverse);
   border: none; border-radius: var(--radius-md);
   font: var(--text-body); font-weight: 500;
   cursor: pointer;
@@ -360,7 +360,7 @@ async function submit() {
 .spinner {
   width: 14px; height: 14px;
   border: 2px solid rgba(255,255,255,0.35);
-  border-top-color: #fff;
+  border-top-color: var(--color-text-inverse);
   border-radius: 50%;
   animation: spin 0.6s linear infinite;
   display: inline-block;

@@ -32,6 +32,7 @@ class ResearchProgramServiceTest {
     @Mock ResearchProgramRepository programRepo;
     @Mock DeTaiRepository deTaiRepo;
     @Mock com.rgms.modules.admin.mapper.ResearchProgramMapper mapper;
+    @Mock com.rgms.modules.auditlog.service.AuditLogWriter audit;
 
     @InjectMocks ResearchProgramService programService;
 

@@ -402,7 +402,7 @@ const selectedProgram = computed(() =>
 
 .badge-required {
   background: rgba(239, 68, 68, 0.1);
-  color: #ef4444;
+  color: var(--color-danger);
 }
 
 .badge-optional {
@@ -412,7 +412,7 @@ const selectedProgram = computed(() =>
 
 .badge-multi {
   background: rgba(59, 130, 246, 0.1);
-  color: #3b82f6;
+  color: var(--color-info-text);
 }
 
 .badge-order {
@@ -433,7 +433,7 @@ const selectedProgram = computed(() =>
 
 .btn-icon.btn-danger:hover {
   background: rgba(239, 68, 68, 0.1);
-  color: #ef4444;
+  color: var(--color-danger);
 }
 
 .loading-state {

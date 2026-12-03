@@ -58,14 +58,14 @@ const iconMap = {
 }
 
 .toast-item.success {
-  background: var(--color-success-bg, #f0fdf4);
-  border-color: var(--color-success-border, #86efac);
-  color: var(--color-success-text, #166534);
+  background: var(--color-success-bg);
+  border-color: var(--color-success-border);
+  color: var(--color-success-text);
 }
 .toast-item.error {
-  background: var(--color-error-bg, #fff0f0);
-  border-color: var(--color-error-border, #fca5a5);
-  color: var(--color-error-text, #991b1b);
+  background: var(--color-error-bg);
+  border-color: var(--color-error-border);
+  color: var(--color-error-text);
 }
 .toast-item.warning {
   background: color-mix(in srgb, var(--color-warning-text) 10%, transparent);

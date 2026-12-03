@@ -3,7 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { Plus, Calendar, Eye, Lock, Unlock, Search } from '@lucide/vue'
 import { useRouter } from 'vue-router'
 import api from '@/api/axios'
-import { formatDate, formatVND } from '@/utils/statusConfig'
+import { formatDate, formatVND, cycleStatusLabel, cycleStatusBadgeClass } from '@/utils/statusConfig'
 import { useToast } from '@/composables/useToast'
 import { apiErrorMessage } from '@/utils/apiError'
 import { useConfirm } from '@/composables/useConfirm'
@@ -16,19 +16,6 @@ const loading = ref(false)
 const showCreateModal = ref(false)
 const searchQuery = ref('')
 
-const statusLabels = {
-  CHUAN_BI: 'Chuẩn bị',
-  DANG_MO: 'Đang mở',
-  DA_DONG: 'Đã đóng',
-  DA_KET_THUC: 'Đã kết thúc'
-}
-
-const statusColors = {
-  CHUAN_BI: '#94a3b8',
-  DANG_MO: '#10b981',
-  DA_DONG: '#f59e0b',
-  DA_KET_THUC: '#64748b'
-}
 
 const formData = ref({
   tenKy: '',
@@ -176,11 +163,8 @@ const filteredCycles = computed(() => {
         <div class="cycle-header">
           <div class="cycle-title-row">
             <h3 class="cycle-name">{{ cycle.tenKy }}</h3>
-            <span
-              class="status-badge"
-              :style="{ background: statusColors[cycle.trangThai] + '20', color: statusColors[cycle.trangThai] }"
-            >
-              {{ statusLabels[cycle.trangThai] }}
+            <span class="badge" :class="cycleStatusBadgeClass(cycle.trangThai)">
+              {{ cycleStatusLabel(cycle.trangThai) }}
             </span>
           </div>
           <div class="cycle-year">Năm học: {{ cycle.namHoc }}</div>
@@ -395,14 +379,7 @@ const filteredCycles = computed(() => {
   margin: 0;
 }
 
-.status-badge {
-  display: inline-block;
-  padding: 4px 12px;
-  border-radius: 999px;
-  font: var(--text-caption);
-  font-weight: 600;
-  flex-shrink: 0;
-}
+.cycle-title-row .badge { flex-shrink: 0; }
 
 .cycle-year {
   font: var(--text-sm);
@@ -458,14 +435,13 @@ const filteredCycles = computed(() => {
 }
 
 .btn-warning {
-  background: rgba(245, 158, 11, 0.1);
-  color: #f59e0b;
-  border: 1px solid rgba(245, 158, 11, 0.2);
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+  border: 1px solid var(--color-warning-border);
 }
 
 .btn-warning:hover {
-  background: rgba(245, 158, 11, 0.2);
-  border-color: #f59e0b;
+  border-color: var(--color-warning-text);
 }
 
 .loading-state,

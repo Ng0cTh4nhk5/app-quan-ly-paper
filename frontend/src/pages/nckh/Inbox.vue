@@ -172,7 +172,7 @@ const activeLabel = () => TABS.find(t => t.key === activeTab.value)?.label ?? ''
 
 .tab-count {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-text-inverse);
   font-size: 11px;
   font-weight: 700;
   padding: 1px 6px;
