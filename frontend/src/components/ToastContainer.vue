@@ -68,9 +68,9 @@ const iconMap = {
   color: var(--color-error-text, #991b1b);
 }
 .toast-item.warning {
-  background: color-mix(in srgb, var(--color-warning) 10%, transparent);
-  border-color: color-mix(in srgb, var(--color-warning) 40%, transparent);
-  color: var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning-text) 10%, transparent);
+  border-color: color-mix(in srgb, var(--color-warning-text) 40%, transparent);
+  color: var(--color-warning-text);
 }
 
 .toast-icon { flex-shrink: 0; margin-top: 1px; }

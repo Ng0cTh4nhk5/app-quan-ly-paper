@@ -1,11 +1,14 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { Plus, Trash2, Search } from '@lucide/vue'
 import api from '@/api/axios'
 import { documentRequirementsApi } from '@/api/admin'
 import { useToast } from '@/composables/useToast'
+import { useConfirm } from '@/composables/useConfirm'
+import { apiErrorMessage } from '@/utils/apiError'
 
 const toast = useToast()
+const { confirm } = useConfirm()
 const programs = ref([])
 const templates = ref([])
 const requirements = ref([])
@@ -22,8 +25,8 @@ const stageLabels = {
 const formData = ref({
   bieuMauId: null,
   giaiDoan: 'DANG_KY',
-  isBatBuoc: true,
-  isChoPhepNhieuFile: false,
+  isRequired: true,
+  isMultiple: false,
   thuTuHienThi: 1
 })
 
@@ -40,7 +43,7 @@ async function fetchPrograms() {
       fetchRequirements()
     }
   } catch (err) {
-    toast.error('Không thể tải danh sách chương trình')
+    toast.error(apiErrorMessage(err, 'Không thể tải danh sách chương trình'))
   }
 }
 
@@ -49,7 +52,7 @@ async function fetchTemplates() {
     const res = await api.get('/admin/templates')
     templates.value = res.data || []
   } catch (err) {
-    toast.error('Không thể tải danh sách biểu mẫu')
+    toast.error(apiErrorMessage(err, 'Không thể tải danh sách biểu mẫu'))
   }
 }
 
@@ -60,22 +63,32 @@ async function fetchRequirements() {
     const res = await api.get(`/admin/research-programs/${selectedProgramId.value}/document-requirements`)
     requirements.value = res.data || []
   } catch (err) {
-    toast.error('Không thể tải quy định hồ sơ')
+    toast.error(apiErrorMessage(err, 'Không thể tải quy định hồ sơ'))
   } finally {
     loading.value = false
   }
+}
+
+/** Thứ tự kế tiếp trong cùng giai đoạn (thứ tự hiển thị tính riêng cho từng giai đoạn). */
+function nextOrder(giaiDoan) {
+  const orders = requirements.value.filter(r => r.giaiDoan === giaiDoan).map(r => Number(r.thuTuHienThi) || 0)
+  return (orders.length ? Math.max(...orders) : 0) + 1
 }
 
 function openAddModal() {
   formData.value = {
     bieuMauId: templates.value[0]?.id || null,
     giaiDoan: 'DANG_KY',
-    isBatBuoc: true,
-    isChoPhepNhieuFile: false,
-    thuTuHienThi: requirements.value.length + 1
+    isRequired: true,
+    isMultiple: false,
+    thuTuHienThi: nextOrder('DANG_KY')
   }
   showAddModal.value = true
 }
+
+watch(() => formData.value.giaiDoan, (giaiDoan, cu) => {
+  if (showAddModal.value && cu && giaiDoan !== cu) formData.value.thuTuHienThi = nextOrder(giaiDoan)
+})
 
 async function handleAdd() {
   if (!selectedProgramId.value || !formData.value.bieuMauId) {
@@ -89,19 +102,19 @@ async function handleAdd() {
     showAddModal.value = false
     fetchRequirements()
   } catch (err) {
-    toast.error(err.response?.data?.message || 'Có lỗi xảy ra')
+    toast.error(apiErrorMessage(err, 'Không thể thêm quy định hồ sơ.'))
   }
 }
 
 async function handleDelete(req) {
-  if (!confirm(`Xóa quy định "${req.tenBieuMau}"?`)) return
+  if (!(await confirm({ title: 'Xoá quy định hồ sơ', message: `Xoá quy định "${req.tenBieuMau}"?`, confirmLabel: 'Xoá', danger: true }))) return
 
   try {
     await documentRequirementsApi.delete(selectedProgramId.value, req.id)
     toast.success('Xóa quy định thành công')
     fetchRequirements()
   } catch (err) {
-    toast.error(err.response?.data?.message || 'Không thể xóa quy định')
+    toast.error(apiErrorMessage(err, 'Không thể xoá quy định.'))
   }
 }
 
@@ -166,9 +179,9 @@ const selectedProgram = computed(() =>
             <div class="req-content">
               <div class="req-name">{{ req.tenBieuMau }}</div>
               <div class="req-badges">
-                <span v-if="req.isBatBuoc" class="badge badge-required">Bắt buộc</span>
+                <span v-if="req.isRequired" class="badge badge-required">Bắt buộc</span>
                 <span v-else class="badge badge-optional">Không bắt buộc</span>
-                <span v-if="req.isChoPhepNhieuFile" class="badge badge-multi">Nhiều file</span>
+                <span v-if="req.isMultiple" class="badge badge-multi">Nhiều file</span>
                 <span class="badge badge-order">Thứ tự: {{ req.thuTuHienThi }}</span>
               </div>
             </div>
@@ -213,14 +226,14 @@ const selectedProgram = computed(() =>
 
           <div class="form-group checkbox-group">
             <label>
-              <input v-model="formData.isBatBuoc" type="checkbox" />
+              <input v-model="formData.isRequired" type="checkbox" />
               <span>Bắt buộc</span>
             </label>
           </div>
 
           <div class="form-group checkbox-group">
             <label>
-              <input v-model="formData.isChoPhepNhieuFile" type="checkbox" />
+              <input v-model="formData.isMultiple" type="checkbox" />
               <span>Cho phép nhiều file</span>
             </label>
           </div>
@@ -253,14 +266,14 @@ const selectedProgram = computed(() =>
 }
 
 .page-title {
-  font: var(--text-display-sm);
-  color: var(--text-primary);
+  font: var(--text-h1);
+  color: var(--color-text-primary);
   margin: 0;
 }
 
 .page-subtitle {
   font: var(--text-body);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
   margin-top: var(--space-2);
 }
 
@@ -274,18 +287,18 @@ const selectedProgram = computed(() =>
 .program-selector label {
   font: var(--text-sm);
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
 }
 
 .program-selector select {
   flex: 1;
   max-width: 400px;
   padding: var(--space-3);
-  background: var(--surface-1);
-  border: 1px solid var(--border-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   font: var(--text-body);
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 
 .stages-container {
@@ -295,8 +308,8 @@ const selectedProgram = computed(() =>
 }
 
 .stage-section {
-  background: var(--surface-1);
-  border: 1px solid var(--border-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   overflow: hidden;
 }
@@ -306,22 +319,22 @@ const selectedProgram = computed(() =>
   align-items: center;
   justify-content: space-between;
   padding: var(--space-4);
-  background: var(--surface-2);
-  border-bottom: 1px solid var(--border-primary);
+  background: var(--color-surface-alt);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .stage-header h3 {
-  font: var(--text-md);
+  font: var(--text-body);
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   margin: 0;
 }
 
 .count-badge {
-  font: var(--text-xs);
+  font: var(--text-caption);
   font-weight: 600;
-  color: var(--text-tertiary);
-  background: var(--surface-3);
+  color: var(--color-text-muted);
+  background: var(--color-border);
   padding: 4px 10px;
   border-radius: 999px;
 }
@@ -329,7 +342,7 @@ const selectedProgram = computed(() =>
 .empty-stage {
   padding: var(--space-8);
   text-align: center;
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
   font: var(--text-sm);
 }
 
@@ -345,14 +358,14 @@ const selectedProgram = computed(() =>
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-4);
-  background: var(--surface-2);
-  border: 1px solid var(--border-secondary);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   transition: all 0.2s;
 }
 
 .requirement-item:hover {
-  background: var(--surface-3);
+  background: var(--color-border);
   border-color: var(--color-cyan);
 }
 
@@ -369,7 +382,7 @@ const selectedProgram = computed(() =>
 .req-name {
   font: var(--text-sm);
   font-weight: 500;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   margin-bottom: var(--space-2);
 }
 
@@ -383,7 +396,7 @@ const selectedProgram = computed(() =>
   display: inline-block;
   padding: 2px 8px;
   border-radius: 999px;
-  font: var(--text-xs);
+  font: var(--text-caption);
   font-weight: 600;
 }
 
@@ -394,7 +407,7 @@ const selectedProgram = computed(() =>
 
 .badge-optional {
   background: rgba(148, 163, 184, 0.1);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
 }
 
 .badge-multi {
@@ -403,8 +416,8 @@ const selectedProgram = computed(() =>
 }
 
 .badge-order {
-  background: var(--surface-3);
-  color: var(--text-tertiary);
+  background: var(--color-border);
+  color: var(--color-text-muted);
 }
 
 .btn-icon {
@@ -412,7 +425,7 @@ const selectedProgram = computed(() =>
   border: none;
   padding: var(--space-2);
   cursor: pointer;
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
   border-radius: var(--radius-sm);
   transition: all 0.2s;
   flex-shrink: 0;
@@ -431,7 +444,7 @@ const selectedProgram = computed(() =>
 .spinner {
   width: 32px;
   height: 32px;
-  border: 3px solid var(--surface-3);
+  border: 3px solid var(--color-border);
   border-top-color: var(--color-cyan);
   border-radius: 999px;
   animation: spin 0.8s linear infinite;
@@ -454,7 +467,7 @@ const selectedProgram = computed(() =>
 }
 
 .modal-content {
-  background: var(--surface-1);
+  background: var(--color-surface);
   border-radius: var(--radius-lg);
   max-width: 560px;
   width: 100%;
@@ -467,13 +480,13 @@ const selectedProgram = computed(() =>
   align-items: center;
   justify-content: space-between;
   padding: var(--space-5);
-  border-bottom: 1px solid var(--border-primary);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .modal-header h2 {
-  font: var(--text-lg);
+  font: var(--text-body-lg);
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   margin: 0;
 }
 
@@ -481,7 +494,7 @@ const selectedProgram = computed(() =>
   background: none;
   border: none;
   font-size: 28px;
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
   cursor: pointer;
   line-height: 1;
   padding: 0;
@@ -490,7 +503,7 @@ const selectedProgram = computed(() =>
 }
 
 .modal-close:hover {
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 
 .modal-body {
@@ -505,7 +518,7 @@ const selectedProgram = computed(() =>
   display: block;
   font: var(--text-sm);
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
   margin-bottom: var(--space-2);
 }
 
@@ -513,11 +526,11 @@ const selectedProgram = computed(() =>
 .form-group select {
   width: 100%;
   padding: var(--space-3);
-  background: var(--surface-2);
-  border: 1px solid var(--border-primary);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   font: var(--text-body);
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 
 .form-group input:focus,

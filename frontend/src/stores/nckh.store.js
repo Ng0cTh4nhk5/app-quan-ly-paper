@@ -1,257 +1,141 @@
+/**
+ * Store Phòng NCKH — tiếp nhận, phản biện, hợp đồng, treo/huỷ đề tài (Luồng 1).
+ * Quyền thao tác lấy nguyên từ GET /de-tai/{id}/can-actions; sau mỗi thao tác tải lại chi tiết.
+ */
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api from '@/api/axios'
-import {
-  CONTRACT_DRAFTABLE_STATUSES,
-  enforceContractActionGuards,
-  hasOpenContractFeedback,
-  normalizeContractStatus,
-} from '@/utils/sopDGuards'
+import { apiErrorMessage, toPage } from '@/utils/apiError'
+import { DEFAULT_ADVANCE_RATE } from '@/utils/formRules'
 
-const EMPTY_ACTIONS = {
-  tiepNhan: false,
-  yeuCauBoSung: false,
-  tuChoiHoSo: false,
-  lapToPhanBien: false,
-  xetDuyetPB: false,
-  soanHopDong: false,
-  kyHopDong: false,
-}
-
-function normalizeList(data) {
-  return Array.isArray(data) ? data : (data?.content ?? [])
-}
-
-function fallbackActions(dt) {
-  const contractStatus = normalizeContractStatus(dt)
-  const hasContractFeedback = hasOpenContractFeedback(dt)
-  return {
-    ...EMPTY_ACTIONS,
-    tiepNhan: dt?.trangThai === 'CHO_PNCKH_XEM_XET',
-    yeuCauBoSung: dt?.trangThai === 'DANG_XEM_XET_BOI_PNCKH',
-    tuChoiHoSo: dt?.trangThai === 'DANG_XEM_XET_BOI_PNCKH',
-    lapToPhanBien: dt?.trangThai === 'DANG_XEM_XET_BOI_PNCKH',
-    // FIXED(TL): Sync với guard xetDuyetPB - phải check tổ phản biện đã được lập
-    xetDuyetPB: dt?.trangThai === 'DANG_PHAN_BIEN' &&
-      Array.isArray(dt?.toPhanBien) && dt.toPhanBien.length > 0,
-    soanHopDong: dt?.trangThai === 'DANG_LAP_HOP_DONG' && CONTRACT_DRAFTABLE_STATUSES.includes(contractStatus),
-    kyHopDong: dt?.trangThai === 'DANG_LAP_HOP_DONG' && contractStatus === 'CHO_KY' && dt?.gvDaDongYHopDong === true && !hasContractFeedback,
-  }
-}
-
-const pbDecisionMap = {
-  CHAP_THUAN: 'CHAP_NHAN',
-  CHO_CHINH_SUA: 'YEU_CAU_SUA',
-  YEU_CAU_CHINH_SUA: 'YEU_CAU_SUA',
-}
+export const PAGE_SIZE = 20
 
 export const useNckhStore = defineStore('nckh', () => {
-  const inbox = ref([])
   const danhSach = ref([])
+  const trang = ref({ page: 0, totalPages: 1, totalElements: 0 })
   const chiTiet = ref(null)
-  const canActions = ref({ ...EMPTY_ACTIONS })
+  const canActions = ref({})
   const loading = ref(false)
   const error = ref(null)
   const actionLoading = ref({})
 
-  async function layInbox(trangThai = 'CHO_PNCKH_XEM_XET') {
-    loading.value = true
-    error.value = null
+  /** trangThai: một mã hoặc nhiều mã phân tách bằng dấu phẩy. */
+  async function layDanhSach({ trangThai, baoCaoDaNop, page = 0, size = PAGE_SIZE } = {}) {
+    loading.value = true; error.value = null
     try {
-      const res = await api.get('/de-tai', { params: { trangThai } })
-      inbox.value = normalizeList(res.data)
+      const res = await api.get('/de-tai', { params: { trangThai, baoCaoDaNop, page, size } })
+      const p = toPage(res.data)
+      danhSach.value = p.content
+      trang.value = { page: p.page, totalPages: p.totalPages, totalElements: p.totalElements }
     } catch (e) {
-      error.value = e.response?.data?.message ?? 'Không thể tải hộp thư đến.'
-      throw e
-    } finally {
-      loading.value = false
-    }
+      danhSach.value = []
+      error.value = apiErrorMessage(e, 'Không thể tải danh sách đề tài.')
+    } finally { loading.value = false }
   }
 
-  async function layTatCa() {
-    loading.value = true
-    error.value = null
-    try {
-      const res = await api.get('/de-tai')
-      inbox.value = normalizeList(res.data)
-      danhSach.value = inbox.value
-    } catch (e) {
-      error.value = e.response?.data?.message ?? 'Không thể tải danh sách đề tài.'
-      throw e
-    } finally {
-      loading.value = false
-    }
+  /** Số đề tài theo trạng thái (badge / thẻ thống kê) — chỉ đọc totalElements. */
+  async function demTheoTrangThai(trangThai, extra = {}) {
+    const res = await api.get('/de-tai', { params: { trangThai, ...extra, page: 0, size: 1 } })
+    return toPage(res.data).totalElements
   }
 
-  async function layDanhSach() {
-    loading.value = true
-    error.value = null
-    try {
-      const res = await api.get('/de-tai')
-      danhSach.value = normalizeList(res.data)
-    } catch (e) {
-      error.value = e.response?.data?.message ?? 'Không thể tải danh sách đề tài.'
-      throw e
-    } finally {
-      loading.value = false
-    }
+  async function taiLai(id) {
+    const [detail, actions] = await Promise.all([
+      api.get(`/de-tai/${id}`),
+      api.get(`/de-tai/${id}/can-actions`),
+    ])
+    chiTiet.value = detail.data
+    canActions.value = actions.data ?? {}
   }
 
   async function layChiTiet(id) {
-    loading.value = true
-    error.value = null
+    loading.value = true; error.value = null
     try {
-      const res = await api.get(`/de-tai/${id}`)
-      chiTiet.value = res.data
-      await layCanActions(id)
+      await taiLai(id)
     } catch (e) {
       chiTiet.value = null
-      canActions.value = { ...EMPTY_ACTIONS }
-      error.value = e.response?.data?.message ?? 'Không thể tải chi tiết đề tài.'
+      canActions.value = {}
+      error.value = apiErrorMessage(e, 'Không thể tải chi tiết đề tài.')
       throw e
-    } finally {
-      loading.value = false
-    }
-  }
-
-  async function layCanActions(id) {
-    try {
-      const res = await api.get(`/de-tai/${id}/can-actions`)
-      canActions.value = enforceContractActionGuards({ ...EMPTY_ACTIONS, ...res.data }, chiTiet.value, 'NCKH')
-    } catch {
-      canActions.value = enforceContractActionGuards(fallbackActions(chiTiet.value), chiTiet.value, 'NCKH')
-    }
-    return canActions.value
+    } finally { loading.value = false }
   }
 
   async function runAction(key, id, fn) {
     actionLoading.value = { ...actionLoading.value, [key]: true }
     try {
-      const updated = await fn()
-      _sync(id, updated)
-      await layCanActions(id)
-      return updated
+      const result = await fn()
+      await taiLai(id)
+      return result
     } finally {
       actionLoading.value = { ...actionLoading.value, [key]: false }
     }
   }
 
+  const post = (id, path, body) => api.post(`/de-tai/${id}/${path}`, body)
+
   function tiepNhan(id) {
-    return runAction('tiepNhan', id, async () => {
-      const res = await api.post(`/de-tai/${id}/tiep-nhan`)
-      return res.data
-    })
+    return runAction('tiepNhan', id, () => post(id, 'tiep-nhan'))
   }
 
-  function yeuCauBoSung(id, payload) {
-    return runAction('yeuCauBoSung', id, async () => {
-      const body = {
-        ...payload,
-        noiDung: payload.noiDung ?? payload.lyDo,
-      }
-      const res = await api.post(`/de-tai/${id}/yeu-cau-bo-sung`, body)
-      return res.data
-    })
+  /** F-NK-03: { noiDung, deadlinePhanHoi } */
+  function yeuCauBoSung(id, { noiDung, deadlinePhanHoi }) {
+    return runAction('yeuCauBoSung', id, () => post(id, 'yeu-cau-bo-sung', { noiDung, deadlinePhanHoi }))
   }
 
-  function tuChoiHoSo(id, payload) {
-    return runAction('tuChoiHoSo', id, async () => {
-      const res = await api.post(`/de-tai/${id}/tu-choi-ho-so`, payload)
-      return res.data
-    })
+  /** F-NK-04: { lyDo } */
+  function tuChoiHoSo(id, { lyDo }) {
+    return runAction('tuChoiHoSo', id, () => post(id, 'tu-choi-ho-so', { lyDo }))
   }
 
-  function lapToPhanBien(id, payload) {
-    return runAction('lapToPhanBien', id, async () => {
-      const defaultDeadline = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
-      let body
-      if (Array.isArray(payload)) {
-        body = { thanhVienIds: payload, deadlineNop: defaultDeadline }
-      } else {
-        body = {
-          ...payload,
-          deadlineNop: payload.deadlineNop ?? defaultDeadline,
-        }
-      }
-      const res = await api.post(`/de-tai/${id}/lap-to-phan-bien`, body)
-      return res.data
-    })
+  /** GĐ 1.4: { thanhVienIds, deadlineNop } */
+  function lapToPhanBien(id, { thanhVienIds, deadlineNop }) {
+    return runAction('lapToPhanBien', id, () => post(id, 'lap-to-phan-bien', { thanhVienIds, deadlineNop }))
   }
 
-  function xetDuyetPB(id, payload) {
-    return runAction('xetDuyetPB', id, async () => {
-      const rawDecision = payload.quyetDinh ?? payload.ketQua
-      const body = {
-        ...payload,
-        quyetDinh: pbDecisionMap[rawDecision] ?? rawDecision,
-        noiDungFeedback: payload.noiDungFeedback ?? payload.ghiChu,
-        deadlineSua: payload.deadlineSua,
-      }
-      const res = await api.post(`/de-tai/${id}/xet-duyet-pb`, body)
-      return res.data
-    })
+  /** GĐ 1.5: quyetDinh CHAP_NHAN | YEU_CAU_SUA (kèm nội dung + hạn nộp lại) | TU_CHOI (kèm lý do ở ghiChu). */
+  function xetDuyetPB(id, { quyetDinh, ghiChu, noiDungYeuCauSua, deadlineNopLai }) {
+    const body = { quyetDinh, ghiChu: ghiChu || undefined }
+    if (quyetDinh === 'YEU_CAU_SUA') Object.assign(body, { noiDungYeuCauSua, deadlineNopLai })
+    return runAction('xetDuyetPB', id, () => post(id, 'xet-duyet-pb', body))
   }
 
-  function soanHopDong(id, payload = {}) {
-    return runAction('soanHopDong', id, async () => {
-      const today = new Date()
-      const end = new Date(today)
-      end.setMonth(end.getMonth() + Number(payload.thoiGian ?? 12))
-      const body = {
-        kinhPhi: payload.kinhPhi,
-        ngayBatDau: payload.ngayBatDau ?? today.toISOString().slice(0, 10),
-        ngayKetThuc: payload.ngayKetThuc ?? end.toISOString().slice(0, 10),
-        // FIXED(TL): Default 0 thay vì 0.5. Việc chọn tỷ lệ tạm ứng là quyết định
-        // của người soạn hợp đồng, không nên auto-default 50%.
-        tyLeTamUng: payload.tyLeTamUng ?? 0,
-      }
-      const res = await api.post(`/de-tai/${id}/soan-hop-dong`, body)
-      return res.data
-    })
-  }
-
-  function kyHopDong(id, payload = {}) {
-    return runAction('kyHopDong', id, async () => {
-      const data = new FormData()
-      if (payload.fileScan) data.append('fileScan', payload.fileScan)
-      const ngayKy = payload.ngayKy ?? new Date().toISOString().slice(0, 10)
-      const res = await api.post(`/de-tai/${id}/ky-hop-dong`, data, { params: { ngayKy } })
-      return res.data
-    })
-  }
-
-  function _sync(id, updated) {
-    chiTiet.value = updated
-    // FIXED(TL): Compare ID dưới dạng string thay vì parseInt.
-    // Backend dùng Long (64-bit) có thể vượt Number.MAX_SAFE_INTEGER.
-    const strId = String(id)
-    const syncOne = list => {
-      const idx = list.value.findIndex(d => String(d.id) === strId)
-      if (idx !== -1) list.value[idx] = updated
+  /** GĐ 1.6: soạn mới hoặc sửa dự thảo hợp đồng khi GV yêu cầu sửa. */
+  function soanHopDong(id, { kinhPhi, ngayBatDau, ngayKetThuc, tyLeTamUng }) {
+    const body = {
+      kinhPhi: Number(kinhPhi),
+      ngayBatDau,
+      ngayKetThuc,
+      tyLeTamUng: tyLeTamUng === '' || tyLeTamUng == null ? DEFAULT_ADVANCE_RATE : Number(tyLeTamUng),
     }
-    syncOne(inbox)
-    syncOne(danhSach)
+    return runAction('soanHopDong', id, () => post(id, 'soan-hop-dong', body))
+  }
+
+  function kyHopDong(id, { fileScan, ngayKy }) {
+    const data = new FormData()
+    data.append('fileScan', fileScan)
+    return runAction('kyHopDong', id, () => api.post(`/de-tai/${id}/ky-hop-dong`, data, { params: { ngayKy } }))
+  }
+
+  /** E06 thủ công: Phòng NCKH treo đề tài quá hạn — { lyDo }. */
+  function treoDeTai(id, { lyDo }) {
+    return runAction('treoDeTai', id, () => post(id, 'treo', { lyDo }))
+  }
+
+  /** E07/E08: Phòng NCKH huỷ đề tài — { lyDo }. */
+  function huyDeTai(id, { lyDo }) {
+    return runAction('huyDeTai', id, () => post(id, 'huy', { lyDo }))
+  }
+
+  /** GĐ 1.7 → T11: xác nhận đủ điều kiện nghiệm thu hoặc yêu cầu bổ sung hồ sơ nghiệm thu. */
+  function xacNhanDuDkNt(id, { action, feedback }) {
+    return runAction('xacNhanDuDkNt', id,
+      () => api.patch(`/topics/${id}/confirm-eligible`, { action, feedback: feedback || undefined }))
   }
 
   return {
-    inbox,
-    danhSach,
-    chiTiet,
-    canActions,
-    loading,
-    error,
-    actionLoading,
-    layInbox,
-    layTatCa,
-    layDanhSach,
-    layChiTiet,
-    layCanActions,
-    tiepNhan,
-    yeuCauBoSung,
-    tuChoiHoSo,
-    lapToPhanBien,
-    xetDuyetPB,
-    soanHopDong,
-    kyHopDong,
+    danhSach, trang, chiTiet, canActions, loading, error, actionLoading,
+    layDanhSach, demTheoTrangThai, layChiTiet, taiLai,
+    tiepNhan, yeuCauBoSung, tuChoiHoSo, lapToPhanBien, xetDuyetPB, soanHopDong, kyHopDong,
+    treoDeTai, huyDeTai, xacNhanDuDkNt,
   }
 })

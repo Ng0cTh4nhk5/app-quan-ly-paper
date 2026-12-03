@@ -1,11 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import api from '@/api/axios'
-
-function b64ToUtf8(b64) {
-  return decodeURIComponent(Array.from(atob(b64), c =>
-    '%' + c.charCodeAt(0).toString(16).padStart(2, '0')).join(''))
-}
+import { b64ToUtf8 } from '@/utils/jwt'
 
 function normalizeJwtPayload(payload) {
   return {

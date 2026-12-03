@@ -5,18 +5,16 @@ import { storeToRefs } from 'pinia'
 import { useDetaiStore } from '@/stores/detai.store'
 import { useToast } from '@/composables/useToast'
 import EmptyState from '@/components/EmptyState.vue'
-import {
-  CONTRACT_REVIEWABLE_STATUSES,
-  hasOpenContractFeedback,
-  normalizeContractStatus,
-} from '@/utils/sopDGuards'
+import { apiErrorMessage } from '@/utils/apiError'
+import { validateLyDo } from '@/utils/formRules'
+import { formatVND, formatDate, statusLabel } from '@/utils/statusConfig'
 import { AlertTriangle, ArrowLeft, Check, CheckCircle2, FileText, Hourglass, MessageSquareText, PenTool, Printer, X } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
 const store = useDetaiStore()
 const { add: toastAdd } = useToast()
-const { chiTiet, loading, error } = storeToRefs(store)
+const { chiTiet, canActions, loading, error } = storeToRefs(store)
 const agreeing = ref(false)
 const agreed = ref(false)
 const showSignDialog = ref(false)
@@ -36,17 +34,11 @@ onMounted(async () => {
   }
 })
 
-const contractStatus = computed(() => normalizeContractStatus(chiTiet.value))
-const hasPendingFeedback = computed(() => hasOpenContractFeedback(chiTiet.value))
-const canReviewContract = computed(() => CONTRACT_REVIEWABLE_STATUSES.includes(contractStatus.value))
-
-const canRespondToContract = computed(() =>
-  chiTiet.value?.trangThai === 'DANG_LAP_HOP_DONG' &&
-  canReviewContract.value &&
-  !agreed.value &&
-  !chiTiet.value?.gvDaDongYHopDong &&
-  !hasPendingFeedback.value
-)
+// GĐ 1.6: dữ liệu hợp đồng nằm ở chiTiet.hopDong (kinh phí/ngày của đề tài chỉ có sau khi ký)
+const hopDong = computed(() => chiTiet.value?.hopDong ?? null)
+const isSigned = computed(() => hopDong.value?.trangThai === 'DA_KY')
+const hasPendingFeedback = computed(() => !!chiTiet.value?.hopDongFeedback)
+const canRespondToContract = computed(() => !!canActions.value.dongYHopDong && !agreed.value)
 
 async function dongYHopDong() {
   if (!showSignDialog.value) {
@@ -55,9 +47,7 @@ async function dongYHopDong() {
   }
   agreeing.value = true
   try {
-    await store.dongYHopDong(route.params.id, {
-      soHopDong: chiTiet.value?.soHopDong,
-    })
+    await store.dongYHopDong(route.params.id)
     agreed.value = true
     showSignDialog.value = false
     toastAdd({
@@ -69,7 +59,7 @@ async function dongYHopDong() {
     toastAdd({
       severity: 'error',
       summary: 'Đồng ý thất bại',
-      detail: e.response?.data?.message ?? 'Không thể đồng ý hợp đồng.',
+      detail: apiErrorMessage(e, 'Không thể đồng ý hợp đồng.'),
     })
   } finally {
     agreeing.value = false
@@ -80,14 +70,12 @@ async function yeuCauChinhSuaHopDong() {
   const noiDung = feedbackNoiDung.value.trim()
   feedbackError.value = ''
 
-  if (noiDung.length < 10) {
-    feedbackError.value = 'Vui lòng nhập nội dung góp ý ít nhất 10 ký tự.'
-    return
-  }
+  feedbackError.value = validateLyDo(noiDung, 'nội dung cần chỉnh sửa')
+  if (feedbackError.value) return
 
   feedbackSubmitting.value = true
   try {
-    await store.yeuCauChinhSuaHopDong(route.params.id, { noiDung })
+    await store.yeuCauChinhSuaHopDong(route.params.id, { noiDungGhiChu: noiDung })
     showFeedbackDialog.value = false
     feedbackNoiDung.value = ''
     toastAdd({
@@ -99,20 +87,13 @@ async function yeuCauChinhSuaHopDong() {
     toastAdd({
       severity: 'error',
       summary: 'Gửi yêu cầu thất bại',
-      detail: e.response?.data?.message ?? 'Không thể gửi yêu cầu chỉnh sửa hợp đồng.',
+      detail: apiErrorMessage(e, 'Không thể gửi yêu cầu chỉnh sửa hợp đồng.'),
     })
   } finally {
     feedbackSubmitting.value = false
   }
 }
 
-function fmt(iso) {
-  return iso ? new Date(iso).toLocaleDateString('vi-VN') : '—'
-}
-
-function fmtM(n) {
-  return n ? `${n.toLocaleString('vi-VN')} đ` : '—'
-}
 </script>
 
 <template>
@@ -142,7 +123,7 @@ function fmtM(n) {
       <div class="page-header mb-4">
         <div class="page-header-left">
           <h1 class="page-title">Hợp đồng nghiên cứu khoa học</h1>
-          <p class="page-subtitle mono">{{ chiTiet.soHopDong || chiTiet.maSo }}</p>
+          <p class="page-subtitle mono">{{ chiTiet.maSo }}</p>
         </div>
         <div class="contract-actions">
           <button class="btn btn-secondary flex items-center gap-2" onclick="window.print()">
@@ -168,11 +149,8 @@ function fmtM(n) {
             <PenTool v-else size="16" />
             {{ agreeing ? 'Đang gửi...' : 'Đồng ý hợp đồng' }}
           </button>
-          <span v-else-if="chiTiet.trangThai === 'DANG_THUC_HIEN'" class="badge badge-success flex items-center gap-1">
-            <CheckCircle2 size="14" /> Đã ký
-          </span>
-          <span v-else-if="chiTiet.gvDaDongYHopDong" class="badge badge-info flex items-center gap-1">
-            <CheckCircle2 size="14" /> Đã đồng ý
+          <span v-else-if="hopDong" class="badge flex items-center gap-1" :class="isSigned ? 'badge-success' : 'badge-info'">
+            <CheckCircle2 size="14" /> {{ statusLabel(hopDong.trangThai) }}
           </span>
         </div>
       </div>
@@ -189,9 +167,12 @@ function fmtM(n) {
 
         <div
           class="status-banner flex items-center justify-center gap-2"
-          :class="chiTiet.trangThai === 'DANG_THUC_HIEN' ? 'signed' : 'pending'"
+          :class="isSigned ? 'signed' : 'pending'"
         >
-          <template v-if="chiTiet.trangThai === 'DANG_THUC_HIEN'">
+          <template v-if="!hopDong">
+            <Hourglass size="18" /> P.NCKH đang soạn dự thảo hợp đồng
+          </template>
+          <template v-else-if="isSigned">
             <CheckCircle2 size="18" /> Hợp đồng đã có hiệu lực
           </template>
           <template v-else-if="hasPendingFeedback">
@@ -211,7 +192,7 @@ function fmtM(n) {
             Phản hồi chỉnh sửa đã gửi
           </div>
           <p>{{ chiTiet.hopDongFeedback?.noiDung || 'Bạn đã gửi yêu cầu chỉnh sửa, đang chờ P.NCKH cập nhật hợp đồng.' }}</p>
-          <span>{{ fmt(chiTiet.hopDongFeedback?.createdAt) }}</span>
+          <span>{{ formatDate(chiTiet.hopDongFeedback?.createdAt) }}</span>
         </div>
 
         <div class="contract-body">
@@ -236,11 +217,15 @@ function fmtM(n) {
               </div>
               <div class="contract-row">
                 <dt>Kinh phí</dt>
-                <dd class="money">{{ fmtM(chiTiet.kinhPhi) }}</dd>
+                <dd class="money">{{ formatVND(hopDong?.kinhPhi) }}</dd>
               </div>
               <div class="contract-row">
                 <dt>Thời gian</dt>
-                <dd>{{ chiTiet.thoiGianThucHien ? `${chiTiet.thoiGianThucHien} tháng` : '—' }}</dd>
+                <dd>{{ hopDong ? `${formatDate(hopDong.ngayBatDau)} – ${formatDate(hopDong.ngayKetThuc)}` : '—' }}</dd>
+              </div>
+              <div class="contract-row">
+                <dt>Tạm ứng tối đa</dt>
+                <dd>{{ hopDong?.tyLeTamUng != null ? `${Math.round(Number(hopDong.tyLeTamUng) * 100)}% kinh phí` : '—' }}</dd>
               </div>
             </dl>
           </section>
@@ -254,7 +239,7 @@ function fmtM(n) {
               </div>
               <div class="contract-row">
                 <dt>Đơn vị</dt>
-                <dd>{{ chiTiet.giangVien?.khoa ?? '—' }}</dd>
+                <dd>{{ chiTiet.giangVien?.donVi ?? '—' }}</dd>
               </div>
             </dl>
           </section>
@@ -262,26 +247,22 @@ function fmtM(n) {
           <div class="sig-row">
             <div class="sig-block">
               <div class="sig-label">Chủ nhiệm đề tài</div>
-              <div class="sig-area" :class="{ done: chiTiet.trangThai === 'DANG_THUC_HIEN' || chiTiet.gvDaDongYHopDong }">
-                <Check v-if="chiTiet.trangThai === 'DANG_THUC_HIEN' || chiTiet.gvDaDongYHopDong" size="32" class="text-accent" />
+              <div class="sig-area" :class="{ done: chiTiet.gvDaDongYHopDong }">
+                <Check v-if="chiTiet.gvDaDongYHopDong" size="32" class="text-accent" />
               </div>
               <div class="sig-name">{{ chiTiet.giangVien?.hoTen ?? chiTiet.chuNhiem }}</div>
               <div class="sig-date">
-                <template v-if="chiTiet.trangThai === 'DANG_THUC_HIEN'">
-                  {{ fmt(chiTiet.ngayKyHopDong ?? chiTiet.updatedAt) }}
-                </template>
-                <template v-else-if="chiTiet.gvDaDongYHopDong">
-                  Đã đồng ý {{ fmt(chiTiet.ngayGvDongYHopDong ?? chiTiet.updatedAt) }}
-                </template>
+                <template v-if="isSigned">Ký ngày {{ formatDate(hopDong.ngayKy) }}</template>
+                <template v-else-if="chiTiet.gvDaDongYHopDong">Đã đồng ý</template>
               </div>
             </div>
             <div class="sig-block">
               <div class="sig-label">Trưởng P.NCKH</div>
-              <div class="sig-area" :class="{ done: chiTiet.trangThai === 'DANG_THUC_HIEN' }">
-                <Check v-if="chiTiet.trangThai === 'DANG_THUC_HIEN'" size="32" class="text-accent" />
+              <div class="sig-area" :class="{ done: isSigned }">
+                <Check v-if="isSigned" size="32" class="text-accent" />
               </div>
               <div class="sig-name">P.NCKH</div>
-              <div class="sig-date">{{ chiTiet.trangThai === 'DANG_THUC_HIEN' ? fmt(chiTiet.ngayKyHopDong ?? chiTiet.updatedAt) : '' }}</div>
+              <div class="sig-date">{{ isSigned ? `Ký ngày ${formatDate(hopDong.ngayKy)}` : '' }}</div>
             </div>
           </div>
         </div>
@@ -398,7 +379,7 @@ function fmtM(n) {
             </div>
             <div>
               <dt>Kinh phí</dt>
-              <dd class="money">{{ fmtM(chiTiet.kinhPhi) }}</dd>
+              <dd class="money">{{ formatVND(hopDong?.kinhPhi) }}</dd>
             </div>
             <div>
               <dt>Kỳ NCKH</dt>
@@ -457,11 +438,11 @@ function fmtM(n) {
 .alert-success {
   display: flex;
   align-items: center;
-  background: color-mix(in srgb, var(--color-success) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-success) 30%, transparent);
+  background: color-mix(in srgb, var(--color-success-text) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-success-text) 30%, transparent);
   border-radius: var(--radius-lg);
   padding: var(--space-3) var(--space-5);
-  color: var(--color-success);
+  color: var(--color-success-text);
   font: var(--text-body);
 }
 
@@ -521,20 +502,20 @@ function fmtM(n) {
 }
 
 .status-banner.signed {
-  background: color-mix(in srgb, var(--color-success) 10%, transparent);
-  color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success-text) 10%, transparent);
+  color: var(--color-success-text);
 }
 
 .status-banner.pending {
-  background: color-mix(in srgb, var(--color-warning) 10%, transparent);
-  color: var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning-text) 10%, transparent);
+  color: var(--color-warning-text);
 }
 
 .feedback-banner {
   padding: var(--space-4) var(--space-6);
-  border-top: 1px solid color-mix(in srgb, var(--color-info, #0284c7) 22%, transparent);
-  border-bottom: 1px solid color-mix(in srgb, var(--color-info, #0284c7) 22%, transparent);
-  background: color-mix(in srgb, var(--color-info, #0284c7) 8%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--color-info-text) 22%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-info-text) 22%, transparent);
+  background: color-mix(in srgb, var(--color-info-text) 8%, transparent);
 }
 
 .feedback-title {
@@ -736,9 +717,9 @@ function fmtM(n) {
   align-items: flex-start;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--color-warning) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-warning-text) 35%, transparent);
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--color-warning) 10%, transparent);
+  background: color-mix(in srgb, var(--color-warning-text) 10%, transparent);
   color: var(--color-warning-text);
   font: var(--text-sm);
   line-height: 1.5;

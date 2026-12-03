@@ -84,3 +84,29 @@ export async function validateHoSoFile(file, tenBieuMau = 'tài liệu') {
   }
   return { valid: true }
 }
+
+// Minh chứng nghiệm thu (GĐ 1.7): thêm ảnh JPG/PNG theo whitelist NFR §6
+const ALLOWED_EVIDENCE_TYPES = {
+  ...ALLOWED_HO_SO_TYPES,
+  jpg: { label: 'JPG', mimeTypes: ['image/jpeg'], signatures: [[0xff, 0xd8, 0xff]] },
+  jpeg: { label: 'JPG', mimeTypes: ['image/jpeg'], signatures: [[0xff, 0xd8, 0xff]] },
+  png: { label: 'PNG', mimeTypes: ['image/png'], signatures: [[0x89, 0x50, 0x4e, 0x47]] },
+}
+
+/** Báo cáo kết quả: PDF/DOCX. Minh chứng: PDF/DOCX/XLSX/JPG/PNG. Tối đa 20MB, kiểm chữ ký định dạng. */
+export async function validateResultFile(file, { evidence = false } = {}) {
+  const types = evidence ? ALLOWED_EVIDENCE_TYPES : ALLOWED_DOCUMENT_TYPES
+  if (!file) return { valid: false, message: 'Vui lòng chọn file.' }
+  if (file.size <= 0) return { valid: false, message: `Tệp ${file.name} rỗng.` }
+  if (file.size > MAX_UPLOAD_SIZE) return { valid: false, message: `Tệp ${file.name} vượt quá 20MB.` }
+  const rule = types[getFileExtension(file.name)]
+  if (!rule) {
+    return { valid: false, message: evidence
+      ? `Tệp ${file.name}: chỉ hỗ trợ PDF, DOCX, XLSX, JPG, PNG.`
+      : 'Báo cáo kết quả phải là file PDF hoặc DOCX.' }
+  }
+  const header = new Uint8Array(await file.slice(0, 8).arrayBuffer())
+  const ok = rule.signatures.some(sig => sig.every((byte, i) => header[i] === byte))
+  if (!ok) return { valid: false, message: `Tệp ${file.name} sai định dạng thực tế (${rule.label}).` }
+  return { valid: true }
+}

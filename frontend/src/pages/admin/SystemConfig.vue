@@ -2,7 +2,9 @@
 import { ref, computed, onMounted } from 'vue'
 import { Settings, Save } from '@lucide/vue'
 import api from '@/api/axios'
+import { formatDateTime } from '@/utils/statusConfig'
 import { useToast } from '@/composables/useToast'
+import { apiErrorMessage } from '@/utils/apiError'
 import { useAuthStore } from '@/stores/auth.store'
 import { hasRequiredRole, CONFIG_WRITE_ROLES } from '@/utils/roleGuard'
 
@@ -93,7 +95,7 @@ async function handleSave() {
     toast.success('Lưu cấu hình thành công')
     fetchConfig()
   } catch (err) {
-    toast.error(err.response?.data?.message || 'Có lỗi xảy ra khi lưu cấu hình')
+    toast.error(apiErrorMessage(err, 'Có lỗi xảy ra khi lưu cấu hình'))
   } finally {
     saving.value = false
   }
@@ -168,7 +170,7 @@ const selectedCycle = computed(() =>
         </div>
 
         <div v-if="lastUpdated" class="last-updated">
-          <span>Cập nhật lần cuối: {{ new Date(lastUpdated).toLocaleString('vi-VN') }}</span>
+          <span>Cập nhật lần cuối: {{ formatDateTime(lastUpdated) }}</span>
         </div>
       </div>
 
@@ -200,14 +202,14 @@ const selectedCycle = computed(() =>
 }
 
 .page-title {
-  font: var(--text-display-sm);
-  color: var(--text-primary);
+  font: var(--text-h1);
+  color: var(--color-text-primary);
   margin: 0;
 }
 
 .page-subtitle {
   font: var(--text-body);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
   margin-top: var(--space-2);
 }
 
@@ -221,18 +223,18 @@ const selectedCycle = computed(() =>
 .cycle-selector label {
   font: var(--text-sm);
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
 }
 
 .cycle-selector select {
   flex: 1;
   max-width: 400px;
   padding: var(--space-3);
-  background: var(--surface-1);
-  border: 1px solid var(--border-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   font: var(--text-body);
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 
 .config-container {
@@ -241,8 +243,8 @@ const selectedCycle = computed(() =>
 }
 
 .config-card {
-  background: var(--surface-1);
-  border: 1px solid var(--border-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   overflow: hidden;
 }
@@ -252,14 +254,14 @@ const selectedCycle = computed(() =>
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-5);
-  background: var(--surface-2);
-  border-bottom: 1px solid var(--border-primary);
+  background: var(--color-surface-alt);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .card-header h2 {
-  font: var(--text-lg);
+  font: var(--text-body-lg);
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   margin: 0;
 }
 
@@ -283,7 +285,7 @@ const selectedCycle = computed(() =>
 .config-label label {
   font: var(--text-sm);
   font-weight: 500;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 
 .tooltip-icon {
@@ -292,8 +294,8 @@ const selectedCycle = computed(() =>
   justify-content: center;
   width: 16px;
   height: 16px;
-  background: var(--surface-3);
-  color: var(--text-tertiary);
+  background: var(--color-border);
+  color: var(--color-text-muted);
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
@@ -309,11 +311,11 @@ const selectedCycle = computed(() =>
 .config-input {
   flex: 1;
   padding: var(--space-3);
-  background: var(--surface-2);
-  border: 1px solid var(--border-primary);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   font: var(--text-body);
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 
 .config-input:focus {
@@ -323,23 +325,23 @@ const selectedCycle = computed(() =>
 
 .input-unit {
   font: var(--text-sm);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
   min-width: 60px;
   text-align: right;
 }
 
 .config-hint {
-  font: var(--text-xs);
-  color: var(--text-tertiary);
+  font: var(--text-caption);
+  color: var(--color-text-muted);
   line-height: 1.4;
 }
 
 .last-updated {
   padding: var(--space-4) var(--space-6);
-  background: var(--surface-2);
-  border-top: 1px solid var(--border-secondary);
-  font: var(--text-xs);
-  color: var(--text-tertiary);
+  background: var(--color-surface-alt);
+  border-top: 1px solid var(--color-border);
+  font: var(--text-caption);
+  color: var(--color-text-muted);
   text-align: right;
 }
 
@@ -351,9 +353,9 @@ const selectedCycle = computed(() =>
 }
 
 .info-box h3 {
-  font: var(--text-md);
+  font: var(--text-body);
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   margin: 0 0 var(--space-3) 0;
 }
 
@@ -366,7 +368,7 @@ const selectedCycle = computed(() =>
 
 .info-box li {
   font: var(--text-sm);
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
   line-height: 1.5;
 }
 
@@ -378,7 +380,7 @@ const selectedCycle = computed(() =>
 .spinner {
   width: 32px;
   height: 32px;
-  border: 3px solid var(--surface-3);
+  border: 3px solid var(--color-border);
   border-top-color: var(--color-cyan);
   border-radius: 999px;
   animation: spin 0.8s linear infinite;

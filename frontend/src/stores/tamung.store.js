@@ -8,6 +8,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { tamungApi } from '@/api/tamung'
+import { apiErrorMessage } from '@/utils/apiError'
 
 export const useTamUngStore = defineStore('tam-ung', () => {
   // ── State ─────────────────────────────────────────────────────────────────
@@ -39,7 +40,7 @@ export const useTamUngStore = defineStore('tam-ung', () => {
       const res = await tamungApi.list(topicId)
       list.value = Array.isArray(res.data) ? res.data : []
     } catch (e) {
-      error.value = e.response?.data?.message ?? 'Không thể tải danh sách tạm ứng.'
+      error.value = apiErrorMessage(e, 'Không thể tải danh sách tạm ứng.')
     } finally {
       loading.value = false
     }
@@ -52,7 +53,7 @@ export const useTamUngStore = defineStore('tam-ung', () => {
       list.value.unshift(res.data)
       return { ok: true, data: res.data }
     } catch (e) {
-      return { ok: false, message: e.response?.data?.message ?? 'Lỗi tạo đề nghị tạm ứng.' }
+      return { ok: false, message: apiErrorMessage(e, 'Lỗi tạo đề nghị tạm ứng.') }
     } finally {
       actionLoading.value = { ...actionLoading.value, create: false }
     }
@@ -67,7 +68,7 @@ export const useTamUngStore = defineStore('tam-ung', () => {
       if (idx !== -1) list.value[idx] = res.data
       return { ok: true, data: res.data }
     } catch (e) {
-      return { ok: false, message: e.response?.data?.message ?? 'Lỗi duyệt tạm ứng.' }
+      return { ok: false, message: apiErrorMessage(e, 'Lỗi duyệt tạm ứng.') }
     } finally {
       actionLoading.value = { ...actionLoading.value, [advanceId]: false }
     }

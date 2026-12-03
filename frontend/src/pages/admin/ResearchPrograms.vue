@@ -2,9 +2,13 @@
 import { ref, computed, onMounted } from 'vue'
 import { Plus, Edit2, Trash2, Search } from '@lucide/vue'
 import api from '@/api/axios'
+import { formatDate } from '@/utils/statusConfig'
 import { useToast } from '@/composables/useToast'
+import { apiErrorMessage } from '@/utils/apiError'
+import { useConfirm } from '@/composables/useConfirm'
 
 const toast = useToast()
+const { confirm } = useConfirm()
 const programs = ref([])
 const loading = ref(false)
 const showCreateModal = ref(false)
@@ -79,19 +83,19 @@ async function handleSubmit() {
     showCreateModal.value = false
     fetchPrograms()
   } catch (err) {
-    toast.error(err.response?.data?.message || 'Có lỗi xảy ra')
+    toast.error(apiErrorMessage(err, 'Có lỗi xảy ra'))
   }
 }
 
 async function handleDelete(program) {
-  if (!confirm(`Xóa chương trình "${program.tenChuongTrinh}"?`)) return
+  if (!(await confirm({ title: 'Xoá chương trình', message: `Xoá chương trình "${program.tenChuongTrinh}"?`, confirmLabel: 'Xoá', danger: true }))) return
 
   try {
     await api.delete(`/admin/research-programs/${program.id}`)
     toast.success('Xóa chương trình thành công')
     fetchPrograms()
   } catch (err) {
-    toast.error(err.response?.data?.message || 'Không thể xóa chương trình')
+    toast.error(apiErrorMessage(err, 'Không thể xóa chương trình'))
   }
 }
 
@@ -160,7 +164,7 @@ const filteredPrograms = computed(() => {
                 {{ statusLabels[program.status] }}
               </span>
             </td>
-            <td>{{ new Date(program.createdAt).toLocaleDateString('vi-VN') }}</td>
+            <td>{{ formatDate(program.createdAt) }}</td>
             <td class="actions-col">
               <button class="btn-icon" @click="openEditModal(program)" title="Sửa">
                 <Edit2 :size="16" />
@@ -245,14 +249,14 @@ const filteredPrograms = computed(() => {
 }
 
 .page-title {
-  font: var(--text-display-sm);
-  color: var(--text-primary);
+  font: var(--text-h1);
+  color: var(--color-text-primary);
   margin: 0;
 }
 
 .page-subtitle {
   font: var(--text-body);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
   margin-top: var(--space-2);
 }
 
@@ -266,17 +270,17 @@ const filteredPrograms = computed(() => {
   left: var(--space-4);
   top: 50%;
   transform: translateY(-50%);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
 }
 
 .search-input {
   width: 100%;
   padding: var(--space-3) var(--space-4) var(--space-3) 44px;
-  background: var(--surface-1);
-  border: 1px solid var(--border-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   font: var(--text-body);
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 
 .search-input:focus {
@@ -285,8 +289,8 @@ const filteredPrograms = computed(() => {
 }
 
 .programs-table {
-  background: var(--surface-1);
-  border: 1px solid var(--border-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   overflow: hidden;
 }
@@ -297,8 +301,8 @@ table {
 }
 
 thead {
-  background: var(--surface-2);
-  border-bottom: 1px solid var(--border-primary);
+  background: var(--color-surface-alt);
+  border-bottom: 1px solid var(--color-border);
 }
 
 th {
@@ -306,16 +310,16 @@ th {
   padding: var(--space-4);
   font: var(--text-sm);
   font-weight: 600;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
 
 td {
   padding: var(--space-4);
-  border-bottom: 1px solid var(--border-secondary);
+  border-bottom: 1px solid var(--color-border);
   font: var(--text-sm);
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 
 tbody tr:last-child td {
@@ -323,7 +327,7 @@ tbody tr:last-child td {
 }
 
 tbody tr:hover {
-  background: var(--surface-2);
+  background: var(--color-surface-alt);
 }
 
 .program-name {
@@ -331,7 +335,7 @@ tbody tr:hover {
 }
 
 code {
-  background: var(--surface-3);
+  background: var(--color-border);
   padding: 2px 6px;
   border-radius: var(--radius-sm);
   font-size: 13px;
@@ -342,18 +346,18 @@ code {
   display: inline-block;
   padding: 4px 10px;
   border-radius: 999px;
-  font: var(--text-xs);
+  font: var(--text-caption);
   font-weight: 600;
 }
 
 .status-active {
   background: rgba(52, 211, 153, 0.1);
-  color: var(--color-emerald);
+  color: var(--color-success-text);
 }
 
 .status-inactive {
   background: rgba(148, 163, 184, 0.1);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
 }
 
 .actions-col {
@@ -366,14 +370,14 @@ code {
   border: none;
   padding: var(--space-2);
   cursor: pointer;
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
   border-radius: var(--radius-sm);
   transition: all 0.2s;
 }
 
 .btn-icon:hover {
-  background: var(--surface-3);
-  color: var(--text-primary);
+  background: var(--color-border);
+  color: var(--color-text-primary);
 }
 
 .btn-icon.btn-danger:hover {
@@ -385,13 +389,13 @@ code {
 .empty-state {
   text-align: center;
   padding: var(--space-10);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
 }
 
 .spinner {
   width: 32px;
   height: 32px;
-  border: 3px solid var(--surface-3);
+  border: 3px solid var(--color-border);
   border-top-color: var(--color-cyan);
   border-radius: 999px;
   animation: spin 0.8s linear infinite;
@@ -414,7 +418,7 @@ code {
 }
 
 .modal-content {
-  background: var(--surface-1);
+  background: var(--color-surface);
   border-radius: var(--radius-lg);
   max-width: 560px;
   width: 100%;
@@ -427,13 +431,13 @@ code {
   align-items: center;
   justify-content: space-between;
   padding: var(--space-5);
-  border-bottom: 1px solid var(--border-primary);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .modal-header h2 {
-  font: var(--text-lg);
+  font: var(--text-body-lg);
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   margin: 0;
 }
 
@@ -441,7 +445,7 @@ code {
   background: none;
   border: none;
   font-size: 28px;
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
   cursor: pointer;
   line-height: 1;
   padding: 0;
@@ -450,7 +454,7 @@ code {
 }
 
 .modal-close:hover {
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 
 .modal-body {
@@ -465,7 +469,7 @@ code {
   display: block;
   font: var(--text-sm);
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
   margin-bottom: var(--space-2);
 }
 
@@ -474,11 +478,11 @@ code {
 .form-group textarea {
   width: 100%;
   padding: var(--space-3);
-  background: var(--surface-2);
-  border: 1px solid var(--border-primary);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   font: var(--text-body);
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 
 .form-group input:focus,

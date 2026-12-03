@@ -2,6 +2,7 @@
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth.store'
+import { apiErrorMessage } from '@/utils/apiError'
 
 const auth   = useAuthStore()
 const router = useRouter()
@@ -18,7 +19,8 @@ async function login() {
     await auth.login(form)
     router.push('/')
   } catch (error) {
-    loginError.value = error.response?.data?.message ?? error.message ?? 'Đăng nhập thất bại.'
+    // Lỗi từ máy chủ / mất mạng → thông điệp tiếng Việt; lỗi nội bộ (vd thiếu token) → message của nó.
+    loginError.value = apiErrorMessage(error, error.response ? 'Đăng nhập thất bại.' : (error.message || 'Đăng nhập thất bại.'))
   } finally {
     loggingIn.value = false
   }

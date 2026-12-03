@@ -3,9 +3,13 @@ import { ref, computed, onMounted } from 'vue'
 import { Plus, Calendar, Eye, Lock, Unlock, Search } from '@lucide/vue'
 import { useRouter } from 'vue-router'
 import api from '@/api/axios'
+import { formatDate, formatVND } from '@/utils/statusConfig'
 import { useToast } from '@/composables/useToast'
+import { apiErrorMessage } from '@/utils/apiError'
+import { useConfirm } from '@/composables/useConfirm'
 
 const toast = useToast()
+const { confirm } = useConfirm()
 const router = useRouter()
 const cycles = ref([])
 const loading = ref(false)
@@ -72,7 +76,7 @@ async function handleCreate() {
     showCreateModal.value = false
     fetchCycles()
   } catch (err) {
-    toast.error(err.response?.data?.message || 'Có lỗi xảy ra')
+    toast.error(apiErrorMessage(err, 'Có lỗi xảy ra'))
   }
 }
 
@@ -82,16 +86,19 @@ async function handleOpen(cycle) {
     return
   }
 
-  if (!confirm(`Mở kỳ "${cycle.tenKy}"?\n\nEmail thông báo sẽ được gửi tới tất cả giảng viên.`)) {
-    return
-  }
+  const ok = await confirm({
+    title: 'Mở kỳ NCKH',
+    message: `Mở kỳ "${cycle.tenKy}"?\n\nEmail thông báo sẽ được gửi tới tất cả giảng viên.`,
+    confirmLabel: 'Mở kỳ',
+  })
+  if (!ok) return
 
   try {
     await api.patch(`/admin/nckh-cycles/${cycle.id}/open`)
     toast.success('Mở kỳ NCKH thành công. Đang gửi email...')
     fetchCycles()
   } catch (err) {
-    toast.error(err.response?.data?.message || 'Không thể mở kỳ')
+    toast.error(apiErrorMessage(err, 'Không thể mở kỳ'))
   }
 }
 
@@ -101,16 +108,20 @@ async function handleClose(cycle) {
     return
   }
 
-  if (!confirm(`Đóng kỳ "${cycle.tenKy}"?\n\nHệ thống sẽ ngừng nhận đề tài mới.`)) {
-    return
-  }
+  const ok = await confirm({
+    title: 'Đóng kỳ NCKH',
+    message: `Đóng kỳ "${cycle.tenKy}"?\n\nHệ thống sẽ ngừng nhận đề tài mới.`,
+    confirmLabel: 'Đóng kỳ',
+    danger: true,
+  })
+  if (!ok) return
 
   try {
     await api.patch(`/admin/nckh-cycles/${cycle.id}/close`)
     toast.success('Đóng kỳ NCKH thành công')
     fetchCycles()
   } catch (err) {
-    toast.error(err.response?.data?.message || 'Không thể đóng kỳ')
+    toast.error(apiErrorMessage(err, 'Không thể đóng kỳ'))
   }
 }
 
@@ -127,13 +138,6 @@ const filteredCycles = computed(() => {
   )
 })
 
-function formatCurrency(amount) {
-  if (!amount) return '0 đ'
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND'
-  }).format(amount)
-}
 </script>
 
 <template>
@@ -185,15 +189,15 @@ function formatCurrency(amount) {
         <div class="cycle-body">
           <div class="cycle-info-row">
             <span class="info-label">Bắt đầu:</span>
-            <span class="info-value">{{ new Date(cycle.ngayBatDauNhanDangKy).toLocaleDateString('vi-VN') }}</span>
+            <span class="info-value">{{ formatDate(cycle.ngayBatDauNhanDangKy) }}</span>
           </div>
           <div class="cycle-info-row">
             <span class="info-label">Kết thúc:</span>
-            <span class="info-value">{{ new Date(cycle.ngayKetThucNhanDangKy).toLocaleDateString('vi-VN') }}</span>
+            <span class="info-value">{{ formatDate(cycle.ngayKetThucNhanDangKy) }}</span>
           </div>
           <div class="cycle-info-row">
             <span class="info-label">Kinh phí:</span>
-            <span class="info-value budget">{{ formatCurrency(cycle.tongKinhPhiDot) }}</span>
+            <span class="info-value budget">{{ formatVND(cycle.tongKinhPhiDot) }}</span>
           </div>
           <div v-if="cycle.moTa" class="cycle-desc">{{ cycle.moTa }}</div>
         </div>
@@ -271,7 +275,7 @@ function formatCurrency(amount) {
               v-model.number="formData.tongKinhPhiDot"
               type="number"
               min="0"
-              step="1000000"
+              step="1"
               placeholder="0"
             />
           </div>
@@ -311,14 +315,14 @@ function formatCurrency(amount) {
 }
 
 .page-title {
-  font: var(--text-display-sm);
-  color: var(--text-primary);
+  font: var(--text-h1);
+  color: var(--color-text-primary);
   margin: 0;
 }
 
 .page-subtitle {
   font: var(--text-body);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
   margin-top: var(--space-2);
 }
 
@@ -332,17 +336,17 @@ function formatCurrency(amount) {
   left: var(--space-4);
   top: 50%;
   transform: translateY(-50%);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
 }
 
 .search-input {
   width: 100%;
   padding: var(--space-3) var(--space-4) var(--space-3) 44px;
-  background: var(--surface-1);
-  border: 1px solid var(--border-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   font: var(--text-body);
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 
 .search-input:focus {
@@ -357,8 +361,8 @@ function formatCurrency(amount) {
 }
 
 .cycle-card {
-  background: var(--surface-1);
-  border: 1px solid var(--border-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   overflow: hidden;
   transition: all 0.2s;
@@ -372,8 +376,8 @@ function formatCurrency(amount) {
 
 .cycle-header {
   padding: var(--space-5);
-  background: var(--surface-2);
-  border-bottom: 1px solid var(--border-primary);
+  background: var(--color-surface-alt);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .cycle-title-row {
@@ -385,9 +389,9 @@ function formatCurrency(amount) {
 }
 
 .cycle-name {
-  font: var(--text-lg);
+  font: var(--text-body-lg);
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   margin: 0;
 }
 
@@ -395,14 +399,14 @@ function formatCurrency(amount) {
   display: inline-block;
   padding: 4px 12px;
   border-radius: 999px;
-  font: var(--text-xs);
+  font: var(--text-caption);
   font-weight: 600;
   flex-shrink: 0;
 }
 
 .cycle-year {
   font: var(--text-sm);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
 }
 
 .cycle-body {
@@ -418,26 +422,26 @@ function formatCurrency(amount) {
 
 .info-label {
   font: var(--text-sm);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
 }
 
 .info-value {
   font: var(--text-sm);
   font-weight: 500;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 
 .info-value.budget {
-  color: var(--color-emerald);
+  color: var(--color-success-text);
   font-weight: 600;
 }
 
 .cycle-desc {
   margin-top: var(--space-3);
   padding-top: var(--space-3);
-  border-top: 1px solid var(--border-secondary);
+  border-top: 1px solid var(--color-border);
   font: var(--text-sm);
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
@@ -449,8 +453,8 @@ function formatCurrency(amount) {
   display: flex;
   gap: var(--space-2);
   padding: var(--space-4);
-  background: var(--surface-2);
-  border-top: 1px solid var(--border-primary);
+  background: var(--color-surface-alt);
+  border-top: 1px solid var(--color-border);
 }
 
 .btn-warning {
@@ -468,7 +472,7 @@ function formatCurrency(amount) {
 .empty-state {
   text-align: center;
   padding: var(--space-10);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
 }
 
 .empty-state {
@@ -481,7 +485,7 @@ function formatCurrency(amount) {
 .spinner {
   width: 32px;
   height: 32px;
-  border: 3px solid var(--surface-3);
+  border: 3px solid var(--color-border);
   border-top-color: var(--color-cyan);
   border-radius: 999px;
   animation: spin 0.8s linear infinite;
@@ -504,7 +508,7 @@ function formatCurrency(amount) {
 }
 
 .modal-content {
-  background: var(--surface-1);
+  background: var(--color-surface);
   border-radius: var(--radius-lg);
   max-width: 640px;
   width: 100%;
@@ -517,13 +521,13 @@ function formatCurrency(amount) {
   align-items: center;
   justify-content: space-between;
   padding: var(--space-5);
-  border-bottom: 1px solid var(--border-primary);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .modal-header h2 {
-  font: var(--text-lg);
+  font: var(--text-body-lg);
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   margin: 0;
 }
 
@@ -531,7 +535,7 @@ function formatCurrency(amount) {
   background: none;
   border: none;
   font-size: 28px;
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
   cursor: pointer;
   line-height: 1;
   padding: 0;
@@ -540,7 +544,7 @@ function formatCurrency(amount) {
 }
 
 .modal-close:hover {
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 
 .modal-body {
@@ -561,7 +565,7 @@ function formatCurrency(amount) {
   display: block;
   font: var(--text-sm);
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
   margin-bottom: var(--space-2);
 }
 
@@ -569,11 +573,11 @@ function formatCurrency(amount) {
 .form-group textarea {
   width: 100%;
   padding: var(--space-3);
-  background: var(--surface-2);
-  border: 1px solid var(--border-primary);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   font: var(--text-body);
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 
 .form-group input:focus,

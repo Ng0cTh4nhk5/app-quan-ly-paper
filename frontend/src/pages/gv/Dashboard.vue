@@ -1,33 +1,45 @@
 <script setup>
+/** Tổng quan giảng viên. Số liệu đọc từ totalElements (đúng cả khi nhiều trang). */
 import { onMounted, ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDetaiStore } from '@/stores/detai.store'
 import { useAuthStore } from '@/stores/auth.store'
 import StatusBadge from '@/components/StatusBadge.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import { apiErrorMessage } from '@/utils/apiError'
+import { formatDate } from '@/utils/statusConfig'
 import { List, Clock, Settings, Search, Sparkles, Plus, TriangleAlert, FileEdit, Paperclip } from '@lucide/vue'
 
 const store  = useDetaiStore()
 const auth   = useAuthStore()
 const router = useRouter()
 
-onMounted(() => store.layDanhSach())
+const counts = ref({ total: 0, pending: 0, active: 0, inReview: 0, needsAction: 0 })
+const countError = ref(null)
 
-const list        = computed(() => store.danhSach ?? [])
-const pending     = computed(() => list.value.filter(d => d.trangThai === 'CHO_PNCKH_XEM_XET').length)
-const active      = computed(() => list.value.filter(d => d.trangThai === 'DANG_THUC_HIEN').length)
-const inReview    = computed(() => list.value.filter(d => d.trangThai === 'DANG_PHAN_BIEN').length)
-const needsAction = computed(() => list.value.filter(d => d.trangThai === 'CHO_BO_SUNG_HO_SO'))
-const recent      = computed(() => [...list.value]
-  .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
-  .slice(0, 5)
-)
+onMounted(async () => {
+  store.layDanhSach({ size: 5 }) // 5 đề tài cập nhật gần nhất (server sắp xếp updatedAt giảm dần)
+  try {
+    const [total, pending, active, inReview, needsAction] = await Promise.all([
+      store.demTheoTrangThai(undefined),
+      store.demTheoTrangThai('CHO_PNCKH_XEM_XET,DANG_XEM_XET_BOI_PNCKH'),
+      store.demTheoTrangThai('DANG_THUC_HIEN'),
+      store.demTheoTrangThai('DANG_PHAN_BIEN'),
+      store.demTheoTrangThai('CHO_BO_SUNG_HO_SO,CHO_CHINH_SUA_THUYET_MINH'),
+    ])
+    counts.value = { total, pending, active, inReview, needsAction }
+  } catch (e) {
+    countError.value = apiErrorMessage(e, 'Không thể tải số liệu tổng quan.')
+  }
+})
+
+const recent = computed(() => store.danhSach ?? [])
 
 const stats = computed(() => [
-  { icon: List, label: 'Tổng đề tài',      value: list.value.length, iconClass: 'stat-icon-teal',  delta: '+2 kỳ này' },
-  { icon: Clock, label: 'Chờ phê duyệt',    value: pending.value,     iconClass: 'stat-icon-amber'  },
-  { icon: Settings, label: 'Đang thực hiện',   value: active.value,      iconClass: 'stat-icon-blue'   },
-  { icon: Search, label: 'Đang phản biện',   value: inReview.value,    iconClass: 'stat-icon-green'  },
+  { icon: List, label: 'Tổng đề tài', value: counts.value.total, iconClass: 'stat-icon-teal' },
+  { icon: Clock, label: 'Chờ P.NCKH xem xét', value: counts.value.pending, iconClass: 'stat-icon-amber' },
+  { icon: Settings, label: 'Đang thực hiện', value: counts.value.active, iconClass: 'stat-icon-blue' },
+  { icon: Search, label: 'Đang phản biện', value: counts.value.inReview, iconClass: 'stat-icon-green' },
 ])
 
 const processSteps = [
@@ -37,11 +49,6 @@ const processSteps = [
   { num: '4', title: 'Ký hợp đồng',    desc: 'Ký kết và triển khai đề tài' },
   { num: '5', title: 'Nghiệm thu',      desc: 'Báo cáo kết quả, nghiệm thu' },
 ]
-
-function fmt(iso) {
-  if (!iso) return '—'
-  return new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
-}
 
 const greeting = computed(() => {
   const h = new Date().getHours()
@@ -65,10 +72,12 @@ const greeting = computed(() => {
     </div>
 
     <!-- Warning banner -->
-    <div v-if="needsAction.length > 0" class="warning-banner">
+    <div v-if="countError || store.error" class="alert alert-danger mb-4" role="alert">{{ countError || store.error }}</div>
+
+    <div v-if="counts.needsAction > 0" class="warning-banner">
       <TriangleAlert :size="20" style="margin-right: 8px;" />
       <div>
-        <strong>Cần bổ sung hồ sơ:</strong> Bạn có {{ needsAction.length }} đề tài đang chờ bổ sung từ P.NCKH.
+        <strong>Cần xử lý:</strong> Bạn có {{ counts.needsAction }} đề tài đang chờ bổ sung hồ sơ hoặc sửa thuyết minh theo yêu cầu của P.NCKH.
         <button class="btn-link" @click="router.push('/gv/de-tai')">Xem ngay →</button>
       </div>
     </div>
@@ -80,7 +89,6 @@ const greeting = computed(() => {
         <div>
           <div class="stat-value">{{ s.value }}</div>
           <div class="stat-label">{{ s.label }}</div>
-          <div v-if="s.delta" class="stat-delta">{{ s.delta }}</div>
         </div>
       </div>
     </div>
@@ -119,7 +127,7 @@ const greeting = computed(() => {
               <div class="recent-meta">
                 <span class="mono text-sm">{{ dt.maSo || '—' }}</span>
                 <span>·</span>
-                <span class="text-sm text-muted">{{ fmt(dt.updatedAt) }}</span>
+                <span class="text-sm text-muted">{{ formatDate(dt.updatedAt) }}</span>
               </div>
             </div>
             <StatusBadge :status="dt.trangThai" />
@@ -150,14 +158,14 @@ const greeting = computed(() => {
               </div>
             </button>
             <button
-              v-if="needsAction.length > 0"
+              v-if="counts.needsAction > 0"
               class="quick-action-btn warn-action"
               @click="router.push('/gv/de-tai')"
             >
               <span class="qa-icon"><Paperclip :size="18" /></span>
               <div>
-                <div class="qa-title warn-text">Bổ sung hồ sơ</div>
-                <div class="qa-sub">{{ needsAction.length }} đề tài cần bổ sung</div>
+                <div class="qa-title warn-text">Cần xử lý</div>
+                <div class="qa-sub">{{ counts.needsAction }} đề tài chờ bạn phản hồi</div>
               </div>
             </button>
           </div>

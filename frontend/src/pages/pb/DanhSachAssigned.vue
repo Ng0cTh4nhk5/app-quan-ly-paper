@@ -1,36 +1,23 @@
 <script setup>
+/** F-PB-01 — Đề tài đang phản biện được phân công cho tôi (server lọc theo tổ phản biện), phân trang phía server. */
 import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { usePBStore } from '@/stores/pb.store'
-import { useToast } from '@/composables/useToast'
 import StatusBadge from '@/components/StatusBadge.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import PageNav from '@/components/PageNav.vue'
+import { formatDate } from '@/utils/statusConfig'
 import { Search } from '@lucide/vue'
 
 const store = usePBStore()
 const router = useRouter()
-const toast = useToast()
-const { danhSachAssigned, loading, error } = storeToRefs(store)
+const { danhSachAssigned, trang, loading, error } = storeToRefs(store)
 
-onMounted(async () => {
-  try {
-    await store.layDanhSachAssigned()
-  } catch (e) {
-    toast.add({ severity: 'error', summary: 'Không thể tải danh sách', detail: e.response?.data?.message ?? error.value })
-  }
-})
+onMounted(() => store.layDanhSachAssigned({ page: 0 }))
 
 function navigate(id) {
   router.push(`/pb/de-tai/${id}`)
-}
-
-function ownerName(dt) {
-  return dt.giangVien?.hoTen ?? dt.chuNhiem ?? '---'
-}
-
-function fmt(iso) {
-  return iso ? new Date(iso).toLocaleDateString('vi-VN') : '---'
 }
 </script>
 
@@ -39,11 +26,11 @@ function fmt(iso) {
     <div class="page-header">
       <div class="page-header-left">
         <h1 class="page-title">Đề tài được phân công</h1>
-        <p class="page-subtitle">Danh sách đề tài cần phản biện và chưa nộp kết quả</p>
+        <p class="page-subtitle">Đề tài đang ở vòng phản biện mà bạn là thành viên tổ phản biện</p>
       </div>
     </div>
 
-    <div v-if="loading" class="skeleton-list">
+    <div v-if="loading && !danhSachAssigned.length" class="skeleton-list">
       <div v-for="i in 3" :key="i" class="skeleton" style="height:84px;border-radius:8px"></div>
     </div>
 
@@ -52,7 +39,7 @@ function fmt(iso) {
     </div>
 
     <div v-else-if="!danhSachAssigned.length">
-      <EmptyState :icon="Search" title="Chưa có đề tài nào" message="Bạn không có đề tài phản biện đang chờ nộp kết quả." />
+      <EmptyState :icon="Search" title="Chưa có đề tài nào" message="Bạn không có đề tài nào đang phản biện." />
     </div>
 
     <div v-else class="assigned-list">
@@ -67,20 +54,18 @@ function fmt(iso) {
           <div class="assigned-meta">
             <span class="mono text-sm">{{ dt.maSo }}</span>
             <span>·</span>
-            <span>{{ ownerName(dt) }}</span>
+            <span>{{ dt.chuNhiem || '—' }}</span>
             <span>·</span>
             <span>{{ dt.kyNckh }}</span>
-          </div>
-          <div v-if="dt.deadlineNopPhanBien" class="assigned-deadline">
-            Hạn nộp: {{ fmt(dt.deadlineNopPhanBien) }}
           </div>
         </div>
         <div class="assigned-right">
           <StatusBadge :status="dt.trangThai" />
-          <span class="text-muted text-sm">{{ fmt(dt.updatedAt) }}</span>
-          <button type="button" class="btn btn-primary btn-sm" @click.stop="navigate(dt.id)">Phản biện</button>
+          <span class="text-muted text-sm">{{ formatDate(dt.updatedAt) }}</span>
+          <button type="button" class="btn btn-primary btn-sm" @click.stop="navigate(dt.id)">Mở</button>
         </div>
       </div>
+      <PageNav :page="trang.page" :total-pages="trang.totalPages" :disabled="loading" @change="(p) => store.layDanhSachAssigned({ page: p })" />
     </div>
   </div>
 </template>
@@ -128,12 +113,6 @@ function fmt(iso) {
   font: var(--text-sm);
   color: var(--color-text-muted);
   margin-top: 4px;
-}
-
-.assigned-deadline {
-  margin-top: var(--space-2);
-  font: var(--text-sm);
-  color: var(--color-warning-text);
 }
 
 .assigned-right {

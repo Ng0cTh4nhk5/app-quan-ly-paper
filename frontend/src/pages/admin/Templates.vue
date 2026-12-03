@@ -2,7 +2,11 @@
 import { ref, computed, onMounted } from 'vue'
 import { Upload, FileText, Search, Download, Eye } from '@lucide/vue'
 import api from '@/api/axios'
+import { formatDate } from '@/utils/statusConfig'
 import { useToast } from '@/composables/useToast'
+import { downloadFile, blobErrorMessage } from '@/utils/download'
+import { validateHoSoFile } from '@/utils/uploadValidation'
+import { apiErrorMessage } from '@/utils/apiError'
 import { useAuthStore } from '@/stores/auth.store'
 import { hasRequiredRole, CONFIG_WRITE_ROLES } from '@/utils/roleGuard'
 
@@ -53,30 +57,17 @@ function openUploadModal() {
   showUploadModal.value = true
 }
 
-function handleFileSelect(event) {
+async function handleFileSelect(event) {
   const file = event.target.files[0]
+  formData.value.file = null
   if (!file) return
-
-  const allowedTypes = [
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'application/msword',
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    'application/vnd.ms-excel',
-    'application/pdf'
-  ]
-
-  if (!allowedTypes.includes(file.type)) {
-    toast.error('Chỉ hỗ trợ file Word, Excel, PDF')
+  // Cùng whitelist với backend (NFR §6): PDF/DOCX/XLSX ≤ 20MB, kiểm chữ ký định dạng thật.
+  const check = await validateHoSoFile(file, 'biểu mẫu')
+  if (!check.valid) {
+    toast.error(check.message)
     event.target.value = ''
     return
   }
-
-  if (file.size > 20 * 1024 * 1024) {
-    toast.error('File không được vượt quá 20MB')
-    event.target.value = ''
-    return
-  }
-
   formData.value.file = file
 }
 
@@ -104,7 +95,7 @@ async function handleUpload() {
     showUploadModal.value = false
     fetchTemplates()
   } catch (err) {
-    toast.error(err.response?.data?.message || 'Upload thất bại')
+    toast.error(apiErrorMessage(err, 'Upload biểu mẫu thất bại.'))
   }
 }
 
@@ -130,6 +121,14 @@ const filteredTemplates = computed(() => {
     t.maBieuMau.toLowerCase().includes(q)
   )
 })
+
+async function taiVe(template) {
+  try {
+    await downloadFile(template.fileUrl, `${template.maBieuMau}-v${template.version}.${template.loaiFile}`)
+  } catch (e) {
+    toast.error(await blobErrorMessage(e, 'Không thể tải biểu mẫu.'))
+  }
+}
 </script>
 
 <template>
@@ -175,16 +174,11 @@ const filteredTemplates = computed(() => {
           <div v-if="template.moTa" class="template-desc">{{ template.moTa }}</div>
           <div class="template-footer">
             <span class="template-date">
-              {{ new Date(template.uploadedAt).toLocaleDateString('vi-VN') }}
+              {{ formatDate(template.uploadedAt) }}
             </span>
-            <a
-              :href="template.fileUrl"
-              target="_blank"
-              class="btn btn-sm btn-ghost"
-              download
-            >
+            <button type="button" class="btn btn-sm btn-ghost" @click="taiVe(template)">
               <Download :size="14" /> Tải về
-            </a>
+            </button>
           </div>
         </div>
       </div>
@@ -195,7 +189,7 @@ const filteredTemplates = computed(() => {
       <div class="modal-content">
         <div class="modal-header">
           <h2>Upload biểu mẫu</h2>
-          <button class="modal-close" @click="showUploadModal = false">×</button>
+          <button type="button" class="modal-close" aria-label="Đóng" @click="showUploadModal = false">×</button>
         </div>
         <form @submit.prevent="handleUpload" class="modal-body">
           <div class="form-group">
@@ -225,11 +219,11 @@ const filteredTemplates = computed(() => {
             ></textarea>
           </div>
           <div class="form-group">
-            <label>File biểu mẫu * <span class="hint">(Word, Excel, PDF - Max 20MB)</span></label>
+            <label>File biểu mẫu * <span class="hint">(PDF, DOCX, XLSX — tối đa 20MB)</span></label>
             <input
               ref="fileInput"
               type="file"
-              accept=".doc,.docx,.xls,.xlsx,.pdf"
+              accept=".pdf,.docx,.xlsx"
               @change="handleFileSelect"
               required
             />
@@ -271,14 +265,14 @@ const filteredTemplates = computed(() => {
 }
 
 .page-title {
-  font: var(--text-display-sm);
-  color: var(--text-primary);
+  font: var(--text-h1);
+  color: var(--color-text-primary);
   margin: 0;
 }
 
 .page-subtitle {
   font: var(--text-body);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
   margin-top: var(--space-2);
 }
 
@@ -292,17 +286,17 @@ const filteredTemplates = computed(() => {
   left: var(--space-4);
   top: 50%;
   transform: translateY(-50%);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
 }
 
 .search-input {
   width: 100%;
   padding: var(--space-3) var(--space-4) var(--space-3) 44px;
-  background: var(--surface-1);
-  border: 1px solid var(--border-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   font: var(--text-body);
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 
 .search-input:focus {
@@ -317,8 +311,8 @@ const filteredTemplates = computed(() => {
 }
 
 .template-card {
-  background: var(--surface-1);
-  border: 1px solid var(--border-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
   display: flex;
@@ -327,7 +321,7 @@ const filteredTemplates = computed(() => {
 }
 
 .template-card:hover {
-  background: var(--surface-2);
+  background: var(--color-surface-alt);
   border-color: var(--color-cyan);
   transform: translateY(-2px);
 }
@@ -340,7 +334,7 @@ const filteredTemplates = computed(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--surface-2);
+  background: var(--color-surface-alt);
   border-radius: var(--radius-md);
 }
 
@@ -350,9 +344,9 @@ const filteredTemplates = computed(() => {
 }
 
 .template-name {
-  font: var(--text-md);
+  font: var(--text-body);
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   margin-bottom: var(--space-2);
 }
 
@@ -364,7 +358,7 @@ const filteredTemplates = computed(() => {
 }
 
 code {
-  background: var(--surface-3);
+  background: var(--color-border);
   padding: 2px 6px;
   border-radius: var(--radius-sm);
   font-size: 12px;
@@ -373,16 +367,16 @@ code {
 
 .version-badge {
   background: rgba(168, 85, 247, 0.1);
-  color: var(--color-violet);
+  color: var(--color-info-text);
   padding: 2px 8px;
   border-radius: 999px;
-  font: var(--text-xs);
+  font: var(--text-caption);
   font-weight: 600;
 }
 
 .template-desc {
   font: var(--text-sm);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
   margin-bottom: var(--space-3);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -399,15 +393,15 @@ code {
 }
 
 .template-date {
-  font: var(--text-xs);
-  color: var(--text-tertiary);
+  font: var(--text-caption);
+  color: var(--color-text-muted);
 }
 
 .loading-state,
 .empty-state {
   text-align: center;
   padding: var(--space-10);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
 }
 
 .empty-state {
@@ -420,7 +414,7 @@ code {
 .spinner {
   width: 32px;
   height: 32px;
-  border: 3px solid var(--surface-3);
+  border: 3px solid var(--color-border);
   border-top-color: var(--color-cyan);
   border-radius: 999px;
   animation: spin 0.8s linear infinite;
@@ -443,7 +437,7 @@ code {
 }
 
 .modal-content {
-  background: var(--surface-1);
+  background: var(--color-surface);
   border-radius: var(--radius-lg);
   max-width: 560px;
   width: 100%;
@@ -456,13 +450,13 @@ code {
   align-items: center;
   justify-content: space-between;
   padding: var(--space-5);
-  border-bottom: 1px solid var(--border-primary);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .modal-header h2 {
-  font: var(--text-lg);
+  font: var(--text-body-lg);
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   margin: 0;
 }
 
@@ -470,7 +464,7 @@ code {
   background: none;
   border: none;
   font-size: 28px;
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
   cursor: pointer;
   line-height: 1;
   padding: 0;
@@ -479,7 +473,7 @@ code {
 }
 
 .modal-close:hover {
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 
 .modal-body {
@@ -494,13 +488,13 @@ code {
   display: block;
   font: var(--text-sm);
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
   margin-bottom: var(--space-2);
 }
 
 .hint {
   font-weight: 400;
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
   font-size: 12px;
 }
 
@@ -509,11 +503,11 @@ code {
 .form-group textarea {
   width: 100%;
   padding: var(--space-3);
-  background: var(--surface-2);
-  border: 1px solid var(--border-primary);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   font: var(--text-body);
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 
 .form-group input:focus,
@@ -525,16 +519,16 @@ code {
 .file-preview {
   margin-top: var(--space-2);
   padding: var(--space-3);
-  background: var(--surface-3);
+  background: var(--color-border);
   border-radius: var(--radius-md);
   font: var(--text-sm);
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
 }
 
 .progress-bar {
   position: relative;
   height: 32px;
-  background: var(--surface-3);
+  background: var(--color-border);
   border-radius: var(--radius-md);
   overflow: hidden;
   margin-bottom: var(--space-4);
@@ -545,7 +539,7 @@ code {
   top: 0;
   left: 0;
   height: 100%;
-  background: linear-gradient(90deg, var(--color-cyan), var(--color-emerald));
+  background: linear-gradient(90deg, var(--color-cyan), var(--color-success-text));
   transition: width 0.3s ease;
 }
 
@@ -556,7 +550,7 @@ code {
   transform: translate(-50%, -50%);
   font: var(--text-sm);
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   z-index: 1;
 }
 

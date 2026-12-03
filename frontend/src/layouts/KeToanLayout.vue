@@ -85,7 +85,7 @@ function logout() { auth.logout(); router.push('/login') }
         <div class="topbar-actions">
           <div class="topbar-user">
             <div class="topbar-avatar">{{ initials }}</div>
-            <span class="topbar-user-name">{{ auth.user?.hoTen?.split(' ').pop() }}</span>
+            <span class="topbar-user-name" :title="auth.user?.hoTen">{{ auth.user?.hoTen }}</span>
           </div>
         </div>
       </header>

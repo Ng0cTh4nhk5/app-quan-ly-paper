@@ -1,24 +1,22 @@
 <script setup>
 /**
- * WithdrawRequestSection.vue — GV tạo yêu cầu rút đề tài (1D).
- * Chỉ hiển thị khi topic không ở terminal state.
- * 2-step confirm: User phải nhập "XÁC NHẬN" trước khi submit (destructive action).
+ * F-GV-13 — GV gửi yêu cầu rút đề tài; Phòng NCKH xác nhận (spec: luôn cần NCKH duyệt).
+ * Được gửi khi server cho phép (can-actions.rutDeTai). Xác nhận 2 bước vì không hoàn tác được.
  */
 import { ref, computed } from 'vue'
 import { TriangleAlert, Undo2, CheckCircle } from '@lucide/vue'
 import api from '@/api/axios'
+import { apiErrorMessage } from '@/utils/apiError'
 
 const props = defineProps({
   topicId: { type: [Number, String], required: true },
-  trangThai: { type: String, required: true },
+  canRequest: { type: Boolean, default: false },
+  /** Yêu cầu rút đang chờ duyệt (chiTiet.withdrawRequest) — null nếu không có. */
   existingWithdraw: { type: Object, default: null },
 })
 const emit = defineEmits(['created'])
 
-const TERMINAL = ['BI_TREO', 'BI_TU_CHOI', 'DA_RUT', 'DA_HUY']
-const canCreate = computed(() =>
-  !TERMINAL.includes(props.trangThai) && !props.existingWithdraw
-)
+const canCreate = computed(() => props.canRequest && !props.existingWithdraw)
 
 const step    = ref(1) // 1 = form, 2 = confirm
 const reason  = ref('')
@@ -37,11 +35,11 @@ async function submit() {
   if (confirm.value !== 'XÁC NHẬN') { error.value = 'Vui lòng nhập đúng "XÁC NHẬN" để xác nhận.'; return }
   loading.value = true; error.value = null
   try {
-    await api.post(`/topics/${props.topicId}/withdraw`, { reason: reason.value })
+    await api.post(`/topics/${props.topicId}/withdraw`, { reason: reason.value.trim() })
     done.value = true
     emit('created')
   } catch (e) {
-    error.value = e.response?.data?.message ?? 'Không thể tạo yêu cầu rút đề tài.'
+    error.value = apiErrorMessage(e, 'Không thể tạo yêu cầu rút đề tài.')
     step.value = 1
   } finally { loading.value = false }
 }
@@ -51,15 +49,10 @@ async function submit() {
   <div class="wr-section">
     <!-- Đã có yêu cầu rút -->
     <div v-if="existingWithdraw && !done" class="wr-existing">
-      <CheckCircle v-if="existingWithdraw.status === 'APPROVED'" :size="18" style="stroke-width:1.75;color:var(--color-success-text)" />
-      <TriangleAlert v-else :size="18" style="stroke-width:1.75;color:var(--color-warning-text,#d97706)" />
+      <TriangleAlert :size="18" style="stroke-width:1.75;color:var(--color-warning-text)" />
       <div>
-        <div class="wr-status-title">
-          {{ existingWithdraw.status === 'APPROVED' ? 'Yêu cầu rút đã được chấp thuận' :
-             existingWithdraw.status === 'REJECTED' ? 'Yêu cầu rút bị từ chối' :
-             'Đang chờ P.NCKH duyệt yêu cầu rút' }}
-        </div>
-        <div v-if="existingWithdraw.feedback" class="wr-feedback">{{ existingWithdraw.feedback }}</div>
+        <div class="wr-status-title">Đang chờ P.NCKH xác nhận yêu cầu rút đề tài</div>
+        <div v-if="existingWithdraw.reason" class="wr-feedback">Lý do: {{ existingWithdraw.reason }}</div>
       </div>
     </div>
 
@@ -73,13 +66,13 @@ async function submit() {
     <div v-else-if="canCreate && step === 1" class="wr-form">
       <div class="wr-warn">
         <TriangleAlert :size="16" style="stroke-width:1.75;flex-shrink:0;color:var(--color-warning-text,#d97706)" />
-        <span>Rút đề tài là hành động <strong>không thể hoàn tác</strong>. Đề tài sẽ chuyển sang trạng thái <strong>DA_RUT</strong> sau khi P.NCKH duyệt.</span>
+        <span>Rút đề tài là hành động <strong>không thể hoàn tác</strong>. Sau khi P.NCKH xác nhận, đề tài chuyển sang <strong>Đã rút</strong>; nếu đã nhận tạm ứng, đề tài chuyển sang <strong>Chờ hoàn trả tạm ứng</strong>.</span>
       </div>
       <div class="wr-field">
-        <label class="wr-label">Lý do rút đề tài <span class="req">*</span></label>
-        <textarea v-model="reason" class="wr-textarea" rows="3" placeholder="Nhập lý do rút đề tài..." />
+        <label class="wr-label" :for="`wr-reason-${topicId}`">Lý do rút đề tài <span class="req">*</span></label>
+        <textarea :id="`wr-reason-${topicId}`" v-model="reason" class="wr-textarea" rows="3" placeholder="Nhập lý do rút đề tài..." />
       </div>
-      <div v-if="error" class="wr-error">{{ error }}</div>
+      <div v-if="error" class="wr-error" role="alert">{{ error }}</div>
       <button class="btn btn-danger flex items-center gap-2" @click="goConfirm">
         <Undo2 :size="16" style="stroke-width:1.75" /> Tiếp tục →
       </button>
@@ -89,9 +82,9 @@ async function submit() {
     <div v-else-if="canCreate && step === 2" class="wr-form">
       <div class="wr-confirm-box">
         <p class="wr-confirm-text">Để xác nhận, vui lòng gõ <strong>XÁC NHẬN</strong> vào ô bên dưới:</p>
-        <input v-model="confirm" class="wr-input" placeholder="XÁC NHẬN" />
+        <input v-model="confirm" class="wr-input" placeholder="XÁC NHẬN" aria-label="Gõ XÁC NHẬN để xác nhận rút đề tài" />
       </div>
-      <div v-if="error" class="wr-error">{{ error }}</div>
+      <div v-if="error" class="wr-error" role="alert">{{ error }}</div>
       <div class="wr-actions">
         <button class="btn btn-ghost btn-sm" :disabled="loading" @click="step = 1">← Quay lại</button>
         <button class="btn btn-danger flex items-center gap-2" :disabled="loading || confirm !== 'XÁC NHẬN'" @click="submit">
@@ -103,7 +96,7 @@ async function submit() {
     </div>
 
     <div v-else-if="!canCreate && !done && !existingWithdraw" class="wr-inactive">
-      Không thể rút đề tài ở trạng thái hiện tại ({{ trangThai }}).
+      Không thể rút đề tài ở trạng thái hiện tại.
     </div>
   </div>
 </template>
@@ -138,7 +131,7 @@ async function submit() {
   border: 1px solid var(--color-border); border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-3);
   font: var(--text-body); color: var(--color-text-primary);
-  background: var(--color-bg-white, #fff);
+  background: var(--color-surface);
   resize: vertical;
 }
 .wr-input { resize: none; font-family: var(--font-mono); letter-spacing: 0.05em; }

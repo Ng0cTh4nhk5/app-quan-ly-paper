@@ -8,8 +8,10 @@
  *    Khi `editable`, mỗi dòng có nút tải file; component emit `upload` ({ maBieuMau, tenBieuMau, files }).
  *  - `checks`: mảng tĩnh [{ label, ok }] (tương thích ngược).
  */
-import { computed } from 'vue'
-import { Check, X, Paperclip, Lock } from '@lucide/vue'
+import { computed, ref } from 'vue'
+import { Check, X, Paperclip, Lock, Download } from '@lucide/vue'
+import { useToast } from '@/composables/useToast'
+import { downloadFile, blobErrorMessage } from '@/utils/download'
 
 const props = defineProps({
   checks: { type: Array, default: () => [] },
@@ -19,6 +21,20 @@ const props = defineProps({
   loading: { type: Boolean, default: false },
 })
 const emit = defineEmits(['upload'])
+const toast = useToast()
+const taiMau = ref(null)
+
+/** UC-002 — tải biểu mẫu gốc (GET /templates/{id}/download, kèm JWT). */
+async function taiBieuMau(row) {
+  taiMau.value = row.key
+  try {
+    await downloadFile(`/templates/${row.bieuMauId}/download`, `${row.ma}`)
+  } catch (e) {
+    toast.error(await blobErrorMessage(e, 'Không thể tải biểu mẫu.'))
+  } finally {
+    taiMau.value = null
+  }
+}
 
 const NGUON_LABEL = {
   SNAPSHOT: 'Quy định đã chốt khi nộp',
@@ -36,6 +52,7 @@ const rows = computed(() => {
       key: `bm-${item.maBieuMau}`,
       label: item.tenBieuMau,
       ma: item.maBieuMau,
+      bieuMauId: item.bieuMauId,
       ok: item.ok,
       batBuoc: item.batBuoc,
       nopNhieuFile: item.nopNhieuFile,
@@ -104,6 +121,16 @@ function onFiles(row, event) {
             · Đã nộp {{ row.soFile }}
           </span>
         </div>
+        <button
+          v-if="row.bieuMauId"
+          type="button"
+          class="btn btn-ghost btn-sm checklist-upload"
+          :disabled="taiMau === row.key"
+          :title="`Tải biểu mẫu ${row.label}`"
+          @click="taiBieuMau(row)"
+        >
+          <Download :size="14" /> Tải mẫu
+        </button>
         <label
           v-if="editable && row.uploadable"
           class="btn btn-ghost btn-sm checklist-upload"
@@ -157,8 +184,8 @@ function onFiles(row, event) {
   border-radius: 999px;
   white-space: nowrap;
 }
-.ok   { background: var(--color-success-bg-subtle); color: var(--color-success-text); }
-.fail { background: var(--color-warning-bg-subtle); color: var(--color-warning-text); }
+.ok   { background: var(--color-success-bg); color: var(--color-success-text); }
+.fail { background: var(--color-warning-bg); color: var(--color-warning-text); }
 
 .checklist-loading { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); }
 
@@ -178,8 +205,8 @@ function onFiles(row, event) {
   flex-shrink: 0;
   margin-top: 1px;
 }
-.icon-ok   { background: var(--color-success-bg-subtle); color: var(--color-success-text); }
-.icon-fail { background: var(--color-warning-bg-subtle); color: var(--color-warning-text); }
+.icon-ok   { background: var(--color-success-bg); color: var(--color-success-text); }
+.icon-fail { background: var(--color-warning-bg); color: var(--color-warning-text); }
 
 .checklist-body { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .checklist-label { font: var(--text-body); }

@@ -38,7 +38,7 @@ onMounted(async () => {
 
     <div class="stats-grid">
       <div class="stat-card">
-        <div class="stat-icon" style="background: var(--surface-2); color: var(--color-cyan)">
+        <div class="stat-icon" style="background: var(--color-surface-alt); color: var(--color-cyan)">
           <FolderKanban :size="20" />
         </div>
         <div class="stat-content">
@@ -48,7 +48,7 @@ onMounted(async () => {
       </div>
 
       <div class="stat-card">
-        <div class="stat-icon" style="background: var(--surface-2); color: var(--color-emerald)">
+        <div class="stat-icon" style="background: var(--color-surface-alt); color: var(--color-success-text)">
           <FileText :size="20" />
         </div>
         <div class="stat-content">
@@ -58,7 +58,7 @@ onMounted(async () => {
       </div>
 
       <div class="stat-card">
-        <div class="stat-icon" style="background: var(--surface-2); color: var(--color-amber)">
+        <div class="stat-icon" style="background: var(--color-surface-alt); color: var(--color-amber)">
           <Calendar :size="20" />
         </div>
         <div class="stat-content">
@@ -68,7 +68,7 @@ onMounted(async () => {
       </div>
 
       <div class="stat-card">
-        <div class="stat-icon" style="background: var(--surface-2); color: var(--color-violet)">
+        <div class="stat-icon" style="background: var(--color-surface-alt); color: var(--color-info-text)">
           <Settings :size="20" />
         </div>
         <div class="stat-content">
@@ -113,7 +113,7 @@ onMounted(async () => {
 <style scoped>
 .activity-empty {
   font: var(--text-body);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
   margin: 0;
   padding: var(--space-4);
 }
@@ -130,14 +130,14 @@ onMounted(async () => {
 }
 
 .page-title {
-  font: var(--text-display-sm);
-  color: var(--text-primary);
+  font: var(--text-h1);
+  color: var(--color-text-primary);
   margin: 0;
 }
 
 .page-subtitle {
   font: var(--text-body);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
   margin-top: var(--space-2);
 }
 
@@ -149,8 +149,8 @@ onMounted(async () => {
 }
 
 .stat-card {
-  background: var(--surface-1);
-  border: 1px solid var(--border-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
   display: flex;
@@ -173,15 +173,15 @@ onMounted(async () => {
 }
 
 .stat-value {
-  font: var(--text-display-xs);
-  color: var(--text-primary);
+  font: var(--text-h2);
+  color: var(--color-text-primary);
   font-weight: 700;
   line-height: 1;
 }
 
 .stat-label {
   font: var(--text-sm);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
   margin-top: var(--space-1);
 }
 
@@ -191,9 +191,9 @@ onMounted(async () => {
 }
 
 .section-title {
-  font: var(--text-lg);
+  font: var(--text-body-lg);
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   margin: 0 0 var(--space-5) 0;
 }
 
@@ -204,8 +204,8 @@ onMounted(async () => {
 }
 
 .quick-action-card {
-  background: var(--surface-1);
-  border: 1px solid var(--border-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-6);
   display: flex;
@@ -213,12 +213,12 @@ onMounted(async () => {
   align-items: center;
   gap: var(--space-3);
   text-decoration: none;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
   transition: all 0.2s ease;
 }
 
 .quick-action-card:hover {
-  background: var(--surface-2);
+  background: var(--color-surface-alt);
   border-color: var(--color-cyan);
   transform: translateY(-2px);
   color: var(--color-cyan);
@@ -231,8 +231,8 @@ onMounted(async () => {
 }
 
 .activity-list {
-  background: var(--surface-1);
-  border: 1px solid var(--border-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
 }
@@ -242,7 +242,7 @@ onMounted(async () => {
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-4) 0;
-  border-bottom: 1px solid var(--border-secondary);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .activity-item:last-child {
@@ -264,18 +264,18 @@ onMounted(async () => {
 .activity-action {
   font: var(--text-sm);
   font-weight: 500;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 
 .activity-detail {
   font: var(--text-sm);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
   margin-top: 2px;
 }
 
 .activity-time {
   font: var(--text-sm);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
   flex-shrink: 0;
 }
 

@@ -1,23 +1,50 @@
 <script setup>
-import { onMounted, computed } from 'vue'
+/**
+ * Tổng quan Phòng NCKH. Số liệu đọc từ totalElements của API danh sách (đúng cả khi > 1 trang);
+ * danh sách ngắn chỉ tải vài bản ghi đầu.
+ */
+import { onMounted, ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { useNckhStore } from '@/stores/nckh.store'
+import api from '@/api/axios'
 import { useAuthStore } from '@/stores/auth.store'
 import StatusBadge from '@/components/StatusBadge.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import { apiErrorMessage, toPage } from '@/utils/apiError'
 import { Sparkles, Inbox, Settings, CheckCircle, List, TriangleAlert, CircleAlert, Star } from '@lucide/vue'
 
-const store = useNckhStore()
 const auth = useAuthStore()
 const router = useRouter()
 
-onMounted(() => store.layDanhSach())
+const DANG_XU_LY = 'DANG_XEM_XET_BOI_PNCKH,DANG_PHAN_BIEN,CHO_CHINH_SUA_THUYET_MINH,DANG_LAP_HOP_DONG'
+const urgent = ref([])
+const inProcess = ref([])
+const statValues = ref({ inbox: 0, inProcess: 0, done: 0, total: 0 })
+const loading = ref(false)
+const error = ref(null)
 
-const list = computed(() => store.danhSach ?? [])
-const inbox = computed(() => list.value.filter(d => d.trangThai === 'CHO_PNCKH_XEM_XET'))
-const inProcess = computed(() => list.value.filter(d => ['DANG_PHAN_BIEN', 'DANG_LAP_HOP_DONG'].includes(d.trangThai)))
-const done = computed(() => list.value.filter(d => d.trangThai === 'HOAN_TAT'))
-const urgent = computed(() => inbox.value.slice(0, 5))
+async function page(trangThai, size) {
+  const res = await api.get('/de-tai', { params: { trangThai, page: 0, size } })
+  return toPage(res.data)
+}
+
+onMounted(async () => {
+  loading.value = true
+  try {
+    const [inbox, dangXuLy, done, total] = await Promise.all([
+      page('CHO_PNCKH_XEM_XET', 5), page(DANG_XU_LY, 4), page('HOAN_TAT', 1), page(undefined, 1),
+    ])
+    urgent.value = inbox.content
+    inProcess.value = dangXuLy.content
+    statValues.value = {
+      inbox: inbox.totalElements, inProcess: dangXuLy.totalElements,
+      done: done.totalElements, total: total.totalElements,
+    }
+  } catch (e) {
+    error.value = apiErrorMessage(e, 'Không thể tải số liệu tổng quan.')
+  } finally {
+    loading.value = false
+  }
+})
 
 const stats = [
   { icon: Inbox, label: 'Chờ xem xét', key: 'inbox', iconClass: 'stat-icon-amber' },
@@ -25,18 +52,6 @@ const stats = [
   { icon: CheckCircle, label: 'Đã hoàn thành', key: 'done', iconClass: 'stat-icon-green' },
   { icon: List, label: 'Tổng hồ sơ', key: 'total', iconClass: 'stat-icon-teal' },
 ]
-
-const statValues = computed(() => ({
-  inbox: inbox.value.length,
-  inProcess: inProcess.value.length,
-  done: done.value.length,
-  total: list.value.length,
-}))
-
-function fmt(iso) {
-  if (!iso) return '—'
-  return new Date(iso).toLocaleDateString('vi-VN')
-}
 
 const greeting = computed(() => {
   const h = new Date().getHours()
@@ -61,10 +76,12 @@ const greeting = computed(() => {
       </button>
     </div>
 
-    <div v-if="inbox.length > 0" class="warning-banner">
+    <div v-if="error" class="alert alert-danger mb-4" role="alert">{{ error }}</div>
+
+    <div v-if="statValues.inbox > 0" class="warning-banner">
       <span><TriangleAlert :size="24" /></span>
       <div>
-        <strong>Có {{ inbox.length }} hồ sơ</strong> đang chờ xem xét.
+        <strong>Có {{ statValues.inbox }} hồ sơ</strong> đang chờ xem xét.
         <button class="btn-link" @click="router.push('/nckh/inbox')">Xử lý ngay →</button>
       </div>
     </div>
@@ -86,7 +103,7 @@ const greeting = computed(() => {
           <button class="btn btn-ghost btn-sm" @click="router.push('/nckh/inbox')">Xem tất cả →</button>
         </div>
 
-        <div v-if="store.loading" class="card-body">
+        <div v-if="loading" class="card-body">
           <div v-for="i in 3" :key="i" class="skeleton" style="height:52px;margin-bottom:8px"></div>
         </div>
 
@@ -108,7 +125,7 @@ const greeting = computed(() => {
             <div class="recent-main">
               <div class="recent-title">{{ dt.tenDeTai }}</div>
               <div class="recent-meta">
-                <span class="text-sm text-muted">{{ dt.chuNhiem || dt.giangVienId }}</span>
+                <span class="text-sm text-muted">{{ dt.chuNhiem || '—' }}</span>
                 <span>·</span>
                 <span class="mono text-sm">{{ dt.kyNckh || '—' }}</span>
               </div>
@@ -132,7 +149,7 @@ const greeting = computed(() => {
           </div>
           <div v-else class="recent-list">
             <div
-              v-for="dt in inProcess.slice(0, 4)"
+              v-for="dt in inProcess"
               :key="dt.id"
               class="recent-item"
               @click="router.push(`/nckh/de-tai/${dt.id}`)"
@@ -152,14 +169,14 @@ const greeting = computed(() => {
               <span class="qa-icon"><Inbox :size="18" /></span>
               <div>
                 <div class="qa-title">Hộp thư đến</div>
-                <div class="qa-sub">{{ inbox.length }} hồ sơ chờ xem xét</div>
+                <div class="qa-sub">{{ statValues.inbox }} hồ sơ chờ xem xét</div>
               </div>
             </button>
             <button class="quick-action-btn" @click="router.push('/nckh/dang-xu-ly')">
               <span class="qa-icon"><Settings :size="18" /></span>
               <div>
                 <div class="qa-title">Đang xử lý</div>
-                <div class="qa-sub">{{ inProcess.length }} hồ sơ trong tiến trình</div>
+                <div class="qa-sub">{{ statValues.inProcess }} hồ sơ trong tiến trình</div>
               </div>
             </button>
           </div>

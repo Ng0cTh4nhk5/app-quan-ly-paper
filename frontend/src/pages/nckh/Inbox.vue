@@ -1,18 +1,21 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+/**
+ * Hộp thư Phòng NCKH: đề tài theo từng bước của Luồng 1. Lọc + phân trang phía server,
+ * số trên mỗi tab đọc từ totalElements (không đếm theo trang đang tải).
+ */
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useNckhStore } from '@/stores/nckh.store'
-import { useToast } from '@/composables/useToast'
 import StatusBadge from '@/components/StatusBadge.vue'
 import EmptyState from '@/components/EmptyState.vue'
-import { normalizeContractStatus } from '@/utils/sopDGuards'
+import PageNav from '@/components/PageNav.vue'
+import { formatVND, formatDate } from '@/utils/statusConfig'
 import { ChevronRight, ClipboardList, FileText, Inbox, Paperclip, Search } from '@lucide/vue'
 
 const store = useNckhStore()
 const router = useRouter()
-const toast = useToast()
-const { inbox, loading, error } = storeToRefs(store)
+const { danhSach, trang, loading, error } = storeToRefs(store)
 
 const TABS = [
   { key: 'CHO_PNCKH_XEM_XET', label: 'Chờ tiếp nhận', icon: Inbox },
@@ -23,48 +26,31 @@ const TABS = [
 ]
 
 const activeTab = ref('CHO_PNCKH_XEM_XET')
+const counts = ref({})
 
-onMounted(() => loadInbox())
+onMounted(() => refresh())
 
-async function loadInbox() {
-  try {
-    await store.layTatCa()
-  } catch (e) {
-    toast.add({ severity: 'error', summary: 'Không thể tải hộp thư', detail: e.response?.data?.message ?? error.value })
-  }
+async function refresh() {
+  await Promise.all([load(0), loadCounts()])
 }
 
-const filteredInbox = computed(() => inbox.value.filter(d => d.trangThai === activeTab.value))
-const activeLabel = computed(() => TABS.find(t => t.key === activeTab.value)?.label ?? '')
-const countByTab = computed(() => Object.fromEntries(
-  TABS.map(tab => [tab.key, inbox.value.filter(d => d.trangThai === tab.key).length]),
-))
-
-function ownerName(dt) {
-  return dt.giangVien?.hoTen ?? dt.chuNhiem ?? '---'
+function load(page = 0) {
+  return store.layDanhSach({ trangThai: activeTab.value, page })
 }
 
-function contractHint(dt) {
-  if (dt.trangThai !== 'DANG_LAP_HOP_DONG') return ''
-  const labels = {
-    CHUA_SOAN: 'Cần soạn hợp đồng để gửi GV xem',
-    CHO_GV_XEM: 'Đã gửi hợp đồng, chờ GV phản hồi',
-    CHO_PHAN_HOI: 'Đã gửi hợp đồng, chờ GV phản hồi',
-    CAN_SUA: 'GV yêu cầu chỉnh sửa hợp đồng',
-    YEU_CAU_SUA: 'GV yêu cầu chỉnh sửa hợp đồng',
-    CHO_KY: 'GV đã đồng ý, chờ P.NCKH xác nhận ký',
-    DA_KY: 'Hợp đồng đã ký',
-  }
-  return labels[normalizeContractStatus(dt)] ?? ''
+async function loadCounts() {
+  const entries = await Promise.all(TABS.map(async t => {
+    try { return [t.key, await store.demTheoTrangThai(t.key)] } catch { return [t.key, null] }
+  }))
+  counts.value = Object.fromEntries(entries)
 }
 
-function fmt(iso) {
-  return iso ? new Date(iso).toLocaleDateString('vi-VN') : '---'
+function chonTab(key) {
+  activeTab.value = key
+  load(0)
 }
 
-function fmtM(n) {
-  return n ? `${Number(n).toLocaleString('vi-VN')} đ` : '---'
-}
+const activeLabel = () => TABS.find(t => t.key === activeTab.value)?.label ?? ''
 </script>
 
 <template>
@@ -72,9 +58,9 @@ function fmtM(n) {
     <div class="page-header mb-4">
       <div class="page-header-left">
         <h1 class="page-title">Hộp thư đến</h1>
-        <p class="page-subtitle">Hồ sơ đề tài cần xem xét và xử lý trong SOP D</p>
+        <p class="page-subtitle">Hồ sơ đề tài cần Phòng NCKH xem xét và xử lý</p>
       </div>
-      <button class="btn btn-secondary btn-sm" :disabled="loading" @click="loadInbox">
+      <button class="btn btn-secondary btn-sm" :disabled="loading" @click="refresh">
         {{ loading ? 'Đang tải...' : 'Làm mới' }}
       </button>
     </div>
@@ -85,17 +71,17 @@ function fmtM(n) {
         :key="tab.key"
         class="tab-btn"
         :class="{ active: activeTab === tab.key }"
-        @click="activeTab = tab.key"
+        @click="chonTab(tab.key)"
       >
         <span class="tab-label">
           <component :is="tab.icon" :size="16" />
           <span>{{ tab.label }}</span>
         </span>
-        <span v-if="countByTab[tab.key]" class="tab-count">{{ countByTab[tab.key] }}</span>
+        <span v-if="counts[tab.key]" class="tab-count">{{ counts[tab.key] }}</span>
       </button>
     </div>
 
-    <div v-if="loading" class="skeleton-list">
+    <div v-if="loading && !danhSach.length" class="skeleton-list">
       <div v-for="i in 4" :key="i" class="skeleton" style="height:76px;border-radius:10px"></div>
     </div>
 
@@ -103,17 +89,17 @@ function fmtM(n) {
       {{ error }}
     </div>
 
-    <div v-else-if="!filteredInbox.length">
+    <div v-else-if="!danhSach.length">
       <EmptyState
         :icon="Inbox"
         title="Không có hồ sơ nào"
-        :message="`Không có hồ sơ nào ở tab ${activeLabel}.`"
+        :message="`Không có hồ sơ nào ở tab ${activeLabel()}.`"
       />
     </div>
 
     <div v-else class="inbox-list">
       <div
-        v-for="dt in filteredInbox"
+        v-for="dt in danhSach"
         :key="dt.id"
         class="inbox-card"
         @click="router.push(`/nckh/de-tai/${dt.id}`)"
@@ -125,27 +111,20 @@ function fmtM(n) {
             <div class="inbox-meta">
               <span class="mono text-sm">{{ dt.maSo }}</span>
               <span class="meta-sep">·</span>
-              <span class="text-muted text-sm">{{ ownerName(dt) }}</span>
+              <span class="text-muted text-sm">{{ dt.chuNhiem || '—' }}</span>
               <span class="meta-sep">·</span>
               <span class="text-muted text-sm">{{ dt.kyNckh }}</span>
-            </div>
-            <div v-if="dt.yeuCauBoSung" class="yeu-cau-hint">
-              <Paperclip :size="14" />
-              <span>{{ typeof dt.yeuCauBoSung === 'string' ? dt.yeuCauBoSung : dt.yeuCauBoSung?.noiDung }}</span>
-            </div>
-            <div v-if="contractHint(dt)" class="contract-hint">
-              <FileText :size="14" />
-              <span>{{ contractHint(dt) }}</span>
             </div>
           </div>
         </div>
         <div class="inbox-card-right">
-          <div class="inbox-amount" v-if="dt.kinhPhi">{{ fmtM(dt.kinhPhi) }}</div>
+          <div class="inbox-amount" v-if="dt.kinhPhi">{{ formatVND(dt.kinhPhi) }}</div>
           <StatusBadge :status="dt.trangThai" />
-          <div class="inbox-date">{{ fmt(dt.updatedAt) }}</div>
+          <div class="inbox-date">{{ formatDate(dt.updatedAt) }}</div>
           <ChevronRight :size="16" class="text-muted" />
         </div>
       </div>
+      <PageNav :page="trang.page" :total-pages="trang.totalPages" :disabled="loading" @change="load" />
     </div>
   </div>
 </template>
@@ -268,43 +247,9 @@ function fmtM(n) {
   color: var(--color-text-muted);
 }
 
-.yeu-cau-hint {
-  margin-top: var(--space-2);
-  font: var(--text-sm);
-  color: var(--color-warning);
-  background: color-mix(in srgb, var(--color-warning) 8%, transparent);
-  border-radius: var(--radius-sm);
-  padding: 2px 8px;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  max-width: min(480px, 100%);
-}
 
-.yeu-cau-hint span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
-.contract-hint {
-  margin-top: var(--space-2);
-  font: var(--text-sm);
-  color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
-  border-radius: var(--radius-sm);
-  padding: 2px 8px;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  max-width: min(480px, 100%);
-}
 
-.contract-hint span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 .inbox-card-right {
   display: flex;

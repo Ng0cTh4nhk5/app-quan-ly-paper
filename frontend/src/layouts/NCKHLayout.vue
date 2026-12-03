@@ -43,13 +43,17 @@ const pageTitle = computed(() => {
   return map[route.path] ?? 'P.NCKH'
 })
 
-onMounted(async () => {
+// Số hồ sơ chờ tiếp nhận (totalElements — không phụ thuộc kích thước trang)
+async function capNhatInboxCount() {
   try {
-    const res = await api.get('/de-tai', { params: { trangThai: 'CHO_PNCKH_XEM_XET' } })
-    const list = Array.isArray(res.data) ? res.data : res.data.content
-    inboxCount.value = list.length
-  } catch {}
-})
+    const res = await api.get('/de-tai', { params: { trangThai: 'CHO_PNCKH_XEM_XET', page: 0, size: 1 } })
+    inboxCount.value = res.data?.totalElements ?? 0
+  } catch {
+    inboxCount.value = 0 // badge chỉ là gợi ý; lỗi tải trang chính được báo ở trang đó
+  }
+}
+onMounted(capNhatInboxCount)
+watch(() => route.path, capNhatInboxCount)
 
 function logout() { auth.logout(); router.push('/login') }
 </script>
@@ -157,7 +161,7 @@ function logout() { auth.logout(); router.push('/login') }
         <div class="topbar-actions">
           <div class="topbar-user">
             <div class="topbar-avatar">{{ initials }}</div>
-            <span class="topbar-user-name">{{ auth.user?.hoTen?.split(' ').pop() }}</span>
+            <span class="topbar-user-name" :title="auth.user?.hoTen">{{ auth.user?.hoTen }}</span>
           </div>
         </div>
       </header>

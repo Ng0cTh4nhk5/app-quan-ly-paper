@@ -7,19 +7,25 @@ import { useToast } from '@/composables/useToast'
 import api from '@/api/axios'
 import StatusBadge from '@/components/StatusBadge.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import TaiLieuList from '@/components/detai/TaiLieuList.vue'
+import PhanBienDeXuatPanel from '@/components/detai/PhanBienDeXuatPanel.vue'
+import ConfirmEligiblePanel from '@/components/detai/ConfirmEligiblePanel.vue'
+import { apiErrorMessage } from '@/utils/apiError'
 import {
-  allPbSubmitted as areAllPbSubmitted,
-  hasOpenContractFeedback,
-  normalizeContractStatus,
-} from '@/utils/sopDGuards'
+  todayIso, validateYeuCauBoSung, validateTuChoiHoSo, validateLapToPhanBien, validateXetDuyetPB,
+  validateKyHopDong, validateLyDo,
+} from '@/utils/formRules'
+import { formatVND, formatDate, formatDateTime, statusLabel, statusBadgeClass, TERMINAL_TOPIC_STATES, auditActionLabel, auditNote } from '@/utils/statusConfig'
 import {
   AlertCircle,
   ArrowLeft,
+  Ban,
   Calendar,
   CheckCircle,
   ClipboardList,
   FileText,
   MessageSquareText,
+  PauseCircle,
   Send,
   Upload,
   Users,
@@ -33,210 +39,168 @@ const store = useNckhStore()
 const toast = useToast()
 const { chiTiet, loading, error, canActions, actionLoading } = storeToRefs(store)
 
-const showYeuCauDialog = ref(false)
-const showTuChoiDialog = ref(false)
-const showPBDialog = ref(false)
-const showXetDuyetDialog = ref(false)
-const showKyDialog = ref(false)
+const id = computed(() => route.params.id)
+const today = todayIso()
 
+// ── Hộp thoại ────────────────────────────────────────────────────────────────
+const dialog = ref(null) // 'yeuCau' | 'tuChoi' | 'lapPB' | 'xetDuyet' | 'ky' | 'treo' | 'huy'
+const formError = ref('')
 const yeuCauForm = ref({ noiDung: '', deadlinePhanHoi: '' })
 const tuChoiForm = ref({ lyDo: '' })
 const pbForm = ref({ thanhVienIds: [], deadlineNop: '' })
-const xetDuyetForm = ref({ quyetDinh: 'CHAP_NHAN', ghiChu: '', noiDung: '', deadlinePhanHoi: '' })
-const kyForm = ref({ fileScan: null, ngayKy: new Date().toISOString().slice(0, 10) })
-const todayIso = new Date().toISOString().slice(0, 10)
+const xetDuyetForm = ref({ quyetDinh: 'CHAP_NHAN', ghiChu: '', noiDungYeuCauSua: '', deadlineNopLai: '' })
+const kyForm = ref({ fileScan: null, ngayKy: today })
+const lyDoForm = ref({ lyDo: '' })
+
+function openDialog(name) {
+  formError.value = ''
+  dialog.value = name
+}
+function closeDialog() {
+  if (!dialogBusy.value) dialog.value = null
+}
+const DIALOG_ACTION = {
+  yeuCau: 'yeuCauBoSung', tuChoi: 'tuChoiHoSo', lapPB: 'lapToPhanBien', xetDuyet: 'xetDuyetPB',
+  ky: 'kyHopDong', treo: 'treoDeTai', huy: 'huyDeTai',
+}
+const dialogBusy = computed(() => !!actionLoading.value[DIALOG_ACTION[dialog.value]])
 
 onMounted(async () => {
   try {
-    await store.layChiTiet(route.params.id)
+    await store.layChiTiet(id.value)
+  } catch {
+    // lỗi hiển thị qua store.error
+  }
+})
+
+// ── Danh sách thành viên tổ phản biện (GĐ 1.4) ───────────────────────────────
+const pbCandidates = ref([])
+const pbCandidatesError = ref('')
+watch(dialog, async (v) => {
+  if (v !== 'lapPB' || pbCandidates.value.length) return
+  pbCandidatesError.value = ''
+  try {
+    const res = await api.get('/users', { params: { role: 'TO_PHAN_BIEN' } })
+    pbCandidates.value = Array.isArray(res.data) ? res.data : []
+    if (!pbCandidates.value.length) pbCandidatesError.value = 'Chưa có tài khoản Tổ phản biện nào đang hoạt động.'
   } catch (e) {
-    toast.add({ severity: 'error', summary: 'Không thể tải chi tiết', detail: e.response?.data?.message ?? error.value })
+    pbCandidatesError.value = apiErrorMessage(e, 'Không tải được danh sách thành viên phản biện.')
   }
 })
 
-const pbMembers = ref([])
-
-// Lazy-load danh sách phản biện từ API khi mở dialog lập tổ PB
-watch(showPBDialog, async (v) => {
-  if (v && !pbMembers.value.length) {
-    try {
-      const res = await api.get('/users')
-      const list = Array.isArray(res.data) ? res.data : (res.data?.content ?? [])
-      pbMembers.value = list.filter(u => u.role === 'TO_PHAN_BIEN')
-    } catch {
-      pbMembers.value = []
-    }
-  }
-})
-const terminalState = computed(() => ['BI_TU_CHOI', 'DANG_THUC_HIEN', 'HOAN_TAT', 'DA_HUY', 'DA_RUT'].includes(chiTiet.value?.trangThai))
-const chuNhiemName = computed(() => chiTiet.value?.giangVien?.hoTen ?? chiTiet.value?.chuNhiem ?? '---')
+// ── Dữ liệu hiển thị ─────────────────────────────────────────────────────────
+const isTerminal = computed(() => TERMINAL_TOPIC_STATES.includes(chiTiet.value?.trangThai))
+const chuNhiemName = computed(() => chiTiet.value?.giangVien?.hoTen ?? chiTiet.value?.chuNhiem ?? '—')
 const pbResults = computed(() => chiTiet.value?.toPhanBien ?? [])
-const pbSubmittedCount = computed(() => pbResults.value.filter(pb => pb.ketQua && String(pb.nhanXet ?? '').trim()).length)
-const pbTotalCount = computed(() => pbResults.value.length)
-const allPbSubmitted = computed(() => areAllPbSubmitted(pbResults.value))
-const pbAcceptBlocked = computed(() => xetDuyetForm.value.quyetDinh === 'CHAP_NHAN' && !allPbSubmitted.value)
-const contractStatus = computed(() => normalizeContractStatus(chiTiet.value))
-const contractHasFeedback = computed(() => hasOpenContractFeedback(chiTiet.value))
-const contractNeedsRevision = computed(() => ['CAN_SUA', 'YEU_CAU_SUA'].includes(contractStatus.value))
-const contractStatusLabel = computed(() => {
-  const labels = {
-    CHUA_SOAN: 'Chưa soạn hợp đồng',
-    CHO_GV_XEM: 'Chờ GV phản hồi',
-    CHO_PHAN_HOI: 'Chờ GV phản hồi',
-    CAN_SUA: 'GV yêu cầu chỉnh sửa',
-    YEU_CAU_SUA: 'GV yêu cầu chỉnh sửa',
-    CHO_KY: 'GV đã đồng ý, chờ ký',
-    DA_KY: 'Đã ký hợp đồng',
-  }
-  return labels[contractStatus.value] ?? 'Chưa có trạng thái hợp đồng'
-})
-const contractNextStep = computed(() => {
-  const steps = {
-    CHUA_SOAN: 'Kết quả phản biện đã được chấp nhận. P.NCKH cần soạn dự thảo hợp đồng để gửi giảng viên xem xét.',
-    CHO_GV_XEM: 'Dự thảo đã gửi sang giảng viên. Đang chờ giảng viên đồng ý hoặc gửi yêu cầu chỉnh sửa.',
-    CHO_PHAN_HOI: 'Dự thảo đã gửi sang giảng viên. Đang chờ giảng viên đồng ý hoặc gửi yêu cầu chỉnh sửa.',
-    CAN_SUA: 'Giảng viên đã gửi yêu cầu chỉnh sửa. P.NCKH cần cập nhật hợp đồng và gửi lại cho giảng viên xem.',
-    YEU_CAU_SUA: 'Giảng viên đã gửi yêu cầu chỉnh sửa. P.NCKH cần cập nhật hợp đồng và gửi lại cho giảng viên xem.',
-    CHO_KY: 'Giảng viên đã đồng ý nội dung hợp đồng. P.NCKH tải file scan đã ký và xác nhận để chuyển đề tài sang thực hiện.',
-    DA_KY: 'Hợp đồng đã hoàn tất, đề tài đã chuyển sang giai đoạn thực hiện.',
-  }
-  return steps[contractStatus.value] ?? ''
-})
+const pbSubmittedCount = computed(() => pbResults.value.filter(pb => pb.ketQua && pb.ketQua !== 'CHUA_NOP').length)
+const allPbSubmitted = computed(() => pbResults.value.length > 0 && pbSubmittedCount.value === pbResults.value.length)
+const hopDong = computed(() => chiTiet.value?.hopDong ?? null)
+const showContract = computed(() => chiTiet.value?.trangThai === 'DANG_LAP_HOP_DONG' || !!hopDong.value)
+const PB_KET_QUA = { CHUA_NOP: 'Chưa nộp', CHAP_NHAN: 'Chấp nhận', CAN_SUA: 'Cần sửa', TU_CHOI: 'Từ chối' }
+const CONTRACT_NEXT_STEP = {
+  CHO_PHAN_HOI: 'Dự thảo đã gửi giảng viên. Đang chờ giảng viên đồng ý hoặc yêu cầu chỉnh sửa.',
+  YEU_CAU_SUA: 'Giảng viên yêu cầu chỉnh sửa. Cập nhật dự thảo hợp đồng và gửi lại.',
+  CHO_KY: 'Giảng viên đã đồng ý. Tải bản scan hợp đồng đã ký để chuyển đề tài sang thực hiện.',
+  DA_KY: 'Hợp đồng đã ký.',
+}
+const contractNextStep = computed(() => hopDong.value
+  ? CONTRACT_NEXT_STEP[hopDong.value.trangThai] ?? ''
+  : 'Kết quả phản biện đã được chấp nhận. Soạn dự thảo hợp đồng để gửi giảng viên xem xét.')
 const pbReviewHint = computed(() => {
   if (chiTiet.value?.trangThai !== 'DANG_PHAN_BIEN') return ''
   if (!pbResults.value.length) return 'Chưa lập tổ phản biện cho đề tài này.'
-  if (!allPbSubmitted.value) return 'Còn thành viên chưa nộp đủ điểm và nhận xét, nên chưa thể chấp nhận để lập hợp đồng.'
-  return 'Tổ phản biện đã nộp đủ kết quả. P.NCKH có thể chấp nhận kết quả để chuyển đề tài sang bước lập hợp đồng.'
+  if (!allPbSubmitted.value) return 'Còn thành viên chưa nộp kết quả — chưa thể chấp nhận để lập hợp đồng.'
+  return 'Tổ phản biện đã nộp đủ kết quả.'
 })
-const hasAnyAction = computed(() =>
-  !terminalState.value && Object.entries(canActions.value ?? {}).some(([key, val]) => key !== 'dongYHopDong' && val)
-)
+const ACTION_KEYS = ['tiepNhan', 'yeuCauBoSung', 'tuChoiHoSo', 'lapToPhanBien', 'xetDuyetPB', 'soanHopDong',
+  'kyHopDong', 'treoDeTai', 'huyDeTai']
+const hasAnyAction = computed(() => ACTION_KEYS.some(k => canActions.value[k]))
 
-const yeuCauErrors = computed(() => ({
-  noiDung: yeuCauForm.value.noiDung.trim().length > 0 && yeuCauForm.value.noiDung.trim().length < 20 ? 'Nội dung cần ít nhất 20 ký tự.' : '',
-  deadlinePhanHoi: '',
-}))
-const canSubmitYeuCau = computed(() => yeuCauForm.value.noiDung.trim().length >= 20 && Boolean(yeuCauForm.value.deadlinePhanHoi))
-const canSubmitPB = computed(() => pbForm.value.thanhVienIds.length >= 2 && Boolean(pbForm.value.deadlineNop))
-const canSubmitTuChoi = computed(() => tuChoiForm.value.lyDo.trim().length >= 10)
-const canSubmitXetDuyet = computed(() => {
-  if (pbAcceptBlocked.value) return false
-  if (xetDuyetForm.value.quyetDinh === 'CAN_SUA') {
-    return xetDuyetForm.value.noiDung.trim().length >= 20 && Boolean(xetDuyetForm.value.deadlinePhanHoi)
-  }
-  if (xetDuyetForm.value.quyetDinh === 'TU_CHOI') return xetDuyetForm.value.ghiChu.trim().length >= 10
-  return true
-})
-const canSubmitKy = computed(() => Boolean(kyForm.value.fileScan) && Boolean(kyForm.value.ngayKy) && kyForm.value.ngayKy <= todayIso)
-
-function apiMessage(e, fallback) {
-  return e.response?.data?.message ?? e.message ?? fallback
-}
-
-async function doAction(successSummary, fallbackError, fn, after) {
+// ── Thao tác ─────────────────────────────────────────────────────────────────
+async function run(fn, okMsg, errMsg) {
   try {
     await fn()
-    toast.add({ severity: 'success', summary: successSummary })
-    after?.()
+    toast.add({ severity: 'success', summary: okMsg })
+    dialog.value = null
   } catch (e) {
-    toast.add({ severity: 'error', summary: fallbackError, detail: apiMessage(e, fallbackError) })
+    formError.value = apiErrorMessage(e, errMsg)
+    if (!dialog.value) toast.add({ severity: 'error', summary: errMsg, detail: formError.value })
   }
+}
+
+function check(message) {
+  formError.value = message
+  return !message
 }
 
 function tiepNhan() {
-  doAction('Đã tiếp nhận hồ sơ', 'Tiếp nhận thất bại', () => store.tiepNhan(route.params.id))
+  return run(() => store.tiepNhan(id.value), 'Đã tiếp nhận hồ sơ', 'Tiếp nhận thất bại')
 }
 
-
 function submitYeuCau() {
-  if (!canSubmitYeuCau.value) return
-  doAction(
-    'Đã gửi yêu cầu bổ sung',
-    'Gửi yêu cầu thất bại',
-    () => store.yeuCauBoSung(route.params.id, { ...yeuCauForm.value, noiDung: yeuCauForm.value.noiDung.trim() }),
-    () => {
-      showYeuCauDialog.value = false
-      yeuCauForm.value = { noiDung: '', deadlinePhanHoi: '' }
-    },
-  )
+  const body = { noiDung: yeuCauForm.value.noiDung.trim(), deadlinePhanHoi: yeuCauForm.value.deadlinePhanHoi }
+  if (!check(validateYeuCauBoSung(body))) return
+  return run(() => store.yeuCauBoSung(id.value, body), 'Đã gửi yêu cầu bổ sung', 'Gửi yêu cầu thất bại')
+    .then(() => { if (!dialog.value) yeuCauForm.value = { noiDung: '', deadlinePhanHoi: '' } })
 }
 
 function submitTuChoi() {
-  if (!canSubmitTuChoi.value) return
-  doAction(
-    'Đã từ chối hồ sơ',
-    'Từ chối hồ sơ thất bại',
-    () => store.tuChoiHoSo(route.params.id, { lyDo: tuChoiForm.value.lyDo.trim() }),
-    () => {
-      showTuChoiDialog.value = false
-      tuChoiForm.value = { lyDo: '' }
-    },
-  )
+  const body = { lyDo: tuChoiForm.value.lyDo.trim() }
+  if (!check(validateTuChoiHoSo(body))) return
+  return run(() => store.tuChoiHoSo(id.value, body), 'Đã từ chối hồ sơ', 'Từ chối hồ sơ thất bại')
 }
 
 function submitLapPB() {
-  if (!canSubmitPB.value) return
-  doAction(
-    'Đã lập tổ phản biện',
-    'Lập tổ phản biện thất bại',
-    () => store.lapToPhanBien(route.params.id, { ...pbForm.value }),
-    () => {
-      showPBDialog.value = false
-      pbForm.value = { thanhVienIds: [], deadlineNop: '' }
-    },
-  )
+  const body = { ...pbForm.value }
+  if (!check(validateLapToPhanBien(body))) return
+  return run(() => store.lapToPhanBien(id.value, body), 'Đã lập tổ phản biện', 'Lập tổ phản biện thất bại')
 }
 
-function submitXetDuyetPB() {
-  if (!canSubmitXetDuyet.value) return
-  const decision = xetDuyetForm.value.quyetDinh
-  const successSummary = decision === 'CHAP_NHAN'
-    ? 'Đã duyệt phản biện, chuyển sang lập hợp đồng'
-    : decision === 'CAN_SUA'
-      ? 'Đã yêu cầu chỉnh sửa thuyết minh'
-      : 'Đã từ chối đề tài sau phản biện'
-  doAction(
-    successSummary,
-    'Xét duyệt phản biện thất bại',
-    () => store.xetDuyetPB(route.params.id, {
-      ...xetDuyetForm.value,
-      ghiChu: xetDuyetForm.value.ghiChu.trim(),
-      noiDung: xetDuyetForm.value.noiDung.trim(),
-    }),
-    () => {
-      showXetDuyetDialog.value = false
-      xetDuyetForm.value = { quyetDinh: 'CHAP_NHAN', ghiChu: '', noiDung: '', deadlinePhanHoi: '' }
-    },
-  )
+function submitXetDuyet() {
+  const f = xetDuyetForm.value
+  const body = {
+    quyetDinh: f.quyetDinh,
+    ghiChu: f.ghiChu.trim(),
+    noiDungYeuCauSua: f.noiDungYeuCauSua.trim(),
+    deadlineNopLai: f.deadlineNopLai,
+  }
+  if (!check(validateXetDuyetPB(body))) return
+  const ok = {
+    CHAP_NHAN: 'Đã chấp nhận kết quả phản biện, chuyển sang lập hợp đồng',
+    YEU_CAU_SUA: 'Đã yêu cầu chỉnh sửa thuyết minh',
+    TU_CHOI: 'Đã từ chối đề tài sau phản biện',
+  }[f.quyetDinh]
+  return run(() => store.xetDuyetPB(id.value, body), ok, 'Xét duyệt phản biện thất bại')
 }
 
 function onFileScanChange(event) {
   kyForm.value.fileScan = event.target.files?.[0] ?? null
 }
 
-function submitKyHopDong() {
-  if (!canSubmitKy.value) return
-  doAction(
-    'Đã xác nhận ký hợp đồng',
-    'Ký hợp đồng thất bại',
-    () => store.kyHopDong(route.params.id, kyForm.value),
-    () => {
-      showKyDialog.value = false
-      kyForm.value = { fileScan: null, ngayKy: new Date().toISOString().slice(0, 10) }
-    },
-  )
+function submitKy() {
+  if (!check(validateKyHopDong(kyForm.value))) return
+  return run(() => store.kyHopDong(id.value, kyForm.value), 'Đã xác nhận ký hợp đồng', 'Ký hợp đồng thất bại')
 }
 
-function fmt(iso) {
-  return iso ? new Date(iso).toLocaleString('vi-VN') : '---'
+function submitLyDo() {
+  const lyDo = lyDoForm.value.lyDo.trim()
+  if (!check(validateLyDo(lyDo))) return
+  const isTreo = dialog.value === 'treo'
+  return run(
+    () => (isTreo ? store.treoDeTai(id.value, { lyDo }) : store.huyDeTai(id.value, { lyDo })),
+    isTreo ? 'Đã treo đề tài' : 'Đã huỷ đề tài',
+    isTreo ? 'Treo đề tài thất bại' : 'Huỷ đề tài thất bại',
+  ).then(() => { if (!dialog.value) lyDoForm.value = { lyDo: '' } })
 }
 
-function fmtDate(iso) {
-  return iso ? new Date(iso).toLocaleDateString('vi-VN') : '---'
+function submitDialog() {
+  const submit = { yeuCau: submitYeuCau, tuChoi: submitTuChoi, lapPB: submitLapPB, xetDuyet: submitXetDuyet,
+    ky: submitKy, treo: submitLyDo, huy: submitLyDo }[dialog.value]
+  return submit?.()
 }
 
-function fmtM(n) {
-  return n ? `${Number(n).toLocaleString('vi-VN')} đ` : '---'
+function onEligibleDone(msg) {
+  toast.add({ severity: 'success', summary: msg })
 }
 </script>
 
@@ -246,12 +210,12 @@ function fmtM(n) {
       <ArrowLeft :size="16" /> Quay lại
     </button>
 
-    <div v-if="loading" class="detail-loading">
+    <div v-if="loading && !chiTiet" class="detail-loading">
       <div class="skeleton" style="height:76px;border-radius:8px"></div>
       <div class="skeleton" style="height:220px;border-radius:8px"></div>
     </div>
 
-    <div v-else-if="error" class="alert alert-danger">
+    <div v-else-if="error" class="alert alert-danger" role="alert">
       <AlertCircle :size="18" /> {{ error }}
     </div>
 
@@ -267,65 +231,93 @@ function fmtM(n) {
         </div>
 
         <div v-if="hasAnyAction" class="action-bar">
-          <button
-            v-if="canActions.tiepNhan"
-            class="btn btn-primary"
-            :disabled="actionLoading.tiepNhan"
-            @click="tiepNhan"
-          >
+          <button v-if="canActions.tiepNhan" class="btn btn-primary" :disabled="actionLoading.tiepNhan" @click="tiepNhan">
             <span v-if="actionLoading.tiepNhan" class="spinner" style="width:14px;height:14px;border-width:2px"></span>
             <CheckCircle v-else :size="16" /> Tiếp nhận
           </button>
-          <button v-if="canActions.yeuCauBoSung" class="btn btn-warning" @click="showYeuCauDialog = true">
+          <button v-if="canActions.yeuCauBoSung" class="btn btn-warning" @click="openDialog('yeuCau')">
             <ClipboardList :size="16" /> Yêu cầu bổ sung
           </button>
-          <button v-if="canActions.tuChoiHoSo" class="btn btn-danger" @click="showTuChoiDialog = true">
+          <button v-if="canActions.tuChoiHoSo" class="btn btn-danger" @click="openDialog('tuChoi')">
             <XCircle :size="16" /> Từ chối
           </button>
-          <button v-if="canActions.lapToPhanBien" class="btn btn-secondary" @click="showPBDialog = true">
-            <Users :size="16" /> Lập tổ PB
+          <button v-if="canActions.lapToPhanBien" class="btn btn-secondary" @click="openDialog('lapPB')">
+            <Users :size="16" /> Lập tổ phản biện
           </button>
-          <button v-if="canActions.xetDuyetPB" class="btn btn-primary" @click="showXetDuyetDialog = true">
-            <ClipboardList :size="16" /> Xét duyệt PB
+          <button v-if="canActions.xetDuyetPB" class="btn btn-primary" @click="openDialog('xetDuyet')">
+            <ClipboardList :size="16" /> Xét duyệt phản biện
           </button>
           <button v-if="canActions.soanHopDong" class="btn btn-secondary" @click="router.push(`/nckh/de-tai/${chiTiet.id}/hop-dong`)">
-            <FileText :size="16" /> {{ contractNeedsRevision ? 'Chỉnh sửa HĐ' : 'Soạn HĐ' }}
+            <FileText :size="16" /> {{ hopDong ? 'Sửa dự thảo HĐ' : 'Soạn hợp đồng' }}
           </button>
-          <button v-if="canActions.kyHopDong" class="btn btn-success" @click="showKyDialog = true">
+          <button v-if="canActions.kyHopDong" class="btn btn-success" @click="openDialog('ky')">
             <Upload :size="16" /> Xác nhận ký HĐ
+          </button>
+          <button v-if="canActions.treoDeTai" class="btn btn-ghost" @click="openDialog('treo')">
+            <PauseCircle :size="16" /> Treo đề tài
+          </button>
+          <button v-if="canActions.huyDeTai" class="btn btn-ghost btn-danger-text" @click="openDialog('huy')">
+            <Ban :size="16" /> Huỷ đề tài
           </button>
         </div>
       </div>
 
-      <div v-if="terminalState" class="alert alert-info mb-4">
-        <AlertCircle :size="18" /> Đề tài đang ở trạng thái kết thúc. Màn hình chỉ hiển thị thông tin và lịch sử xử lý.
+      <div v-if="isTerminal" class="alert alert-info mb-4">
+        <AlertCircle :size="18" /> Đề tài đã kết thúc ({{ statusLabel(chiTiet.trangThai) }}). Màn hình chỉ hiển thị thông tin và lịch sử.
       </div>
 
-      <!-- FIXED(TL): Bổ sung HOAN_TAT để hiển thị thập hợp đồng cả khi đề tài đã hoàn tất -->
-      <section v-if="['DANG_LAP_HOP_DONG', 'DANG_THUC_HIEN', 'HOAN_TAT'].includes(chiTiet.trangThai)" class="contract-status-card mb-4">
+      <section v-if="showContract" class="contract-status-card mb-4">
         <div class="contract-status-main">
           <span class="contract-status-icon"><FileText :size="18" /></span>
           <div>
-            <h3 class="detail-card-title">Trạng thái hợp đồng</h3>
-            <p class="detail-desc">{{ contractStatusLabel }}</p>
+            <h3 class="detail-card-title">Hợp đồng</h3>
+            <p v-if="hopDong" class="detail-desc">
+              Kinh phí {{ formatVND(hopDong.kinhPhi) }} · {{ formatDate(hopDong.ngayBatDau) }} – {{ formatDate(hopDong.ngayKetThuc) }}
+              · tạm ứng tối đa {{ Math.round(Number(hopDong.tyLeTamUng) * 100) }}%
+              <template v-if="hopDong.ngayKy"> · ký ngày {{ formatDate(hopDong.ngayKy) }}</template>
+            </p>
             <p v-if="contractNextStep" class="contract-next-step">{{ contractNextStep }}</p>
           </div>
         </div>
         <div class="contract-status-actions">
-          <span class="badge" :class="contractStatus === 'DA_KY' ? 'badge-success' : contractNeedsRevision ? 'badge-warning' : 'badge-info'">
-            {{ contractStatusLabel }}
+          <span class="badge" :class="statusBadgeClass(hopDong?.trangThai)">
+            {{ hopDong ? statusLabel(hopDong.trangThai) : 'Chưa soạn' }}
           </span>
         </div>
       </section>
 
-      <section v-if="contractHasFeedback" class="detail-card feedback-panel mb-4">
+      <section v-if="chiTiet.hopDongFeedback" class="detail-card feedback-panel mb-4">
         <h3 class="detail-card-title flex items-center gap-2">
-          <MessageSquareText :size="18" /> Phản hồi hợp đồng từ GV
+          <MessageSquareText :size="18" /> Giảng viên yêu cầu sửa hợp đồng
         </h3>
-        <p class="detail-desc">{{ chiTiet.hopDongFeedback?.noiDung || 'GV đã yêu cầu chỉnh sửa hợp đồng.' }}</p>
+        <p class="detail-desc">{{ chiTiet.hopDongFeedback.noiDung }}</p>
         <p class="text-muted text-sm mt-2">
-          {{ chiTiet.hopDongFeedback?.actor || 'Giảng viên' }} - {{ fmt(chiTiet.hopDongFeedback?.createdAt) }}
+          {{ chiTiet.hopDongFeedback.actor || 'Giảng viên' }} · {{ formatDateTime(chiTiet.hopDongFeedback.createdAt) }}
         </p>
+      </section>
+
+      <section v-if="chiTiet.withdrawRequest" class="detail-card feedback-panel mb-4">
+        <h3 class="detail-card-title">Giảng viên đề nghị rút đề tài</h3>
+        <p class="detail-desc">{{ chiTiet.withdrawRequest.reason }}</p>
+        <p class="text-muted text-sm mt-2">
+          Gửi lúc {{ formatDateTime(chiTiet.withdrawRequest.requestedAt) }} ·
+          <RouterLink to="/nckh/rut-de-tai">Xử lý ở trang Rút đề tài →</RouterLink>
+        </p>
+      </section>
+
+      <section v-if="canActions.xacNhanDuDkNt || chiTiet.yeuCauBoSungNghiemThu" class="detail-card mb-4">
+        <h3 class="detail-card-title">Xác nhận đủ điều kiện nghiệm thu</h3>
+        <p v-if="chiTiet.yeuCauBoSungNghiemThu" class="detail-desc mb-3">
+          Đã yêu cầu bổ sung ({{ formatDateTime(chiTiet.yeuCauBoSungNghiemThu.createdAt) }}):
+          {{ chiTiet.yeuCauBoSungNghiemThu.noiDung }}
+        </p>
+        <ConfirmEligiblePanel
+          v-if="canActions.xacNhanDuDkNt"
+          :topic="chiTiet"
+          :show-title="false"
+          @confirmed="onEligibleDone('Đã xác nhận đủ điều kiện nghiệm thu')"
+          @supplement-requested="onEligibleDone('Đã gửi yêu cầu bổ sung hồ sơ nghiệm thu')"
+        />
       </section>
 
       <div class="detail-grid">
@@ -333,10 +325,16 @@ function fmtM(n) {
           <h3 class="detail-card-title">Thông tin đề tài</h3>
           <dl class="info-list">
             <dt>Chủ nhiệm</dt><dd>{{ chuNhiemName }}</dd>
-            <dt>Kỳ NCKH</dt><dd>{{ chiTiet.kyNckh || '---' }}</dd>
-            <dt>Lĩnh vực</dt><dd>{{ chiTiet.linhVuc || '---' }}</dd>
-            <dt>Kinh phí</dt><dd>{{ fmtM(chiTiet.kinhPhi) }}</dd>
-            <dt>Cập nhật</dt><dd>{{ fmt(chiTiet.updatedAt) }}</dd>
+            <dt>Đơn vị</dt><dd>{{ chiTiet.giangVien?.donVi || chiTiet.donVi || '—' }}</dd>
+            <dt>Kỳ NCKH</dt><dd>{{ chiTiet.kyNckh || '—' }}</dd>
+            <dt>Chương trình</dt><dd>{{ chiTiet.chuongTrinh || '—' }}</dd>
+            <dt>Lĩnh vực</dt><dd>{{ chiTiet.linhVuc || '—' }}</dd>
+            <template v-if="chiTiet.kinhPhi != null">
+              <dt>Kinh phí</dt><dd class="mono">{{ formatVND(chiTiet.kinhPhi) }}</dd>
+              <dt>Đã tạm ứng</dt><dd class="mono">{{ formatVND(chiTiet.tongTamUngDaGiaiNgan) }}</dd>
+              <dt>Thời gian</dt><dd>{{ formatDate(chiTiet.ngayBatDau) }} – {{ formatDate(chiTiet.ngayKetThuc) }}</dd>
+            </template>
+            <dt>Cập nhật</dt><dd>{{ formatDateTime(chiTiet.updatedAt) }}</dd>
           </dl>
         </section>
 
@@ -348,54 +346,52 @@ function fmtM(n) {
 
       <section class="detail-card mt-4">
         <h3 class="detail-card-title">Hồ sơ và tài liệu</h3>
-        <div v-if="chiTiet.taiLieu?.length" class="doc-list">
-          <a v-for="doc in chiTiet.taiLieu" :key="doc.id" class="doc-item" :href="doc.downloadUrl || '#'" target="_blank">
-            <FileText :size="16" />
-            <span>{{ doc.tenFile || doc.name }}</span>
-            <small>{{ doc.loai }} - {{ doc.size || '---' }}</small>
-          </a>
-        </div>
-        <EmptyState v-else :icon="FileText" title="Chưa có tài liệu" />
+        <TaiLieuList :items="chiTiet.taiLieu ?? []" />
       </section>
 
       <section v-if="chiTiet.yeuCauBoSung" class="detail-card mt-4">
-        <h3 class="detail-card-title">Yêu cầu bổ sung đang chờ xử lý</h3>
+        <h3 class="detail-card-title">Yêu cầu bổ sung đang chờ giảng viên</h3>
         <p class="detail-desc">{{ chiTiet.yeuCauBoSung.noiDung }}</p>
         <p class="text-muted text-sm mt-2">
-          <Calendar :size="14" class="inline-icon" /> Deadline: {{ fmtDate(chiTiet.yeuCauBoSung.deadlinePhanHoi ?? chiTiet.yeuCauBoSung.deadline) }}
+          <Calendar :size="14" class="inline-icon" /> Hạn phản hồi: {{ formatDate(chiTiet.yeuCauBoSung.deadlinePhanHoi) }}
         </p>
+      </section>
+
+      <section v-if="chiTiet.yeuCauSuaThuyetMinh" class="detail-card mt-4">
+        <h3 class="detail-card-title">Yêu cầu chỉnh sửa thuyết minh đang chờ giảng viên</h3>
+        <p class="detail-desc">{{ chiTiet.yeuCauSuaThuyetMinh.noiDung }}</p>
+        <p class="text-muted text-sm mt-2">
+          <Calendar :size="14" class="inline-icon" /> Hạn nộp lại: {{ formatDate(chiTiet.yeuCauSuaThuyetMinh.deadlinePhanHoi) }}
+        </p>
+      </section>
+
+      <section v-if="chiTiet.phanBienDeXuat?.length" class="detail-card mt-4">
+        <h3 class="detail-card-title">Người phản biện do giảng viên đề xuất</h3>
+        <PhanBienDeXuatPanel :items="chiTiet.phanBienDeXuat" />
       </section>
 
       <section v-if="pbResults.length" class="detail-card mt-4">
         <h3 class="detail-card-title">Tổ phản biện và kết quả</h3>
         <div class="pb-review-status mb-4" :class="{ warning: !allPbSubmitted }">
           <span class="badge" :class="allPbSubmitted ? 'badge-success' : 'badge-warning'">
-            Đã nộp: {{ pbSubmittedCount }}/{{ pbTotalCount }}
+            Đã nộp: {{ pbSubmittedCount }}/{{ pbResults.length }}
           </span>
           <span>{{ pbReviewHint }}</span>
         </div>
         <div class="table-wrapper compact-table">
           <table class="data-table">
             <thead>
-              <tr>
-                <th>Thành viên</th>
-                <th>Kết quả</th>
-                <th>Điểm tổng</th>
-                <th>Nhận xét</th>
-                <th>Ngày nộp</th>
-              </tr>
+              <tr><th>Thành viên</th><th>Kết quả</th><th>Nhận xét</th></tr>
             </thead>
             <tbody>
               <tr v-for="pb in pbResults" :key="pb.id">
                 <td>{{ pb.hoTen }}</td>
                 <td>
-                  <span class="badge" :class="pb.ketQua ? 'badge-success' : 'badge-warning'">
-                    {{ pb.ketQua || 'Chưa nộp' }}
+                  <span class="badge" :class="pb.ketQua && pb.ketQua !== 'CHUA_NOP' ? 'badge-success' : 'badge-warning'">
+                    {{ PB_KET_QUA[pb.ketQua] ?? pb.ketQua ?? 'Chưa nộp' }}
                   </span>
                 </td>
-                <td>{{ pb.diemTong ?? '---' }}</td>
-                <td class="review-text">{{ pb.nhanXet || '---' }}</td>
-                <td>{{ fmtDate(pb.submittedAt) }}</td>
+                <td class="review-text">{{ pb.nhanXet || '—' }}</td>
               </tr>
             </tbody>
           </table>
@@ -408,8 +404,14 @@ function fmtM(n) {
           <div v-for="(log, index) in chiTiet.auditLog" :key="`${log.createdAt}-${index}`" class="timeline-item">
             <div class="timeline-dot active">{{ index + 1 }}</div>
             <div class="timeline-body">
-              <div class="timeline-title">{{ log.action }}</div>
-              <div class="timeline-time">{{ log.actor }} - {{ fmt(log.createdAt) }}</div>
+              <div class="timeline-title">{{ auditActionLabel(log.action) }}</div>
+              <div class="timeline-time">
+                {{ log.actor || 'Hệ thống' }} · {{ formatDateTime(log.createdAt) }}
+                <template v-if="log.sangTrangThai && log.sangTrangThai !== log.tuTrangThai">
+                  · {{ statusLabel(log.tuTrangThai) }} → {{ statusLabel(log.sangTrangThai) }}
+                </template>
+              </div>
+              <div v-if="auditNote(log.ghiChu)" class="timeline-desc">{{ auditNote(log.ghiChu) }}</div>
             </div>
           </div>
         </div>
@@ -418,196 +420,136 @@ function fmtM(n) {
     </template>
 
     <Teleport to="body">
-      <div v-if="showYeuCauDialog" class="dialog-overlay" @click.self="!actionLoading.yeuCauBoSung && (showYeuCauDialog = false)">
-        <div class="dialog">
-          <div class="dialog-header">
-            <h3>Yêu cầu bổ sung hồ sơ</h3>
-            <button class="dialog-close btn btn-ghost btn-sm" :disabled="actionLoading.yeuCauBoSung" @click="showYeuCauDialog = false"><X :size="18" /></button>
-          </div>
-          <div class="dialog-body">
-            <div class="form-group">
-              <label class="form-label">Nội dung yêu cầu <span class="required">*</span></label>
-              <textarea v-model="yeuCauForm.noiDung" class="form-textarea" :class="{ 'is-error': yeuCauErrors.noiDung }" rows="5" placeholder="Mô tả rõ tài liệu hoặc thông tin cần bổ sung..."></textarea>
-              <span v-if="yeuCauErrors.noiDung" class="form-error">{{ yeuCauErrors.noiDung }}</span>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Hạn phản hồi <span class="required">*</span></label>
-              <input v-model="yeuCauForm.deadlinePhanHoi" type="date" class="form-input" />
-            </div>
-          </div>
-          <div class="dialog-footer">
-            <button class="btn btn-secondary" :disabled="actionLoading.yeuCauBoSung" @click="showYeuCauDialog = false">Hủy</button>
-            <button class="btn btn-warning" :disabled="!canSubmitYeuCau || actionLoading.yeuCauBoSung" @click="submitYeuCau">
-              <span v-if="actionLoading.yeuCauBoSung" class="spinner" style="width:14px;height:14px;border-width:2px"></span>
-              <Send v-else :size="16" /> Gửi yêu cầu
-            </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
-
-    <Teleport to="body">
-      <div v-if="showTuChoiDialog" class="dialog-overlay" @click.self="!actionLoading.tuChoiHoSo && (showTuChoiDialog = false)">
-        <div class="dialog">
-          <div class="dialog-header">
-            <h3>Từ chối hồ sơ thẩm</h3>
-            <button class="dialog-close btn btn-ghost btn-sm" :disabled="actionLoading.tuChoiHoSo" @click="showTuChoiDialog = false"><X :size="18" /></button>
-          </div>
-          <div class="dialog-body">
-            <div class="form-group">
-              <label class="form-label">Lý do từ chối <span class="required">*</span></label>
-              <textarea v-model="tuChoiForm.lyDo" class="form-textarea" rows="4" placeholder="Nhập lý do rõ ràng để giảng viên nắm được kết quả sơ thẩm..."></textarea>
-              <span v-if="tuChoiForm.lyDo && !canSubmitTuChoi" class="form-error">Lý do cần ít nhất 10 ký tự.</span>
-            </div>
-          </div>
-          <div class="dialog-footer">
-            <button class="btn btn-secondary" :disabled="actionLoading.tuChoiHoSo" @click="showTuChoiDialog = false">Hủy</button>
-            <button class="btn btn-danger" :disabled="!canSubmitTuChoi || actionLoading.tuChoiHoSo" @click="submitTuChoi">
-              <span v-if="actionLoading.tuChoiHoSo" class="spinner" style="width:14px;height:14px;border-width:2px"></span>
-              <XCircle v-else :size="16" />
-              {{ actionLoading.tuChoiHoSo ? 'Đang gửi...' : 'Xác nhận từ chối' }}
-            </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
-
-    <Teleport to="body">
-      <div v-if="showPBDialog" class="dialog-overlay" @click.self="!actionLoading.lapToPhanBien && (showPBDialog = false)">
-        <div class="dialog">
-          <div class="dialog-header">
-            <h3>Lập tổ phản biện</h3>
-            <button class="dialog-close btn btn-ghost btn-sm" :disabled="actionLoading.lapToPhanBien" @click="showPBDialog = false"><X :size="18" /></button>
-          </div>
-          <div class="dialog-body">
-            <p class="text-muted text-sm mb-4">Chọn ít nhất 2 thành viên và thiết lập hạn nộp kết quả.</p>
-            <div class="pb-member-list">
-              <label v-for="pb in pbMembers" :key="pb.id" class="pb-member-item">
-                <input type="checkbox" :value="pb.id" v-model="pbForm.thanhVienIds" />
-                <span class="pb-member-name">{{ pb.hoTen }}</span>
-                <span class="text-muted text-sm">{{ pb.khoa }}</span>
+      <div v-if="dialog" class="dialog-overlay" @click.self="closeDialog">
+        <div class="dialog" :class="{ 'wide-dialog': dialog === 'xetDuyet' }" role="dialog" aria-modal="true">
+          <!-- Yêu cầu bổ sung hồ sơ (F-NK-03) -->
+          <template v-if="dialog === 'yeuCau'">
+            <div class="dialog-header"><h3>Yêu cầu bổ sung hồ sơ</h3></div>
+            <div class="dialog-body">
+              <label class="form-group">
+                <span class="form-label">Nội dung yêu cầu <span class="required">*</span></span>
+                <textarea v-model="yeuCauForm.noiDung" class="form-textarea" rows="5" placeholder="Mô tả rõ tài liệu hoặc thông tin cần bổ sung..."></textarea>
+              </label>
+              <label class="form-group">
+                <span class="form-label">Hạn phản hồi <span class="required">*</span></span>
+                <input v-model="yeuCauForm.deadlinePhanHoi" type="date" class="form-input" :min="today" />
               </label>
             </div>
-            <span v-if="pbForm.thanhVienIds.length > 0 && pbForm.thanhVienIds.length < 2" class="form-error">Cần chọn ít nhất 2 người.</span>
-            <div class="form-group mt-4">
-              <label class="form-label">Hạn nộp kết quả <span class="required">*</span></label>
-              <input v-model="pbForm.deadlineNop" type="date" class="form-input" />
+          </template>
+
+          <!-- Từ chối hồ sơ (F-NK-04) -->
+          <template v-else-if="dialog === 'tuChoi'">
+            <div class="dialog-header"><h3>Từ chối hồ sơ</h3></div>
+            <div class="dialog-body">
+              <label class="form-group">
+                <span class="form-label">Lý do từ chối <span class="required">*</span></span>
+                <textarea v-model="tuChoiForm.lyDo" class="form-textarea" rows="4" placeholder="Lý do sẽ được gửi tới giảng viên..."></textarea>
+              </label>
             </div>
-          </div>
+          </template>
+
+          <!-- Lập tổ phản biện (GĐ 1.4) -->
+          <template v-else-if="dialog === 'lapPB'">
+            <div class="dialog-header"><h3>Lập tổ phản biện</h3></div>
+            <div class="dialog-body">
+              <p class="text-muted text-sm mb-4">Chọn ít nhất 1 thành viên và đặt hạn nộp kết quả phản biện.</p>
+              <div v-if="pbCandidatesError" class="alert alert-warning mb-3">{{ pbCandidatesError }}</div>
+              <div class="pb-member-list">
+                <label v-for="u in pbCandidates" :key="u.id" class="pb-member-item">
+                  <input v-model="pbForm.thanhVienIds" type="checkbox" :value="u.id" />
+                  <span class="pb-member-name">{{ u.hoTen }}</span>
+                  <span class="text-muted text-sm">{{ u.donVi || u.email }}</span>
+                </label>
+              </div>
+              <label class="form-group mt-4">
+                <span class="form-label">Hạn nộp kết quả <span class="required">*</span></span>
+                <input v-model="pbForm.deadlineNop" type="date" class="form-input" :min="today" />
+              </label>
+            </div>
+          </template>
+
+          <!-- Xét duyệt kết quả phản biện (GĐ 1.5) -->
+          <template v-else-if="dialog === 'xetDuyet'">
+            <div class="dialog-header"><h3>Xét duyệt kết quả phản biện</h3></div>
+            <div class="dialog-body">
+              <div class="pb-review-status mb-4" :class="{ warning: !allPbSubmitted }">
+                <span class="badge" :class="allPbSubmitted ? 'badge-success' : 'badge-warning'">
+                  Đã nộp: {{ pbSubmittedCount }}/{{ pbResults.length }}
+                </span>
+                <span>{{ pbReviewHint }}</span>
+              </div>
+              <label class="form-group">
+                <span class="form-label">Quyết định <span class="required">*</span></span>
+                <select v-model="xetDuyetForm.quyetDinh" class="form-select">
+                  <option value="CHAP_NHAN">Chấp nhận — chuyển sang lập hợp đồng</option>
+                  <option value="YEU_CAU_SUA">Yêu cầu chỉnh sửa thuyết minh</option>
+                  <option value="TU_CHOI">Từ chối đề tài</option>
+                </select>
+              </label>
+              <template v-if="xetDuyetForm.quyetDinh === 'YEU_CAU_SUA'">
+                <label class="form-group">
+                  <span class="form-label">Nội dung cần chỉnh sửa <span class="required">*</span></span>
+                  <textarea v-model="xetDuyetForm.noiDungYeuCauSua" class="form-textarea" rows="4" placeholder="Nội dung giảng viên cần sửa trong thuyết minh..."></textarea>
+                </label>
+                <label class="form-group">
+                  <span class="form-label">Hạn nộp lại thuyết minh <span class="required">*</span></span>
+                  <input v-model="xetDuyetForm.deadlineNopLai" type="date" class="form-input" :min="today" />
+                </label>
+              </template>
+              <label class="form-group">
+                <span class="form-label">
+                  {{ xetDuyetForm.quyetDinh === 'TU_CHOI' ? 'Lý do từ chối' : 'Ghi chú' }}
+                  <span v-if="xetDuyetForm.quyetDinh === 'TU_CHOI'" class="required">*</span>
+                </span>
+                <textarea v-model="xetDuyetForm.ghiChu" class="form-textarea" rows="3"></textarea>
+              </label>
+            </div>
+          </template>
+
+          <!-- Ký hợp đồng (GĐ 1.6) -->
+          <template v-else-if="dialog === 'ky'">
+            <div class="dialog-header"><h3>Xác nhận ký hợp đồng</h3></div>
+            <div class="dialog-body">
+              <label class="form-group">
+                <span class="form-label">Bản scan hợp đồng đã ký (PDF) <span class="required">*</span></span>
+                <input type="file" class="form-input" accept="application/pdf,.pdf" @change="onFileScanChange" />
+              </label>
+              <label class="form-group">
+                <span class="form-label">Ngày ký <span class="required">*</span></span>
+                <input v-model="kyForm.ngayKy" type="date" class="form-input" :max="today" />
+              </label>
+            </div>
+          </template>
+
+          <!-- Treo / huỷ đề tài -->
+          <template v-else-if="dialog === 'treo' || dialog === 'huy'">
+            <div class="dialog-header"><h3>{{ dialog === 'treo' ? 'Treo đề tài' : 'Huỷ đề tài' }}</h3></div>
+            <div class="dialog-body">
+              <p class="text-muted text-sm mb-3">
+                <template v-if="dialog === 'treo'">Đề tài chuyển sang <strong>Bị treo</strong> do giảng viên không phản hồi đúng hạn.</template>
+                <template v-else>Đề tài chuyển sang <strong>Đã huỷ</strong>; nếu đã giải ngân tạm ứng, chuyển sang <strong>Chờ hoàn trả tạm ứng</strong>.</template>
+                Thao tác không hoàn tác được.
+              </p>
+              <label class="form-group">
+                <span class="form-label">Lý do <span class="required">*</span></span>
+                <textarea v-model="lyDoForm.lyDo" class="form-textarea" rows="3" maxlength="2000"></textarea>
+              </label>
+            </div>
+          </template>
+
+          <div v-if="formError" class="form-error dialog-error" role="alert">{{ formError }}</div>
           <div class="dialog-footer">
-            <button class="btn btn-secondary" :disabled="actionLoading.lapToPhanBien" @click="showPBDialog = false">Hủy</button>
-            <button class="btn btn-primary" :disabled="!canSubmitPB || actionLoading.lapToPhanBien" @click="submitLapPB">
-              <span v-if="actionLoading.lapToPhanBien" class="spinner" style="width:14px;height:14px;border-width:2px"></span>
-              Xác nhận
+            <button class="btn btn-secondary" :disabled="dialogBusy" @click="closeDialog">
+              <X :size="16" /> Huỷ bỏ
             </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
-
-    <Teleport to="body">
-      <div v-if="showXetDuyetDialog" class="dialog-overlay" @click.self="!actionLoading.xetDuyetPB && (showXetDuyetDialog = false)">
-        <div class="dialog wide-dialog">
-          <div class="dialog-header">
-            <h3>Xét duyệt kết quả phản biện</h3>
-            <button class="dialog-close btn btn-ghost btn-sm" :disabled="actionLoading.xetDuyetPB" @click="showXetDuyetDialog = false"><X :size="18" /></button>
-          </div>
-          <div class="dialog-body">
-            <div class="pb-review-status mb-4" :class="{ warning: !allPbSubmitted }">
-              <span class="badge" :class="allPbSubmitted ? 'badge-success' : 'badge-warning'">
-                Đã nộp: {{ pbSubmittedCount }}/{{ pbTotalCount }}
-              </span>
-              <span>{{ pbReviewHint }}</span>
-            </div>
-
-            <div class="table-wrapper compact-table mb-4">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Thành viên PB</th>
-                    <th>Trạng thái</th>
-                    <th>Điểm tổng</th>
-                    <th>Nhận xét chi tiết</th>
-                    <th>Ngày nộp</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="pb in pbResults" :key="pb.id">
-                    <td>{{ pb.hoTen }}</td>
-                    <td>
-                      <span class="badge" :class="pb.ketQua ? 'badge-success' : 'badge-warning'">
-                        {{ pb.ketQua || 'Chưa nộp' }}
-                      </span>
-                    </td>
-                    <td>{{ pb.diemTong ?? '---' }}</td>
-                    <td class="review-text">{{ pb.nhanXet || '---' }}</td>
-                    <td>{{ fmtDate(pb.submittedAt) }}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">Quyết định <span class="required">*</span></label>
-              <select v-model="xetDuyetForm.quyetDinh" class="form-select">
-                <option value="CHAP_NHAN">Chấp nhận - chuyển sang lập hợp đồng</option>
-                <option value="CAN_SUA">Yêu cầu chỉnh sửa thuyết minh</option>
-                <option value="TU_CHOI">Từ chối đề tài</option>
-              </select>
-            </div>
-
-            <div v-if="xetDuyetForm.quyetDinh === 'CAN_SUA'" class="form-group">
-              <label class="form-label">Nội dung cần chỉnh sửa <span class="required">*</span></label>
-              <textarea v-model="xetDuyetForm.noiDung" class="form-textarea" rows="4" placeholder="Nhập nội dung chỉnh sửa thuyết minh..."></textarea>
-              <span v-if="xetDuyetForm.noiDung && xetDuyetForm.noiDung.trim().length < 20" class="form-error">Nội dung cần ít nhất 20 ký tự.</span>
-            </div>
-            <div v-if="xetDuyetForm.quyetDinh === 'CAN_SUA'" class="form-group">
-              <label class="form-label">Hạn phản hồi <span class="required">*</span></label>
-              <input v-model="xetDuyetForm.deadlinePhanHoi" type="date" class="form-input" />
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">{{ xetDuyetForm.quyetDinh === 'TU_CHOI' ? 'Lý do từ chối' : 'Ghi chú' }}</label>
-              <textarea v-model="xetDuyetForm.ghiChu" class="form-textarea" rows="3" placeholder="Ghi chú tổng hợp..."></textarea>
-              <span v-if="xetDuyetForm.quyetDinh === 'TU_CHOI' && xetDuyetForm.ghiChu && xetDuyetForm.ghiChu.trim().length < 10" class="form-error">Lý do cần ít nhất 10 ký tự.</span>
-              <span v-if="pbAcceptBlocked" class="form-error">Không thể chấp nhận khi còn thành viên phản biện chưa nộp đủ kết quả.</span>
-            </div>
-          </div>
-          <div class="dialog-footer">
-            <button class="btn btn-secondary" :disabled="actionLoading.xetDuyetPB" @click="showXetDuyetDialog = false">Hủy</button>
-            <button class="btn btn-primary" :disabled="!canSubmitXetDuyet || actionLoading.xetDuyetPB" @click="submitXetDuyetPB">
-              <span v-if="actionLoading.xetDuyetPB" class="spinner" style="width:14px;height:14px;border-width:2px"></span>
-              Xác nhận
-            </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
-
-    <Teleport to="body">
-      <div v-if="showKyDialog" class="dialog-overlay" @click.self="!actionLoading.kyHopDong && (showKyDialog = false)">
-        <div class="dialog">
-          <div class="dialog-header">
-            <h3>Xác nhận ký hợp đồng</h3>
-            <button class="dialog-close btn btn-ghost btn-sm" :disabled="actionLoading.kyHopDong" @click="showKyDialog = false"><X :size="18" /></button>
-          </div>
-          <div class="dialog-body">
-            <div class="form-group">
-              <label class="form-label">File scan hợp đồng đã ký (PDF) <span class="required">*</span></label>
-              <input type="file" class="form-input" accept="application/pdf,.pdf" @change="onFileScanChange" />
-              <span v-if="kyForm.fileScan" class="text-muted text-sm">{{ kyForm.fileScan.name }}</span>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Ngày ký <span class="required">*</span></label>
-              <input v-model="kyForm.ngayKy" type="date" class="form-input" :max="todayIso" />
-              <span v-if="kyForm.ngayKy && kyForm.ngayKy > todayIso" class="form-error">Ngày ký không được nằm trong tương lai.</span>
-            </div>
-          </div>
-          <div class="dialog-footer">
-            <button class="btn btn-secondary" :disabled="actionLoading.kyHopDong" @click="showKyDialog = false">Hủy</button>
-            <button class="btn btn-success" :disabled="!canSubmitKy || actionLoading.kyHopDong" @click="submitKyHopDong">
-              <span v-if="actionLoading.kyHopDong" class="spinner" style="width:14px;height:14px;border-width:2px"></span>
-              Xác nhận ký
+            <button
+              class="btn"
+              :class="['tuChoi', 'huy'].includes(dialog) ? 'btn-danger' : 'btn-primary'"
+              :disabled="dialogBusy"
+              @click="submitDialog"
+            >
+              <span v-if="dialogBusy" class="spinner" style="width:14px;height:14px;border-width:2px"></span>
+              <Send v-else :size="16" /> Xác nhận
             </button>
           </div>
         </div>
@@ -697,8 +639,8 @@ function fmtM(n) {
 }
 
 .feedback-panel {
-  border-color: color-mix(in srgb, var(--color-warning) 35%, var(--color-border));
-  background: color-mix(in srgb, var(--color-warning) 7%, var(--color-surface));
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-bg);
 }
 
 .info-list {
@@ -727,32 +669,13 @@ function fmtM(n) {
   line-height: 1.6;
 }
 
-.doc-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
 
-.doc-item {
-  display: grid;
-  grid-template-columns: 20px 1fr auto;
-  gap: var(--space-2);
-  align-items: center;
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  color: var(--color-text-secondary);
-}
 
-.doc-item span,
 .review-text {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.doc-item small {
-  color: var(--color-text-muted);
-}
 
 .compact-table {
   overflow-x: auto;
@@ -771,9 +694,13 @@ function fmtM(n) {
 }
 
 .pb-review-status.warning {
-  border-color: color-mix(in srgb, var(--color-warning) 40%, var(--color-border));
-  background: color-mix(in srgb, var(--color-warning) 8%, var(--color-surface));
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-bg);
 }
+
+.btn-danger-text { color: var(--color-danger); }
+
+.dialog-error { padding: 0 var(--space-6) var(--space-2); }
 
 .pb-member-list {
   display: flex;
@@ -800,29 +727,12 @@ function fmtM(n) {
   color: var(--color-text-primary);
 }
 
-.pb-summary-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
 
-.pb-summary-item {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
 
 .wide-dialog {
   max-width: 720px;
 }
 
-.form-textarea.is-error {
-  border-color: #EF4444;
-  background: var(--color-error-bg);
-}
 
 .inline-icon {
   vertical-align: text-bottom;
@@ -853,9 +763,5 @@ function fmtM(n) {
     justify-content: flex-start;
   }
 
-  .doc-item,
-  .pb-summary-item {
-    grid-template-columns: 1fr;
-  }
 }
 </style>

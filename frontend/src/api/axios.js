@@ -36,7 +36,7 @@ api.interceptors.response.use(
         window.location.href = '/login?hetPhien=1'
       }
     }
-    // A7-1: Removed 403 redirect — handled by router guards (sopDGuards)
+    // 403 không redirect: router chặn theo vai trò, còn lỗi nghiệp vụ do từng trang hiển thị.
     return Promise.reject(err)
   }
 )

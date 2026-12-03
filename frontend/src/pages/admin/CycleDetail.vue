@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Download, Calendar } from '@lucide/vue'
 import api from '@/api/axios'
+import { formatDate, formatVND } from '@/utils/statusConfig'
 import { useToast } from '@/composables/useToast'
 
 const route = useRoute()
@@ -31,13 +32,6 @@ async function fetchCycleDetail() {
   }
 }
 
-function formatCurrency(amount) {
-  if (!amount) return '0 đ'
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND'
-  }).format(amount)
-}
 
 const statusLabels = {
   CHUAN_BI: 'Chuẩn bị',
@@ -127,12 +121,12 @@ const statusColors = {
           </div>
           <div class="info-item">
             <div class="info-label">Tổng kinh phí đợt</div>
-            <div class="info-value budget">{{ formatCurrency(cycle.tongKinhPhiDot) }}</div>
+            <div class="info-value budget">{{ formatVND(cycle.tongKinhPhiDot) }}</div>
           </div>
           <div class="info-item">
             <div class="info-label">Ngày tạo</div>
             <div class="info-value">
-              {{ new Date(cycle.createdAt).toLocaleDateString('vi-VN') }}
+              {{ formatDate(cycle.createdAt) }}
             </div>
           </div>
         </div>
@@ -171,8 +165,8 @@ const statusColors = {
 }
 
 .cycle-title {
-  font: var(--text-display-sm);
-  color: var(--text-primary);
+  font: var(--text-h1);
+  color: var(--color-text-primary);
   margin: 0 0 var(--space-3) 0;
 }
 
@@ -187,7 +181,7 @@ const statusColors = {
   align-items: center;
   gap: var(--space-2);
   font: var(--text-sm);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
 }
 
 .status-badge {
@@ -206,23 +200,23 @@ const statusColors = {
 }
 
 .stat-card {
-  background: var(--surface-1);
-  border: 1px solid var(--border-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-6);
   text-align: center;
 }
 
 .stat-value {
-  font: var(--text-display-sm);
+  font: var(--text-h1);
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   margin-bottom: var(--space-2);
 }
 
 .stat-label {
   font: var(--text-sm);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
 }
 
 .stat-processing .stat-value {
@@ -230,7 +224,7 @@ const statusColors = {
 }
 
 .stat-completed .stat-value {
-  color: var(--color-emerald);
+  color: var(--color-success-text);
 }
 
 .stat-cancelled .stat-value {
@@ -239,17 +233,17 @@ const statusColors = {
 
 .info-section,
 .topics-section {
-  background: var(--surface-1);
-  border: 1px solid var(--border-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-6);
   margin-bottom: var(--space-6);
 }
 
 .section-title {
-  font: var(--text-lg);
+  font: var(--text-body-lg);
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   margin: 0 0 var(--space-5) 0;
 }
 
@@ -261,24 +255,24 @@ const statusColors = {
 
 .info-item {
   padding: var(--space-4);
-  background: var(--surface-2);
+  background: var(--color-surface-alt);
   border-radius: var(--radius-md);
 }
 
 .info-label {
   font: var(--text-sm);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
   margin-bottom: var(--space-2);
 }
 
 .info-value {
-  font: var(--text-md);
+  font: var(--text-body);
   font-weight: 500;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }
 
 .info-value.budget {
-  color: var(--color-emerald);
+  color: var(--color-success-text);
   font-weight: 600;
   font-size: 20px;
 }
@@ -286,12 +280,12 @@ const statusColors = {
 .description-section {
   margin-top: var(--space-6);
   padding-top: var(--space-6);
-  border-top: 1px solid var(--border-secondary);
+  border-top: 1px solid var(--color-border);
 }
 
 .description-text {
   font: var(--text-body);
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
   line-height: 1.6;
   margin: 0;
 }
@@ -299,7 +293,7 @@ const statusColors = {
 .empty-state {
   text-align: center;
   padding: var(--space-8);
-  color: var(--text-tertiary);
+  color: var(--color-text-muted);
 }
 
 .loading-state {
@@ -310,7 +304,7 @@ const statusColors = {
 .spinner {
   width: 32px;
   height: 32px;
-  border: 3px solid var(--surface-3);
+  border: 3px solid var(--color-border);
   border-top-color: var(--color-cyan);
   border-radius: 999px;
   animation: spin 0.8s linear infinite;

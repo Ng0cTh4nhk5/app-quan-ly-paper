@@ -1,204 +1,162 @@
+/**
+ * Store Giảng viên — đề tài của tôi (Luồng 1).
+ * Quyền thao tác lấy nguyên từ GET /de-tai/{id}/can-actions (server dẫn xuất từ máy trạng thái);
+ * sau mỗi thao tác tải lại chi tiết + can-actions để màn hình luôn khớp server.
+ */
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
 import api from '@/api/axios'
-import {
-  CONTRACT_REVIEWABLE_STATUSES,
-  enforceContractActionGuards,
-  hasOpenContractFeedback,
-  normalizeContractStatus,
-} from '@/utils/sopDGuards'
+import { apiErrorMessage, toPage } from '@/utils/apiError'
 
-const EMPTY_ACTIONS = {
-  guiHoSo: false,
-  boSungHoSo: false,
-  nopLaiThuyetMinh: false,
-  xoaTaiLieu: false,
-  xemHopDong: false,
-  dongYHopDong: false,
-}
-
-function fallbackActions(dt) {
-  const hasThuyetMinh = dt?.taiLieu?.some(t => t.loai === 'THUYET_MINH')
-  const contractStatus = normalizeContractStatus(dt)
-  const hasContractFeedback = hasOpenContractFeedback(dt)
-  return {
-    ...EMPTY_ACTIONS,
-    guiHoSo: ['DRAFT', 'CHO_CHINH_SUA_THUYET_MINH'].includes(dt?.trangThai) && hasThuyetMinh,
-    boSungHoSo: dt?.trangThai === 'CHO_BO_SUNG_HO_SO',
-    nopLaiThuyetMinh: dt?.trangThai === 'CHO_CHINH_SUA_THUYET_MINH' && hasThuyetMinh,
-    xoaTaiLieu: dt?.trangThai === 'DRAFT',
-    xemHopDong: ['DANG_LAP_HOP_DONG', 'DANG_THUC_HIEN', 'HOAN_TAT'].includes(dt?.trangThai),
-    dongYHopDong: dt?.trangThai === 'DANG_LAP_HOP_DONG' && CONTRACT_REVIEWABLE_STATUSES.includes(contractStatus) && !dt?.gvDaDongYHopDong && !hasContractFeedback,
-  }
-}
+export const PAGE_SIZE = 20
 
 export const useDetaiStore = defineStore('detai', () => {
   const danhSach = ref([])
-  const chiTiet  = ref(null)
-  const canActions = ref({ ...EMPTY_ACTIONS })
-  const loading  = ref(false)
-  const error    = ref(null)
+  const trang = ref({ page: 0, totalPages: 1, totalElements: 0 })
+  const chiTiet = ref(null)
+  const canActions = ref({})
+  const loading = ref(false)
+  const error = ref(null)
   const actionLoading = ref({})
   // F-AD-03 BR-01/BR-02: checklist hồ sơ đăng ký theo Quy định hồ sơ của chương trình
   const checklist = ref(null)
   const checklistLoading = ref(false)
+  const checklistError = ref(null)
 
-  const deTaiDraft     = computed(() => danhSach.value.filter(d => d.trangThai === 'DRAFT'))
-  const deTaiChoBoSung = computed(() => danhSach.value.filter(d => d.trangThai === 'CHO_BO_SUNG_HO_SO'))
-
-  async function layDanhSach() {
+  async function layDanhSach({ trangThai, page = 0, size = PAGE_SIZE } = {}) {
     loading.value = true; error.value = null
     try {
-      const res = await api.get('/de-tai')
-      danhSach.value = Array.isArray(res.data) ? res.data : res.data.content
+      const res = await api.get('/de-tai', { params: { trangThai, page, size } })
+      const p = toPage(res.data)
+      danhSach.value = p.content
+      trang.value = { page: p.page, totalPages: p.totalPages, totalElements: p.totalElements }
     } catch (e) {
-      error.value = e.response?.data?.message ?? 'Không thể tải danh sách.'
+      error.value = apiErrorMessage(e, 'Không thể tải danh sách đề tài.')
     } finally { loading.value = false }
+  }
+
+  /** Đếm số đề tài theo trạng thái (dùng cho thẻ thống kê / badge) — chỉ đọc totalElements. */
+  async function demTheoTrangThai(trangThai) {
+    const res = await api.get('/de-tai', { params: { trangThai, page: 0, size: 1 } })
+    return toPage(res.data).totalElements
+  }
+
+  async function taiLai(id) {
+    const [detail, actions] = await Promise.all([
+      api.get(`/de-tai/${id}`),
+      api.get(`/de-tai/${id}/can-actions`),
+    ])
+    chiTiet.value = detail.data
+    canActions.value = actions.data ?? {}
   }
 
   async function layChiTiet(id) {
     loading.value = true; error.value = null
     try {
-      const res = await api.get(`/de-tai/${id}`)
-      chiTiet.value = res.data
-      await layCanActions(id)
+      await taiLai(id)
     } catch (e) {
       chiTiet.value = null
-      canActions.value = { ...EMPTY_ACTIONS }
-      error.value = e.response?.data?.message ?? 'Không thể tải chi tiết đề tài.'
+      canActions.value = {}
+      error.value = apiErrorMessage(e, 'Không thể tải chi tiết đề tài.')
       throw e
     } finally { loading.value = false }
   }
 
-  async function layCanActions(id) {
-    try {
-      const res = await api.get(`/de-tai/${id}/can-actions`)
-      canActions.value = enforceContractActionGuards({ ...EMPTY_ACTIONS, ...res.data }, chiTiet.value, 'GIANG_VIEN')
-    } catch {
-      canActions.value = enforceContractActionGuards(fallbackActions(chiTiet.value), chiTiet.value, 'GIANG_VIEN')
-    }
-    return canActions.value
-  }
-
   async function layChecklist(id) {
-    checklistLoading.value = true
+    checklistLoading.value = true; checklistError.value = null
     try {
       const res = await api.get(`/de-tai/${id}/ho-so-checklist`)
       checklist.value = res.data
-    } catch {
+    } catch (e) {
       checklist.value = null
+      checklistError.value = apiErrorMessage(e, 'Không thể tải điều kiện nộp hồ sơ.')
     } finally {
       checklistLoading.value = false
     }
     return checklist.value
   }
 
-  async function runAction(key, id, fn) {
+  /** Chạy một thao tác rồi tải lại chi tiết; lỗi được ném lên để trang hiển thị. */
+  async function runAction(key, id, fn, { reloadChecklist = false } = {}) {
     actionLoading.value = { ...actionLoading.value, [key]: true }
     try {
-      const updated = await fn()
-      _sync(id, updated)
-      await layCanActions(id)
-      if (key === 'guiHoSo') await layChecklist(id) // sau khi nộp: hiển thị snapshot (BR-02)
-      return updated
+      const result = await fn()
+      await taiLai(id)
+      if (reloadChecklist) await layChecklist(id)
+      return result
     } finally {
       actionLoading.value = { ...actionLoading.value, [key]: false }
     }
   }
 
   async function taoDeTai(payload) {
-    loading.value = true; error.value = null
-    try {
-      const res = await api.post('/de-tai', payload)
-      danhSach.value.unshift(res.data)
-      return res.data
-    } catch (e) {
-      error.value = e.response?.data?.message ?? 'Khong the tao de tai.'
-      throw e
-    } finally { loading.value = false }
+    const res = await api.post('/de-tai', payload)
+    return res.data
   }
 
-  async function capNhatDeTai(detaiId, payload) {
-    loading.value = true; error.value = null
-    try {
-      const res = await api.put(`/de-tai/${detaiId}`, payload)
-      _sync(detaiId, res.data)
-      return res.data
-    } catch (e) {
-      error.value = e.response?.data?.message ?? 'Không thể cập nhật đề tài.'
-      throw e
-    } finally { loading.value = false }
+  function capNhatDeTai(id, payload) {
+    return runAction('capNhat', id, () => api.put(`/de-tai/${id}`, payload).then(r => r.data))
   }
 
-  async function guiHoSo(detaiId) {
-    return runAction('guiHoSo', detaiId, async () => {
-      const res = await api.post(`/de-tai/${detaiId}/gui-ho-so`)
-      return res.data
-    })
+  function guiHoSo(id) {
+    return runAction('guiHoSo', id, () => api.post(`/de-tai/${id}/gui-ho-so`), { reloadChecklist: true })
   }
 
-  async function boSungHoSo(detaiId, payload) {
-    return runAction('boSungHoSo', detaiId, async () => {
-      const res = await api.post(`/de-tai/${detaiId}/nop-bo-sung`, payload)
-      return res.data
-    })
+  /** F-GV-05: nộp bổ sung hồ sơ, kèm ghi chú gửi Phòng NCKH. */
+  function boSungHoSo(id, { ghiChu } = {}) {
+    return runAction('boSungHoSo', id, () => api.post(`/de-tai/${id}/nop-bo-sung`, { ghiChu }))
   }
 
-  async function nopLaiThuyetMinh(detaiId) {
-    return runAction('nopLaiThuyetMinh', detaiId, async () => {
-      const res = await api.post(`/de-tai/${detaiId}/nop-lai-thuyet-minh`)
-      return res.data
-    })
+  /** T08 → nộp lại thuyết minh đã sửa theo yêu cầu của Phòng NCKH. */
+  function nopLaiThuyetMinh(id) {
+    return runAction('nopLaiThuyetMinh', id, () => api.post(`/de-tai/${id}/nop-lai-thuyet-minh`))
   }
 
-  async function dongYHopDong(detaiId, payload = {}) {
-    return runAction('dongYHopDong', detaiId, async () => {
-      const res = await api.post(`/de-tai/${detaiId}/phan-hoi-hop-dong`, {
-        dongY: true,
-        noiDungGhiChu: payload.noiDungGhiChu,
-      })
-      return res.data
-    })
+  function dongYHopDong(id, { noiDungGhiChu } = {}) {
+    return runAction('phanHoiHopDong', id, () =>
+      api.post(`/de-tai/${id}/phan-hoi-hop-dong`, { dongY: true, noiDungGhiChu }))
   }
 
-  async function yeuCauChinhSuaHopDong(detaiId, payload) {
-    return runAction('yeuCauChinhSuaHopDong', detaiId, async () => {
-      const res = await api.post(`/de-tai/${detaiId}/phan-hoi-hop-dong`, {
-        dongY: false,
-        noiDungGhiChu: payload.noiDung ?? payload.noiDungGhiChu,
-      })
-      return res.data
-    })
+  function yeuCauChinhSuaHopDong(id, { noiDungGhiChu }) {
+    return runAction('phanHoiHopDong', id, () =>
+      api.post(`/de-tai/${id}/phan-hoi-hop-dong`, { dongY: false, noiDungGhiChu }))
   }
 
-  async function uploadFile(detaiId, file, loai = 'THUYET_MINH') {
+  /** GĐ 1.2: phản biện đề xuất (ứng viên phản biện GV khai khi đăng ký). */
+  function themPhanBienDeXuat(id, { hoTen, email, coQuan }) {
+    return runAction('phanBienDeXuat', id,
+      () => api.post(`/de-tai/${id}/phan-bien-de-xuat`, { hoTen, email, coQuan }), { reloadChecklist: true })
+  }
+
+  function xoaPhanBienDeXuat(id, pbId) {
+    return runAction('phanBienDeXuat', id,
+      () => api.delete(`/de-tai/${id}/phan-bien-de-xuat/${pbId}`), { reloadChecklist: true })
+  }
+
+  function uploadFile(id, file, loai) {
     const formData = new FormData()
     formData.append('file', file)
-    await api.post('/files/upload', formData, { params: { deTaiId: detaiId, loai } })
-    await layChiTiet(detaiId)
-    await layCanActions(detaiId)
-    await layChecklist(detaiId)
+    return runAction('upload', id,
+      () => api.post('/files/upload', formData, { params: { deTaiId: id, loai } }), { reloadChecklist: true })
   }
 
-  async function xoaTaiLieu(detaiId, taiLieuId) {
-    await api.delete(`/files/${taiLieuId}`)
-    await layChiTiet(detaiId)
-    await layCanActions(detaiId)
-    await layChecklist(detaiId)
+  function xoaTaiLieu(id, taiLieuId) {
+    return runAction('xoaTaiLieu', id, () => api.delete(`/files/${taiLieuId}`), { reloadChecklist: true })
   }
 
-  function _sync(id, updated) {
-    // FIXED(TL): Dùng String() thay vì parseInt để tránh Long ID overflow.
-    const strId = String(id)
-    const idx = danhSach.value.findIndex(d => String(d.id) === strId)
-    if (idx !== -1) danhSach.value[idx] = updated
-    if (String(chiTiet.value?.id) === strId) chiTiet.value = updated
+  /** GĐ 1.7: nộp báo cáo kết quả (file báo cáo bắt buộc + minh chứng tuỳ chọn). */
+  function nopBaoCao(id, { reportFile, evidenceFiles = [] }) {
+    const data = new FormData()
+    data.append('reportFile', reportFile)
+    for (const f of evidenceFiles) data.append('evidenceFiles', f)
+    return runAction('nopBaoCao', id, () => api.post(`/topics/${id}/result-reports`, data).then(r => r.data))
   }
 
   return {
-    danhSach, chiTiet, canActions, loading, error, actionLoading, checklist, checklistLoading,
-    deTaiDraft, deTaiChoBoSung,
-    layDanhSach, layChiTiet, layCanActions, layChecklist, taoDeTai, capNhatDeTai,
-    guiHoSo, boSungHoSo, nopLaiThuyetMinh, dongYHopDong, yeuCauChinhSuaHopDong, uploadFile, xoaTaiLieu,
+    danhSach, trang, chiTiet, canActions, loading, error, actionLoading,
+    checklist, checklistLoading, checklistError,
+    layDanhSach, demTheoTrangThai, layChiTiet, taiLai, layChecklist, taoDeTai, capNhatDeTai,
+    guiHoSo, boSungHoSo, nopLaiThuyetMinh, dongYHopDong, yeuCauChinhSuaHopDong,
+    themPhanBienDeXuat, xoaPhanBienDeXuat, uploadFile, xoaTaiLieu, nopBaoCao,
   }
 })

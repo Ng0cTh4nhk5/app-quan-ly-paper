@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { budgetApi } from '@/api/budget'
+import { apiErrorMessage } from '@/utils/apiError'
 
 export const useBudgetStore = defineStore('budget-adjustment', () => {
   const list          = ref([])
@@ -14,7 +15,7 @@ export const useBudgetStore = defineStore('budget-adjustment', () => {
       const res = await budgetApi.listAdjustments(topicId)
       list.value = Array.isArray(res.data) ? res.data : []
     } catch (e) {
-      error.value = e.response?.data?.message ?? 'Không thể tải danh sách điều chỉnh dự toán.'
+      error.value = apiErrorMessage(e, 'Không thể tải danh sách điều chỉnh dự toán.')
     } finally { loading.value = false }
   }
 
@@ -25,7 +26,7 @@ export const useBudgetStore = defineStore('budget-adjustment', () => {
       list.value.unshift(res.data)
       return { ok: true, data: res.data }
     } catch (e) {
-      return { ok: false, message: e.response?.data?.message ?? 'Lỗi tạo yêu cầu điều chỉnh.' }
+      return { ok: false, message: apiErrorMessage(e, 'Không thể gửi yêu cầu điều chỉnh.') }
     } finally { actionLoading.value = { ...actionLoading.value, create: false } }
   }
 
@@ -37,7 +38,7 @@ export const useBudgetStore = defineStore('budget-adjustment', () => {
       if (idx !== -1) list.value[idx] = res.data
       return { ok: true, data: res.data }
     } catch (e) {
-      return { ok: false, message: e.response?.data?.message ?? 'Lỗi rút yêu cầu.' }
+      return { ok: false, message: apiErrorMessage(e, 'Không thể rút yêu cầu điều chỉnh.') }
     } finally { actionLoading.value = { ...actionLoading.value, [adjId]: false } }
   }
 

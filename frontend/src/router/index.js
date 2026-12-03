@@ -1,6 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth.store'
-import api from '@/api/axios'
 import { hasRequiredRole, CONFIG_AREA_ROLES } from '@/utils/roleGuard'
 
 const routes = [
@@ -54,9 +53,9 @@ const routes = [
       { path: 'dashboard',      component: () => import('@/pages/gv/Dashboard.vue') },
       { path: 'de-tai',         component: () => import('@/pages/gv/DanhSachDetai.vue') },
       { path: 'de-tai/tao-moi', component: () => import('@/pages/gv/TaoDetai.vue') },
-      { path: 'de-tai/:id',     component: () => import('@/pages/gv/ChiTietDetai.vue'), meta: { checkGvOwner: true } },
-      { path: 'de-tai/:id/bo-sung',  component: () => import('@/pages/gv/BoSungHoSo.vue'), meta: { checkGvOwner: true } },
-      { path: 'de-tai/:id/hop-dong', component: () => import('@/pages/gv/XemHopDong.vue'), meta: { checkGvOwner: true } },
+      { path: 'de-tai/:id',     component: () => import('@/pages/gv/ChiTietDetai.vue') },
+      { path: 'de-tai/:id/bo-sung',  component: () => import('@/pages/gv/BoSungHoSo.vue') },
+      { path: 'de-tai/:id/hop-dong', component: () => import('@/pages/gv/XemHopDong.vue') },
     ]
   },
 
@@ -113,21 +112,13 @@ const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
 })
 
-router.beforeEach(async (to) => {
+// Quyền xem từng đề tài do server kiểm (403/404 hiển thị ngay trên trang chi tiết).
+router.beforeEach((to) => {
   const auth = useAuthStore()
   const required = to.meta.requiresRole
   if (!required) return true
   if (!auth.isLoggedIn) return '/login'
   if (!hasRequiredRole(required, auth.role)) return '/forbidden'
-  if (to.meta.checkGvOwner && to.params.id) {
-    try {
-      await api.get(`/de-tai/${to.params.id}`)
-    } catch (e) {
-      if (e.response?.status === 403) return '/forbidden'
-      if (e.response?.status === 404) return '/forbidden'
-      return false
-    }
-  }
   return true
 })
 
