@@ -1,7 +1,7 @@
 package com.rgms.modules.budget.ctrl;
 
 import org.springframework.security.access.prepost.PreAuthorize;
-import com.rgms.modules.budget.entity.BudgetAdjustmentRequest;
+import com.rgms.modules.budget.dto.BudgetAdjustmentResponse;
 import com.rgms.modules.budget.service.BudgetAdjustmentService;
 import com.rgms.shared.security.CustomUserDetails;
 import jakarta.validation.constraints.NotNull;
@@ -31,7 +31,7 @@ public class BudgetAdjustmentController {
 
     @PreAuthorize("hasAnyRole('GIANG_VIEN','NCKH','KE_TOAN','LANH_DAO')")
     @GetMapping("/topics/{id}/budget-adjustments")
-    public ResponseEntity<List<BudgetAdjustmentRequest>> list(
+    public ResponseEntity<List<BudgetAdjustmentResponse>> list(
             @PathVariable Long id,
             @AuthenticationPrincipal CustomUserDetails actor) {
         return ResponseEntity.ok(adjService.listByTopic(id, actor));
@@ -39,7 +39,7 @@ public class BudgetAdjustmentController {
 
     @PreAuthorize("hasRole('GIANG_VIEN')")
     @PostMapping("/topics/{id}/budget-adjustments")
-    public ResponseEntity<BudgetAdjustmentRequest> create(
+    public ResponseEntity<BudgetAdjustmentResponse> create(
             @PathVariable Long id,
             @RequestBody CreateAdjustmentBody body,
             @AuthenticationPrincipal CustomUserDetails actor) {
@@ -50,7 +50,7 @@ public class BudgetAdjustmentController {
 
     @PreAuthorize("hasRole('GIANG_VIEN')")
     @DeleteMapping("/budget-adjustments/{adjId}")
-    public ResponseEntity<BudgetAdjustmentRequest> withdraw(
+    public ResponseEntity<BudgetAdjustmentResponse> withdraw(
             @PathVariable Long adjId,
             @AuthenticationPrincipal CustomUserDetails actor) {
         return ResponseEntity.ok(adjService.withdrawAdjustment(adjId, actor));
@@ -58,7 +58,7 @@ public class BudgetAdjustmentController {
 
     @PreAuthorize("hasRole('NCKH')")
     @PatchMapping("/budget-adjustments/{adjId}/review")
-    public ResponseEntity<BudgetAdjustmentRequest> review(
+    public ResponseEntity<BudgetAdjustmentResponse> review(
             @PathVariable Long adjId,
             @RequestBody ReviewAdjustmentBody body,
             @AuthenticationPrincipal CustomUserDetails actor) {

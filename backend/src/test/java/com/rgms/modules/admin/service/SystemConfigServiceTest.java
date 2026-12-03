@@ -227,7 +227,7 @@ class SystemConfigServiceTest {
     void testUpdateConfigs_UnknownKey() {
         assertThatThrownBy(() -> configService.updateConfigs(1L, java.util.Map.of("khong_ton_tai", 5), "admin"))
                 .isInstanceOf(BusinessException.class)
-                .hasMessageContaining("UNKNOWN_CONFIG_KEY");
+                .hasFieldOrPropertyWithValue("errorCode", "UNKNOWN_CONFIG_KEY");
         verify(configRepo, never()).save(any());
     }
 

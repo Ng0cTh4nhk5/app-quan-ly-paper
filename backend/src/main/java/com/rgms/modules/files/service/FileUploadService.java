@@ -66,13 +66,33 @@ public class FileUploadService {
     @Value("${app.upload.dir:./uploads}")
     private String uploadDir;
 
+    /** Loại tài liệu báo cáo kết quả (F-GV-12) — chỉ nộp qua ResultReportService, không qua upload chung. */
+    public static final String LOAI_BAO_CAO = "BAO_CAO";
+    public static final String LOAI_MINH_CHUNG_NT = "MINH_CHUNG_NT";
+
     @Transactional
     public TaiLieu save(MultipartFile file, Long deTaiId, String loai, Long uploaderId) {
         validateUpload(file, loai);
         DeTai deTai = deTaiRepository.findById(deTaiId)
                 .orElseThrow(() -> new ResourceNotFoundException("Đề tài", "id", deTaiId));
         validateUploadPermission(deTai, uploaderId);
+        return store(file, deTaiId, loai, uploaderId);
+    }
 
+    /**
+     * Lưu tệp báo cáo kết quả / minh chứng nghiệm thu (F-GV-12). Quyền (chủ nhiệm) và trạng thái
+     * (Dang_Thuc_Hien) do ResultReportService kiểm trước khi gọi.
+     */
+    @Transactional
+    public TaiLieu saveResultFile(MultipartFile file, Long deTaiId, String loai, Long uploaderId) {
+        if (!LOAI_BAO_CAO.equals(loai) && !LOAI_MINH_CHUNG_NT.equals(loai)) {
+            throw new BusinessException("Loại tài liệu không hợp lệ.", HttpStatus.BAD_REQUEST);
+        }
+        FileTypeValidator.validate(file, ALLOWED_EXTENSIONS);
+        return store(file, deTaiId, loai, uploaderId);
+    }
+
+    private TaiLieu store(MultipartFile file, Long deTaiId, String loai, Long uploaderId) {
         String originalFilename = sanitizeFilename(file.getOriginalFilename());
         String storedFilename = UUID.randomUUID() + "_" + originalFilename;
         Path uploadPath = Paths.get(uploadDir).toAbsolutePath().normalize();

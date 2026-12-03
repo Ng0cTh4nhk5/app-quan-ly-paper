@@ -40,7 +40,7 @@ public class BusinessException extends RuntimeException {
      * Full constructor.
      */
     public BusinessException(String errorCode, String message, HttpStatus status) {
-        super("[" + errorCode + "] " + message);
+        super(message); // errorCode trả riêng ở field "error" của response, không chèn vào thông báo người dùng đọc
         this.status = status;
         this.errorCode = errorCode;
     }

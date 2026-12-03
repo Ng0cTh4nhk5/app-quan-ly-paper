@@ -1,5 +1,8 @@
 package com.rgms.modules.detai.ctrl;
 
+import com.rgms.exception.ResourceNotFoundException;
+import com.rgms.modules.detai.repo.DeTaiRepository;
+import com.rgms.modules.detai.security.TopicAccessPolicy;
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.rgms.modules.detai.entity.WithdrawRequest;
 import com.rgms.modules.detai.entity.WithdrawStatus;
@@ -28,15 +31,25 @@ import java.util.Map;
 public class WithdrawController {
 
     private final WithdrawService withdrawService;
+    private final TopicAccessPolicy topicAccessPolicy;
+    private final DeTaiRepository deTaiRepository;
 
     @PreAuthorize("hasRole('NCKH')")
     @GetMapping("/withdraw-requests")
     public ResponseEntity<List<WithdrawRequest>> listByStatus(
-            @RequestParam(defaultValue = "PENDING") String status) {
-        WithdrawStatus ws;
-        try { ws = WithdrawStatus.valueOf(status); }
-        catch (IllegalArgumentException e) { ws = WithdrawStatus.PENDING; }
-        return ResponseEntity.ok(withdrawService.listPending(ws));
+            @RequestParam(defaultValue = "PENDING") WithdrawStatus status) {
+        return ResponseEntity.ok(withdrawService.listByStatus(status));
+    }
+
+    /** Lịch sử yêu cầu rút của một đề tài — chủ nhiệm và NCKH xem. */
+    @PreAuthorize("hasAnyRole('GIANG_VIEN','NCKH')")
+    @GetMapping("/topics/{id}/withdraw-requests")
+    public ResponseEntity<List<WithdrawRequest>> listByTopic(
+            @PathVariable Long id,
+            @AuthenticationPrincipal CustomUserDetails actor) {
+        topicAccessPolicy.requireView(deTaiRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Đề tài", "id", id)), actor);
+        return ResponseEntity.ok(withdrawService.listByTopic(id));
     }
 
     @PreAuthorize("hasRole('GIANG_VIEN')")

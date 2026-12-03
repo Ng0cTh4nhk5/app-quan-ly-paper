@@ -37,9 +37,15 @@ public class AuditLog {
     @JoinColumn(name = "de_tai_id")
     private DeTai deTai;
 
+    /** NULL khi hệ thống tự thực hiện (scheduler — AUTO_TREO). */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "actor_id", nullable = false)
+    @JoinColumn(name = "actor_id")
     private NguoiDung actor;
+
+    /** INFO | WARNING | CRITICAL — theo mức độ ghi trong đặc tả từng hành động. */
+    @Builder.Default
+    @Column(name = "severity", nullable = false, length = 20)
+    private String severity = "INFO";
 
     /**
      * Mã hành động — ví dụ: GV_GUI_HO_SO, PNCKH_TIEP_NHAN, TAO_DE_TAI.
@@ -66,6 +72,9 @@ public class AuditLog {
     void prePersist() {
         if (thoiGian == null) {
             thoiGian = LocalDateTime.now();
+        }
+        if (severity == null) {
+            severity = "INFO";
         }
     }
 }

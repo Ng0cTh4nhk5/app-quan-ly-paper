@@ -1,187 +1,132 @@
 package com.rgms.modules.detai.service;
 
 import com.rgms.exception.BusinessException;
-import com.rgms.modules.detai.entity.AuditLog;
+import com.rgms.modules.auditlog.service.AuditLogWriter;
 import com.rgms.modules.detai.entity.DeTai;
 import com.rgms.modules.detai.entity.WithdrawRequest;
 import com.rgms.modules.detai.entity.WithdrawStatus;
-import com.rgms.modules.detai.repo.AuditLogRepository;
+import com.rgms.modules.detai.fsm.FsmService;
 import com.rgms.modules.detai.repo.DeTaiRepository;
 import com.rgms.modules.detai.repo.WithdrawRequestRepository;
-import com.rgms.modules.email.EmailService;
-import com.rgms.modules.nguoidung.entity.NguoiDung;
-import com.rgms.modules.nguoidung.repository.NguoiDungRepository;
+import com.rgms.modules.email.TopicNotifier;
+import com.rgms.shared.enums.TopicEvent;
 import com.rgms.shared.enums.TopicState;
 import com.rgms.shared.security.CustomUserDetails;
+import com.rgms.shared.security.Roles;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 
 /**
- * WithdrawService - Module 1D: Rut de tai.
+ * Rút đề tài (docs/specs/luong-1/ngoai-le.md §3, state-machine.md §5.6, E09/E10).
  *
- * Khi NCKH APPROVED: chuyen topic.status -> DA_RUT + ghi AuditLog + gui email GV.
- * Q-02 (open): Neu co tam ung chua hoan tra can bao loi - cho phep tam thoi, cho BA xac nhan.
+ * <ol>
+ *   <li>F-GV-13: chủ nhiệm gửi yêu cầu rút kèm lý do — chỉ trước Cho_Nghiem_Thu.</li>
+ *   <li>F-NK-15: Phòng NCKH xác nhận → FSM {@link TopicEvent#NCKH_XAC_NHAN_RUT}:
+ *       chưa tạm ứng → Da_Rut; đã giải ngân tạm ứng → Cho_Hoan_Tra_Tam_Ung (nguon RUT) + báo Kế toán.</li>
+ * </ol>
+ * Trạng thái được FSM kiểm lại tại thời điểm xác nhận (đề tài có thể đã đổi trạng thái sau khi GV gửi yêu cầu).
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class WithdrawService {
 
     private final WithdrawRequestRepository withdrawRepo;
-    private final DeTaiRepository           deTaiRepo;
-    private final AuditLogRepository        auditLogRepo;
-    private final NguoiDungRepository       nguoiDungRepo;
-    private final EmailService              emailService;
+    private final DeTaiRepository deTaiRepo;
+    private final FsmService fsmService;
+    private final AuditLogWriter auditLogWriter;
+    private final TopicNotifier notifier;
 
     @Transactional(readOnly = true)
-    public List<WithdrawRequest> listPending() {
-        return withdrawRepo.findByStatusOrderByRequestedAtAsc(WithdrawStatus.PENDING);
-    }
-
-    @Transactional(readOnly = true)
-    public List<WithdrawRequest> listPending(WithdrawStatus status) {
+    public List<WithdrawRequest> listByStatus(WithdrawStatus status) {
         return withdrawRepo.findByStatusOrderByRequestedAtAsc(status);
     }
 
-    /**
-     * GV tao yeu cau rut de tai.
-     * Guards: 404 -> 409(terminal) -> 403(ownership) -> 409(da co pending/approved)
-     */
+    @Transactional(readOnly = true)
+    public List<WithdrawRequest> listByTopic(Long topicId) {
+        return withdrawRepo.findByTopicIdOrderByRequestedAtDesc(topicId);
+    }
+
+    /** F-GV-13 — GUARD-1: trước Cho_Nghiem_Thu và chưa kết thúc; GUARD-2: chủ nhiệm. */
     public WithdrawRequest requestWithdraw(Long topicId, String reason, CustomUserDetails actor) {
         DeTai topic = findTopicOrThrow(topicId);
 
-        if (topic.getStatus().isTerminal())
-            throw BusinessException.conflict("Khong the rut de tai o trang thai " + topic.getStatus() + ".");
-
-        if (topic.getChuNhiem() == null || !topic.getChuNhiem().getId().equals(actor.getId()))
-            throw BusinessException.forbidden("Chi chu nhiem de tai moi duoc tao yeu cau rut de tai.");
-
-        withdrawRepo.findByTopicId(topicId).ifPresent(existing -> {
-            throw BusinessException.conflict(
-                    "Da co yeu cau rut de tai (trang thai: " + existing.getStatus() + "). "
-                    + "Moi de tai chi duoc tao 1 yeu cau rut.");
-        });
+        if (topic.getChuNhiem() == null || !topic.getChuNhiem().getId().equals(actor.getId())) {
+            throw BusinessException.forbidden("Chỉ chủ nhiệm đề tài mới được tạo yêu cầu rút đề tài.");
+        }
+        if (!fsmService.canTransition(topic, TopicEvent.NCKH_XAC_NHAN_RUT)) {
+            throw BusinessException.conflict("Không thể rút đề tài ở trạng thái " + topic.getStatus()
+                    + ". Chỉ rút được trước giai đoạn nghiệm thu.");
+        }
+        if (!StringUtils.hasText(reason)) {
+            throw new BusinessException("Lý do rút đề tài là bắt buộc.", HttpStatus.BAD_REQUEST);
+        }
+        if (withdrawRepo.existsByTopicIdAndStatus(topicId, WithdrawStatus.PENDING)) {
+            throw BusinessException.conflict("Đề tài đã có yêu cầu rút đang chờ Phòng NCKH xử lý.");
+        }
 
         WithdrawRequest entity = new WithdrawRequest();
         entity.setTopicId(topicId);
-        entity.setReason(reason);
+        entity.setReason(reason.trim());
         entity.setStatus(WithdrawStatus.PENDING);
         withdrawRepo.save(entity);
 
-        // AuditLog
-        writeAuditLog(topic, actor, "GV_TAO_YEU_CAU_RUT", null, null,
-                reason != null ? "{\"reason\":\"" + reason + "\"}" : null);
-
-        // Email NCKH
-        emailService.guiEmail(
-                "phong.nckh@rgms.edu.vn",
-                "[RGMS] Yeu cau rut de tai moi - " + topic.getMaSo(),
-                "generic",
-                Map.of(
-                        "title", "Yeu cau rut de tai moi",
-                        "body", "De tai <b>" + topic.getTenDeTai() + "</b> co yeu cau rut. "
-                              + "Ly do: " + (reason != null ? reason : "Khong co")
-                )
-        );
-
+        auditLogWriter.writeNoTransition(topic, actor.getId(), "YEU_CAU_RUT", AuditLogWriter.WARNING,
+                AuditLogWriter.meta("lyDo", entity.getReason()));
+        notifier.toRole(Roles.NCKH, topic, "QLNCKH - Yêu cầu rút đề tài",
+                "Giảng viên " + topic.getChuNhiem().getHoTen() + " gửi yêu cầu rút đề tài ["
+                        + topic.getMaSo() + "]. Lý do: " + entity.getReason());
         return entity;
     }
 
-    /**
-     * NCKH duyet/tu choi yeu cau rut.
-     * APPROVED -> DA_RUT (direct set).
-     * Q-02: Neu co tam ung chua hoan tra - cho phep tam thoi, cho BA xac nhan.
-     */
+    /** F-NK-15 — NCKH xác nhận / từ chối yêu cầu rút. */
     public WithdrawRequest processWithdraw(Long withdrawId, boolean approved, String feedback, CustomUserDetails actor) {
-        if (!"NCKH".equals(actor.getRole()))
-            throw BusinessException.forbidden("Chi P.NCKH moi duoc duyet yeu cau rut de tai.");
-
         WithdrawRequest entity = withdrawRepo.findById(withdrawId)
-                .orElseThrow(() -> new BusinessException("Khong tim thay yeu cau rut #" + withdrawId + ".", HttpStatus.NOT_FOUND));
-
-        if (!WithdrawStatus.PENDING.equals(entity.getStatus()))
-            throw BusinessException.conflict("Yeu cau rut nay da duoc xu ly (trang thai: " + entity.getStatus() + ").");
-
-        if (!approved && (feedback == null || feedback.isBlank()))
-            throw new BusinessException("Vui long nhap ly do tu choi yeu cau rut. (BR-14)");
+                .orElseThrow(() -> new BusinessException("Không tìm thấy yêu cầu rút #" + withdrawId + ".",
+                        HttpStatus.NOT_FOUND));
+        if (entity.getStatus() != WithdrawStatus.PENDING) {
+            throw BusinessException.conflict("Yêu cầu rút này đã được xử lý (trạng thái: " + entity.getStatus() + ").");
+        }
+        if (!approved && !StringUtils.hasText(feedback)) {
+            throw new BusinessException("Vui lòng nhập lý do từ chối yêu cầu rút.", HttpStatus.BAD_REQUEST);
+        }
 
         entity.setReviewedByUserId(actor.getId());
         entity.setReviewedAt(LocalDateTime.now());
-
-        DeTai topic = findTopicOrThrow(entity.getTopicId());
+        entity.setFeedback(StringUtils.hasText(feedback) ? feedback.trim() : null);
 
         if (approved) {
             entity.setStatus(WithdrawStatus.APPROVED);
-            // Q-02: TODO - kiem tra tongTamUngDaGiaiNgan truoc khi approve (cho BA xac nhan)
-            topic.setStatus(TopicState.DA_RUT);
-            deTaiRepo.save(topic);
-
-            writeAuditLog(topic, actor, "NCKH_DUYET_RUT_DE_TAI",
-                    "DANG_THUC_HIEN", TopicState.DA_RUT.name(), null);
-
-            String emailGv = topic.getChuNhiem() != null ? topic.getChuNhiem().getEmail() : null;
-            emailService.guiEmail(
-                    emailGv,
-                    "[RGMS] Yeu cau rut de tai duoc chap thuan - " + topic.getMaSo(),
-                    "generic",
-                    Map.of(
-                            "title", "Yeu cau rut de tai duoc chap thuan",
-                            "body", "Yeu cau rut de tai <b>" + topic.getTenDeTai() + "</b> "
-                                  + "da duoc P.NCKH chap thuan. De tai chuyen sang trang thai <b>Da Rut</b>."
-                    )
-            );
+            withdrawRepo.save(entity);
+            DeTai topic = fsmService.transition(entity.getTopicId(), TopicEvent.NCKH_XAC_NHAN_RUT, actor.getId(),
+                    AuditLogWriter.meta("lyDo", entity.getReason(), "yeuCauRutId", entity.getId()));
+            notifier.toOwner(topic, "QLNCKH - Yêu cầu rút đề tài được xác nhận",
+                    "Yêu cầu rút đề tài [" + topic.getMaSo() + "] đã được Phòng NCKH xác nhận.");
+            if (topic.getStatus() == TopicState.CHO_HOAN_TRA_TAM_UNG) {
+                notifier.toRole(Roles.KE_TOAN, topic, "QLNCKH - Cần thu hồi tạm ứng",
+                        "Đề tài [" + topic.getMaSo() + "] đã có quyết định rút nhưng đã thực hiện tạm ứng. "
+                                + "Vui lòng xử lý thu hồi kinh phí.");
+            }
         } else {
             entity.setStatus(WithdrawStatus.REJECTED);
-            entity.setFeedback(feedback);
-
-            writeAuditLog(topic, actor, "NCKH_TU_CHOI_RUT_DE_TAI",
-                    "PENDING", "REJECTED", "{\"feedback\":\"" + feedback + "\"}");
-
-            String emailGv = topic.getChuNhiem() != null ? topic.getChuNhiem().getEmail() : null;
-            emailService.guiEmail(
-                    emailGv,
-                    "[RGMS] Yeu cau rut de tai bi tu choi - " + topic.getMaSo(),
-                    "generic",
-                    Map.of(
-                            "title", "Yeu cau rut de tai bi tu choi",
-                            "body", "Yeu cau rut de tai <b>" + topic.getTenDeTai() + "</b> bi tu choi. "
-                                  + "Ly do: " + feedback
-                    )
-            );
+            withdrawRepo.save(entity);
+            DeTai topic = findTopicOrThrow(entity.getTopicId());
+            auditLogWriter.writeNoTransition(topic, actor.getId(), "TU_CHOI_YEU_CAU_RUT", AuditLogWriter.INFO,
+                    AuditLogWriter.meta("lyDo", entity.getFeedback(), "yeuCauRutId", entity.getId()));
+            notifier.toOwner(topic, "QLNCKH - Yêu cầu rút đề tài bị từ chối",
+                    "Yêu cầu rút đề tài [" + topic.getMaSo() + "] không được chấp nhận. Lý do: " + entity.getFeedback());
         }
-        withdrawRepo.save(entity);
         return entity;
-    }
-
-    // -- Helpers --
-
-    private void writeAuditLog(DeTai topic, CustomUserDetails actor,
-                               String hanhDong, String truoc, String sau, String meta) {
-        NguoiDung actorEntity = nguoiDungRepo.findById(actor.getId()).orElse(null);
-        if (actorEntity == null) {
-            log.warn("writeAuditLog: Khong tim thay NguoiDung id={}", actor.getId());
-            return;
-        }
-        auditLogRepo.save(AuditLog.builder()
-                .deTai(topic)
-                .actor(actorEntity)
-                .hanhDong(hanhDong)
-                .trangThaiTruoc(truoc)
-                .trangThaiSau(sau)
-                .meta(meta)
-                .build());
     }
 
     private DeTai findTopicOrThrow(Long topicId) {
         return deTaiRepo.findById(topicId)
-                .orElseThrow(() -> new BusinessException("Khong tim thay de tai #" + topicId + ".", HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new BusinessException("Không tìm thấy đề tài #" + topicId + ".", HttpStatus.NOT_FOUND));
     }
 }

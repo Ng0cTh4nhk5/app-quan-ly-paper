@@ -35,7 +35,10 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<Map<String, Object>> handleBusiness(BusinessException ex) {
-        return respond(ex.getStatus(), ex.getMessage());
+        Map<String, Object> body = new LinkedHashMap<>();
+        if (ex.getErrorCode() != null) body.put("error", ex.getErrorCode());
+        body.put("message", ex.getMessage());
+        return ResponseEntity.status(ex.getStatus()).body(body);
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)

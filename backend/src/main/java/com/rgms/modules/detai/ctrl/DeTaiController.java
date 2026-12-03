@@ -1,5 +1,6 @@
 package com.rgms.modules.detai.ctrl;
 
+import com.rgms.modules.detai.dto.LyDoRequest;
 import com.rgms.modules.detai.dto.DeTaiDetailResponse;
 import com.rgms.modules.detai.dto.HoSoChecklistResponse;
 import com.rgms.modules.detai.dto.DeTaiResponse;
@@ -457,22 +458,36 @@ public class DeTaiController {
         return ResponseEntity.ok(topicService.getCanActions(id, currentUser));
     }
 
-    @PostMapping("/{id}/rut-de-tai")
-    @PreAuthorize("hasRole('GIANG_VIEN')")
-    @Operation(
-            summary = "GV rút đề tài",
-            description = "Chủ nhiệm đề tài rút đề tài ra khỏi quy trình xử lý. Áp dụng cho các trạng thái cho phép rút theo FSM."
-    )
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Rút đề tài thành công",
-                    content = @Content(schema = @Schema(implementation = DeTaiResponse.class))),
-            @ApiResponse(responseCode = "403", description = "Không phải chủ nhiệm đề tài"),
-            @ApiResponse(responseCode = "404", description = "Không tìm thấy đề tài"),
-            @ApiResponse(responseCode = "409", description = "Trạng thái đề tài không cho phép rút")
-    })
-    public ResponseEntity<DeTaiResponse> rutDeTai(
-            @Parameter(description = "ID đề tài cần rút", required = true) @PathVariable Long id,
+    @PostMapping("/{id}/treo")
+    @PreAuthorize("hasRole('NCKH')")
+    @Operation(summary = "NCKH treo đề tài (E02/E05/E06)",
+            description = "Giảng viên không phản hồi: Chờ bổ sung hồ sơ / Chờ chỉnh sửa thuyết minh / Đang lập hợp đồng → Bị treo. Bắt buộc lý do.")
+    public ResponseEntity<DeTaiResponse> treoDeTai(
+            @PathVariable Long id,
+            @Valid @RequestBody LyDoRequest req,
             @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails currentUser) {
-        return ResponseEntity.ok(topicService.gvRutDeTai(id, currentUser.getId()));
+        return ResponseEntity.ok(topicService.nckhTreoDeTai(id, req.getLyDo(), currentUser.getId()));
+    }
+
+    @PostMapping("/{id}/huy")
+    @PreAuthorize("hasRole('NCKH')")
+    @Operation(summary = "NCKH huỷ đề tài đang thực hiện (F-NK-16, E07/E08)",
+            description = "Đang thực hiện → Đã huỷ; nếu đã giải ngân tạm ứng → Chờ hoàn trả tạm ứng (nguồn HUY). Bắt buộc lý do.")
+    public ResponseEntity<DeTaiResponse> huyDeTai(
+            @PathVariable Long id,
+            @Valid @RequestBody LyDoRequest req,
+            @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails currentUser) {
+        return ResponseEntity.ok(topicService.nckhHuyDeTai(id, req.getLyDo(), currentUser.getId()));
+    }
+
+    @PostMapping("/{id}/thu-hoi")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Admin thu hồi đề tài vi phạm học thuật (E18, UC-077)",
+            description = "Bất kỳ trạng thái nào → Bị thu hồi. Bắt buộc lý do.")
+    public ResponseEntity<DeTaiResponse> thuHoiDeTai(
+            @PathVariable Long id,
+            @Valid @RequestBody LyDoRequest req,
+            @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails currentUser) {
+        return ResponseEntity.ok(topicService.adminThuHoi(id, req.getLyDo(), currentUser.getId()));
     }
 }

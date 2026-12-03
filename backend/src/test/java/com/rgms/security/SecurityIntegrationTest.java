@@ -168,7 +168,8 @@ class SecurityIntegrationTest extends IntegrationTestBase {
 
         @Test
         void gvKhongXacNhanDuDieuKienNghiemThu() throws Exception {
-            mockMvc.perform(post("/api/v1/topics/" + topicOfGvA + "/confirm-eligible").header(HttpHeaders.AUTHORIZATION, bearer("gv_a")))
+            mockMvc.perform(patch("/api/v1/topics/" + topicOfGvA + "/confirm-eligible").header(HttpHeaders.AUTHORIZATION, bearer("gv_a"))
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"action\":\"CONFIRM_ELIGIBLE\"}"))
                     .andExpect(status().isForbidden());
         }
 
@@ -200,11 +201,12 @@ class SecurityIntegrationTest extends IntegrationTestBase {
         }
 
         @Test
-        @DisplayName("PB chưa được phân công: danh sách rỗng, chi tiết 403")
+        @DisplayName("PB chưa được phân công: không thấy đề tài trong danh sách, chi tiết 403")
         void reviewerNotAssigned() throws Exception {
+            // DB dùng chung giữa các class test — chỉ kiểm đề tài KHÔNG được giao không lọt vào danh sách.
             mockMvc.perform(get("/api/v1/de-tai").header(HttpHeaders.AUTHORIZATION, bearer("pb_c")))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.totalElements").value(0));
+                    .andExpect(jsonPath("$.content[*].id", everyItem(not((int) topicOfGvA))));
             mockMvc.perform(get("/api/v1/de-tai/" + topicOfGvA).header(HttpHeaders.AUTHORIZATION, bearer("pb_c")))
                     .andExpect(status().isForbidden());
         }

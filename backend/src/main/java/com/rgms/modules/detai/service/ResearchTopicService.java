@@ -1,5 +1,10 @@
 package com.rgms.modules.detai.service;
 
+import com.rgms.shared.security.Roles;
+import com.rgms.modules.detai.repo.WithdrawRequestRepository;
+import com.rgms.modules.budget.service.BudgetAdjustmentService;
+import com.rgms.modules.detai.entity.WithdrawStatus;
+import com.rgms.modules.auditlog.service.AuditLogWriter;
 import com.rgms.exception.BusinessException;
 import com.rgms.exception.ResourceNotFoundException;
 import com.rgms.modules.admin.entity.CycleStatus;
@@ -15,11 +20,10 @@ import com.rgms.modules.detai.fsm.FsmService;
 import com.rgms.modules.detai.fsm.guards.GvDaDongYHopDongGuard;
 import com.rgms.modules.detai.fsm.guards.HoSoHopLeGuard;
 import com.rgms.modules.detai.fsm.guards.TatCaPBDaNopGuard;
-import com.rgms.modules.detai.fsm.guards.ToPhanBienHopLeGuard;
 import com.rgms.modules.detai.mapper.DeTaiMapper;
 import com.rgms.modules.detai.security.TopicAccessPolicy;
 import com.rgms.modules.detai.repo.*;
-import com.rgms.modules.email.EmailService;
+import com.rgms.modules.email.TopicNotifier;
 import com.rgms.modules.files.mapper.TaiLieuMapper;
 import com.rgms.modules.files.repo.TaiLieuRepository;
 import com.rgms.modules.files.service.FileUploadService;
@@ -92,13 +96,15 @@ public class ResearchTopicService {
     private final DeTaiMapper                   deTaiMapper;
     private final TaiLieuMapper                 taiLieuMapper;
     private final FileUploadService             fileUploadService;
-    private final EmailService                  emailService;
+    private final TopicNotifier                 topicNotifier;
     // FSM guards — gọi ở đầu nghiệp vụ, trước mọi side-effect
     private final HoSoHopLeGuard                hoSoHopLeGuard;
-    private final ToPhanBienHopLeGuard          toPhanBienHopLeGuard;
     private final TatCaPBDaNopGuard             tatCaPBDaNopGuard;
     private final GvDaDongYHopDongGuard         gvDaDongYHopDongGuard;
     private final TopicAccessPolicy             topicAccessPolicy;
+    private final AuditLogWriter                auditLogWriter;
+    private final WithdrawRequestRepository     withdrawRequestRepository;
+    private final BudgetAdjustmentService       budgetAdjustmentService;
 
     // 1. TẠO ĐỀ TÀI → DRAFT
     public DeTaiResponse taoDeTai(TaoDeTaiRequest req, Long gvId) {
@@ -119,7 +125,7 @@ public class ResearchTopicService {
         dt.setStatus(TopicState.DRAFT); dt.setChuNhiem(gv);
         dt.setKyNckh(ky); dt.setDonVi(gv.getDonVi()); dt.setChuongTrinh(chuongTrinh);
         DeTai saved = deTaiRepository.save(dt);
-        recordAudit(saved, "TAO_DE_TAI", gvId, null, TopicState.DRAFT.name(), "Khởi tạo nháp");
+        auditLogWriter.write(saved, gvId, "TAO_DE_TAI", AuditLogWriter.INFO, null, TopicState.DRAFT.name(), null);
         return deTaiMapper.toResponse(saved);
     }
 
@@ -133,8 +139,7 @@ public class ResearchTopicService {
         dt.setMoTa(req.getMoTa());
         dt.setLinhVuc(req.getLinhVuc());
         DeTai saved = deTaiRepository.save(dt);
-        recordAudit(saved, "CAP_NHAT_DE_TAI", gvId, TopicState.DRAFT.name(), TopicState.DRAFT.name(),
-                "Cập nhật thông tin cơ bản");
+        auditLogWriter.writeNoTransition(saved, gvId, "CAP_NHAT_DE_TAI", AuditLogWriter.INFO, null);
         return deTaiMapper.toResponse(saved);
     }
 
@@ -193,7 +198,8 @@ public class ResearchTopicService {
         pb.setDeTai(dt); pb.setHoTen(req.getHoTen().trim());
         pb.setEmail(trimToNull(req.getEmail())); pb.setCoQuan(trimToNull(req.getCoQuan()));
         PhanBienDeXuat sv = phanBienDeXuatRepository.save(pb);
-        recordAudit(dt, "THEM_PHAN_BIEN_DE_XUAT", gvId, null, null, "Thêm PB: " + sv.getHoTen());
+        auditLogWriter.writeNoTransition(dt, gvId, "THEM_PHAN_BIEN_DE_XUAT", AuditLogWriter.INFO,
+                AuditLogWriter.meta("hoTen", sv.getHoTen()));
         return toPhanBienDeXuatResponse(sv);
     }
 
@@ -244,14 +250,16 @@ public class ResearchTopicService {
         return deTaiMapper.toResponse(saved);
     }
     // ══════════════════════════════════════════════════════════════════════════
-    // 9. TỪ CHỐI HỒ SƠ: DANG_XEM_XET → BI_TU_CHOI  [FSM: PNCKH_TU_CHOI]
+    // 9. TỪ CHỐI HỒ SƠ: DANG_XEM_XET → BI_TU_CHOI  [FSM: PNCKH_TU_CHOI_HO_SO]
     // ══════════════════════════════════════════════════════════════════════════
     public DeTaiResponse tuChoiHoSo(Long id, TuChoiHoSoRequest req, Long nckhId) {
         requireRole(loadUser(nckhId), ROLE_NCKH);
         requireState(loadDeTai(id), TopicState.DANG_XEM_XET_BOI_PNCKH);
-        DeTai saved = fsmService.transition(id, TopicEvent.PNCKH_TU_CHOI, nckhId);
+        String lyDo = requireText(req.getLyDo(), "Lý do từ chối là bắt buộc.");
+        DeTai saved = fsmService.transition(id, TopicEvent.PNCKH_TU_CHOI_HO_SO, nckhId,
+                AuditLogWriter.meta("lyDo", lyDo));
         notifyOwner(saved, "QLNCKH - Hồ sơ bị từ chối",
-                "Hồ sơ bị từ chối ở bước sơ thẩm. Lý do: " + req.getLyDo().trim());
+                "Hồ sơ bị từ chối ở bước sơ thẩm. Lý do: " + lyDo);
         return deTaiMapper.toResponse(saved);
     }
 
@@ -263,9 +271,16 @@ public class ResearchTopicService {
         DeTai dt = loadDeTai(id);
         requireState(dt, TopicState.DANG_XEM_XET_BOI_PNCKH);
 
+        // GĐ 1.4 GUARD-3: hồ sơ hợp lệ và đầy đủ theo Quy định hồ sơ (giai đoạn đăng ký)
+        if (!hoSoRequirementService.buildChecklist(dt, DocumentStage.DANG_KY).isDaDuDieuKien())
+            throw new BusinessException("Hồ sơ chưa đủ tài liệu bắt buộc, chưa thể lập tổ phản biện.",
+                    HttpStatus.UNPROCESSABLE_ENTITY);
+        // GĐ 1.4 GUARD-4: ít nhất 1 thành viên (BR-07)
         Set<Long> ids = new HashSet<>(req.getThanhVienIds());
         if (ids.isEmpty())
             throw new BusinessException("Danh sách thành viên PB không được rỗng.", HttpStatus.BAD_REQUEST);
+        if (req.getDeadlineNop() == null || req.getDeadlineNop().isBefore(LocalDate.now()))
+            throw new BusinessException("Hạn nộp phản biện phải từ hôm nay trở đi.", HttpStatus.BAD_REQUEST);
         if (toPhanBienRepository.existsByDeTaiId(id))
             throw new BusinessException("Đề tài đã được lập tổ phản biện.", HttpStatus.CONFLICT);
 
@@ -287,7 +302,6 @@ public class ResearchTopicService {
             thanhVienToPhanBienRepository.save(tv);
         });
 
-        toPhanBienHopLeGuard.check(id, nckhId);   // GĐ 1.4 GUARD-4
         DeTai saved = fsmService.transition(id, TopicEvent.PNCKH_LAP_TO_PB, nckhId);
         members.forEach(m -> notifyUser(m, saved, "QLNCKH - Mời phản biện đề tài",
                 "Thầy/cô được phân công phản biện. Hạn nộp: " + req.getDeadlineNop() + "."));
@@ -313,14 +327,14 @@ public class ResearchTopicService {
         requireBeforeDeadline(tv.getToPhanBien().getDeadlineNop(), "Đã quá hạn nộp kết quả phản biện.");
         tv.setKetQua(kq); tv.setNhanXet(req.getNhanXet().trim()); tv.setNgayNop(LocalDateTime.now());
         thanhVienToPhanBienRepository.save(tv);
-        recordAudit(dt, "PB_NOP_KET_QUA", pbId, TopicState.DANG_PHAN_BIEN.name(), TopicState.DANG_PHAN_BIEN.name(),
-                "Thành viên PB nộp kết quả: " + kq);
+        auditLogWriter.writeNoTransition(dt, pbId, "NOP_KET_QUA_PHAN_BIEN", AuditLogWriter.INFO,
+                AuditLogWriter.meta("ketQua", kq));
         notifyNckh("QLNCKH - Thành viên PB đã nộp kết quả", dt, "Một thành viên tổ PB đã nộp kết quả đánh giá.");
         return deTaiMapper.toResponse(dt);
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // 12. XÉT DUYỆT KQ PB  [FSM: PNCKH_ACCEPT_PB | PNCKH_YEU_CAU_SUA_TM | PNCKH_TU_CHOI]
+    // 12. XÉT DUYỆT KQ PB  [FSM: PNCKH_ACCEPT_PB | PNCKH_YEU_CAU_SUA_TM | PNCKH_TU_CHOI_SAU_PB]
     // ══════════════════════════════════════════════════════════════════════════
     public DeTaiResponse xetDuyetPB(Long id, XetDuyetPBRequest req, Long nckhId) {
         requireRole(loadUser(nckhId), ROLE_NCKH);
@@ -357,9 +371,12 @@ public class ResearchTopicService {
             return deTaiMapper.toResponse(saved);
         }
 
+        String lyDo = requireText(req.getGhiChu(), "Lý do từ chối là bắt buộc.");
         tpb.setKetQuaTongHop(KQ_TU_CHOI); toPhanBienRepository.save(tpb);
-        DeTai saved = fsmService.transition(id, TopicEvent.PNCKH_TU_CHOI, nckhId);
-        notifyOwner(saved, "QLNCKH - Đề tài bị từ chối sau PB", "Đề tài bị từ chối sau xét duyệt kết quả PB.");
+        DeTai saved = fsmService.transition(id, TopicEvent.PNCKH_TU_CHOI_SAU_PB, nckhId,
+                AuditLogWriter.meta("lyDo", lyDo));
+        notifyOwner(saved, "QLNCKH - Đề tài bị từ chối sau PB",
+                "Đề tài bị từ chối sau xét duyệt kết quả phản biện. Lý do: " + lyDo);
         return deTaiMapper.toResponse(saved);
     }
 
@@ -377,6 +394,7 @@ public class ResearchTopicService {
             throw new BusinessException("Vui lòng upload thuyết minh đã chỉnh sửa trước khi nộp lại.", HttpStatus.BAD_REQUEST);
         fb.setTrangThai(FB_DA_XU_LY); feedbackRepository.save(fb);
         DeTai saved = fsmService.transition(id, TopicEvent.GV_NOP_SUA_TM, gvId);
+        moVongPhanBienMoi(saved);
         notifyNckh("QLNCKH - GV đã nộp lại thuyết minh", saved, "Giảng viên đã nộp lại TM chỉnh sửa.");
         return deTaiMapper.toResponse(saved);
     }
@@ -390,16 +408,32 @@ public class ResearchTopicService {
         requireState(dt, TopicState.DANG_LAP_HOP_DONG);
         if (req.getNgayKetThuc().isBefore(req.getNgayBatDau()))
             throw new BusinessException("Ngày kết thúc không được trước ngày bắt đầu.", HttpStatus.BAD_REQUEST);
-        if (hopDongRepository.existsByDeTaiId(id))
-            throw new BusinessException("Đề tài đã có hợp đồng.", HttpStatus.CONFLICT);
-        HopDong hd = new HopDong();
-        hd.setDeTaiId(dt.getId()); hd.setKinhPhi(req.getKinhPhi());
+        // Lần đầu: tạo dự thảo. Khi GV đã góp ý (YEU_CAU_SUA): NCKH sửa lại dự thảo trên chính bản ghi đó.
+        HopDong hd = hopDongRepository.findByDeTaiId(id).orElse(null);
+        boolean laSuaDoi = hd != null;
+        if (laSuaDoi && !HD_YEU_CAU_SUA.equals(hd.getTrangThaiHopDong()))
+            throw new BusinessException("Hợp đồng đang ở trạng thái [" + hd.getTrangThaiHopDong()
+                    + "], chỉ sửa được khi giảng viên yêu cầu sửa.", HttpStatus.CONFLICT);
+        if (hd == null) {
+            hd = new HopDong();
+            hd.setDeTaiId(dt.getId());
+        }
+        hd.setKinhPhi(req.getKinhPhi());
         hd.setNgayBatDau(req.getNgayBatDau()); hd.setNgayKetThuc(req.getNgayKetThuc());
         hd.setTyLeTamUng(req.getTyLeTamUng()); hd.setTrangThaiHopDong(HD_CHO_PHAN_HOI);
         hopDongRepository.save(hd);
-        recordAudit(dt, "SOAN_HOP_DONG", nckhId, TopicState.DANG_LAP_HOP_DONG.name(),
-                TopicState.DANG_LAP_HOP_DONG.name(), "Phòng NCKH soạn dự thảo hợp đồng");
-        notifyOwner(dt, "QLNCKH - Có dự thảo hợp đồng", "Phòng NCKH đã soạn dự thảo hợp đồng, vui lòng xem xét.");
+        if (laSuaDoi) {
+            // Góp ý của GV đã được xử lý trong bản dự thảo mới
+            feedbackRepository.findFirstByDeTaiIdAndLoaiAndTrangThaiOrderByCreatedAtDesc(id, FB_HOP_DONG, FB_CHO_XU_LY)
+                    .ifPresent(f -> { f.setTrangThai(FB_DA_XU_LY); feedbackRepository.save(f); });
+        }
+        dt.setGvDaDongYHopDong(false);
+        auditLogWriter.writeNoTransition(dt, nckhId, "SOAN_HOP_DONG", AuditLogWriter.INFO,
+                AuditLogWriter.meta("suaDoi", laSuaDoi, "kinhPhi", req.getKinhPhi(),
+                        "tyLeTamUng", req.getTyLeTamUng()));
+        notifyOwner(dt, "QLNCKH - Có dự thảo hợp đồng", laSuaDoi
+                ? "Phòng NCKH đã sửa dự thảo hợp đồng theo góp ý, vui lòng xem lại."
+                : "Phòng NCKH đã soạn dự thảo hợp đồng, vui lòng xem xét.");
         return deTaiMapper.toResponse(dt);
     }
 
@@ -417,8 +451,7 @@ public class ResearchTopicService {
         if (Boolean.TRUE.equals(req.getDongY())) {
             hd.setTrangThaiHopDong(HD_CHO_KY); hopDongRepository.save(hd);
             dt.setGvDaDongYHopDong(true); deTaiRepository.save(dt);
-            recordAudit(dt, "GV_DONG_Y_HOP_DONG", gvId, TopicState.DANG_LAP_HOP_DONG.name(),
-                    TopicState.DANG_LAP_HOP_DONG.name(), "GV đồng ý dự thảo HĐ");
+            auditLogWriter.writeNoTransition(dt, gvId, "GV_DONG_Y_HOP_DONG", AuditLogWriter.INFO, null);
             notifyNckh("QLNCKH - GV đã đồng ý dự thảo HĐ", dt, "Giảng viên đồng ý, có thể tiến hành ký HĐ.");
             return deTaiMapper.toResponse(dt);
         }
@@ -430,8 +463,8 @@ public class ResearchTopicService {
         fb.setDeTaiId(dt.getId()); fb.setLoai(FB_HOP_DONG); fb.setNoiDung(gc);
         fb.setTrangThai(FB_CHO_XU_LY); fb.setNguoiTaoId(gvId);
         feedbackRepository.save(fb);
-        recordAudit(dt, "GV_PHAN_HOI_HOP_DONG", gvId, TopicState.DANG_LAP_HOP_DONG.name(),
-                TopicState.DANG_LAP_HOP_DONG.name(), gc);
+        auditLogWriter.writeNoTransition(dt, gvId, "GV_PHAN_HOI_HOP_DONG", AuditLogWriter.INFO,
+                AuditLogWriter.meta("noiDung", gc));
         notifyNckh("QLNCKH - GV có góp ý dự thảo HĐ", dt, "GV có góp ý: " + gc);
         return deTaiMapper.toResponse(dt);
     }
@@ -449,27 +482,58 @@ public class ResearchTopicService {
         String path = fileUploadService.saveContractScan(fileScan, id);
         hd.setFileScanPath(path); hd.setNgayKy(ngayKy); hd.setTrangThaiHopDong(HD_DA_KY);
         hopDongRepository.save(hd);
-        DeTai saved = fsmService.transition(id, TopicEvent.HAI_BEN_KY_HD, nckhId);
+        // Hợp đồng đã ký là nguồn của kinh phí và thời gian thực hiện đề tài (hạn mức tạm ứng, gia hạn…)
+        dt.setKinhPhi(hd.getKinhPhi());
+        dt.setNgayBatDau(hd.getNgayBatDau());
+        dt.setNgayKetThuc(hd.getNgayKetThuc());
+        budgetAdjustmentService.taoDuToanGoc(id, hd.getKinhPhi()); // dự toán gốc = version 1 (GĐ 1.7b)
+        DeTai saved = fsmService.transition(id, TopicEvent.HAI_BEN_KY_HD, nckhId,
+                AuditLogWriter.meta("ngayKy", ngayKy == null ? null : ngayKy.toString()));
         notifyOwner(saved, "QLNCKH - Đề tài đã ký hợp đồng",
                 "Chúc mừng, đề tài đã ký HĐ và chuyển sang giai đoạn thực hiện.");
         return deTaiMapper.toResponse(saved);
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // 17. GV RÚT ĐỀ TÀI  [FSM: GV_RUT]
+    // 17. NCKH TREO THỦ CÔNG (E02/E05/E06)  [FSM: PNCKH_TREO]
     // ══════════════════════════════════════════════════════════════════════════
-    public DeTaiResponse gvRutDeTai(Long id, Long gvId) {
-        requireRole(loadUser(gvId), ROLE_GIANG_VIEN);
-        requireOwner(loadDeTai(id), gvId);
-        DeTai saved = fsmService.transition(id, TopicEvent.GV_RUT, gvId);
+    public DeTaiResponse nckhTreoDeTai(Long id, String lyDo, Long nckhId) {
+        requireRole(loadUser(nckhId), ROLE_NCKH);
+        String ld = requireText(lyDo, "Lý do treo đề tài là bắt buộc.");
+        DeTai saved = fsmService.transition(id, TopicEvent.PNCKH_TREO, nckhId, AuditLogWriter.meta("lyDo", ld));
+        notifyOwner(saved, "QLNCKH - Đề tài bị tạm treo",
+                "Đề tài [" + saved.getMaSo() + "] đã bị Phòng NCKH chuyển sang trạng thái tạm treo. Lý do: " + ld);
         return deTaiMapper.toResponse(saved);
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // 18. SCHEDULER: AUTO TREO  [FSM: HE_THONG_TREO]
+    // 18. NCKH HUỶ ĐỀ TÀI ĐANG THỰC HIỆN (E07/E08, F-NK-16)  [FSM: PNCKH_HUY_DE_TAI]
     // ══════════════════════════════════════════════════════════════════════════
-    public DeTai autoTreoDeTai(Long id, Long systemActorId) {
-        return fsmService.transition(id, TopicEvent.HE_THONG_TREO, systemActorId);
+    public DeTaiResponse nckhHuyDeTai(Long id, String lyDo, Long nckhId) {
+        requireRole(loadUser(nckhId), ROLE_NCKH);
+        String ld = requireText(lyDo, "Lý do huỷ đề tài là bắt buộc.");
+        DeTai saved = fsmService.transition(id, TopicEvent.PNCKH_HUY_DE_TAI, nckhId, AuditLogWriter.meta("lyDo", ld));
+        notifyOwner(saved, "QLNCKH - Đề tài bị huỷ",
+                "Đề tài [" + saved.getMaSo() + "] đã bị hủy bỏ theo quyết định của Phòng NCKH. Lý do: " + ld);
+        if (saved.getStatus() == TopicState.CHO_HOAN_TRA_TAM_UNG) {
+            notifyRole(Roles.KE_TOAN, saved, "QLNCKH - Cần thu hồi tạm ứng",
+                    "Đề tài [" + saved.getMaSo() + "] đã bị hủy bỏ nhưng đã thực hiện tạm ứng. "
+                            + "Vui lòng xử lý thu hồi kinh phí.");
+        }
+        return deTaiMapper.toResponse(saved);
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 18b. ADMIN THU HỒI DO VI PHẠM HỌC THUẬT (E18)  [FSM: ADMIN_THU_HOI]
+    // ══════════════════════════════════════════════════════════════════════════
+    public DeTaiResponse adminThuHoi(Long id, String lyDo, Long adminId) {
+        requireRole(loadUser(adminId), Roles.ADMIN);
+        String ld = requireText(lyDo, "Lý do thu hồi là bắt buộc.");
+        DeTai saved = fsmService.transition(id, TopicEvent.ADMIN_THU_HOI, adminId, AuditLogWriter.meta("lyDo", ld));
+        notifyOwner(saved, "QLNCKH - Đề tài bị thu hồi",
+                "Đề tài [" + saved.getMaSo() + "] đã bị thu hồi do vi phạm học thuật. Lý do: " + ld);
+        notifyNckh("QLNCKH - Đề tài bị thu hồi", saved, "Đề tài đã bị Quản trị viên thu hồi. Lý do: " + ld);
+        return deTaiMapper.toResponse(saved);
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
@@ -490,7 +554,7 @@ public class ResearchTopicService {
                 && hoSoRequirementService.buildChecklist(dt, DocumentStage.DANG_KY).isDaDuDieuKien();
         HopDong hd = hopDongRepository.findByDeTaiId(deTaiId).orElse(null);
         String hdStatus = hd != null ? hd.getTrangThaiHopDong() : null;
-        boolean gvDaDongY = Set.of(HD_CHO_KY, HD_DA_KY).contains(hdStatus);
+        boolean gvDaDongY = hdStatus != null && Set.of(HD_CHO_KY, HD_DA_KY).contains(hdStatus);
         boolean hasHdFeedback = feedbackRepository
                 .findFirstByDeTaiIdAndLoaiAndTrangThaiOrderByCreatedAtDesc(deTaiId, FB_HOP_DONG, FB_CHO_XU_LY)
                 .isPresent();
@@ -509,46 +573,67 @@ public class ResearchTopicService {
             }
         }
 
+        boolean isGvOwner = ROLE_GIANG_VIEN.equals(role) && isOwner;
+        boolean isNckh = ROLE_NCKH.equals(role);
+        boolean coYeuCauRutDangCho = withdrawRequestRepository
+                .existsByTopicIdAndStatus(deTaiId, WithdrawStatus.PENDING);
+
         Map<String, Boolean> actions = new LinkedHashMap<>();
-        actions.put("guiHoSo", ROLE_GIANG_VIEN.equals(role) && isOwner
-                && ((state == TopicState.DRAFT && hoSoDangKyDu)
-                    || (state == TopicState.CHO_CHINH_SUA_THUYET_MINH && hasTM)));
-        actions.put("boSungHoSo", ROLE_GIANG_VIEN.equals(role) && isOwner
-                && state == TopicState.CHO_BO_SUNG_HO_SO);
-        actions.put("xoaTaiLieu", ROLE_GIANG_VIEN.equals(role) && isOwner
-                && state == TopicState.DRAFT);
-        actions.put("xemHopDong", ROLE_GIANG_VIEN.equals(role) && isOwner
+        actions.put("guiHoSo", isGvOwner && hoSoDangKyDu && can(dt, TopicEvent.GV_GUI_HO_SO));
+        actions.put("nopLaiThuyetMinh", isGvOwner && hasTM && can(dt, TopicEvent.GV_NOP_SUA_TM));
+        actions.put("boSungHoSo", isGvOwner && can(dt, TopicEvent.GV_NOP_BO_SUNG));
+        actions.put("xoaTaiLieu", isGvOwner && state == TopicState.DRAFT);
+        actions.put("xemHopDong", isGvOwner
                 && Set.of(TopicState.DANG_LAP_HOP_DONG, TopicState.DANG_THUC_HIEN).contains(state));
-        actions.put("tiepNhan", ROLE_NCKH.equals(role)
-                && state == TopicState.CHO_PNCKH_XEM_XET);
-        actions.put("yeuCauBoSung", ROLE_NCKH.equals(role)
-                && state == TopicState.DANG_XEM_XET_BOI_PNCKH);
-        actions.put("tuChoiHoSo", ROLE_NCKH.equals(role)
-                && state == TopicState.DANG_XEM_XET_BOI_PNCKH);
-        actions.put("lapToPhanBien", ROLE_NCKH.equals(role)
-                && state == TopicState.DANG_XEM_XET_BOI_PNCKH);
+        actions.put("tiepNhan", isNckh && can(dt, TopicEvent.PNCKH_TIEP_NHAN));
+        actions.put("yeuCauBoSung", isNckh && can(dt, TopicEvent.PNCKH_YEU_CAU_BO_SUNG));
+        actions.put("tuChoiHoSo", isNckh && can(dt, TopicEvent.PNCKH_TU_CHOI_HO_SO));
+        actions.put("lapToPhanBien", isNckh && can(dt, TopicEvent.PNCKH_LAP_TO_PB));
         actions.put("nopKetQuaPB", ROLE_TO_PHAN_BIEN.equals(role)
                 && state == TopicState.DANG_PHAN_BIEN && isPbMember && pbChuaNop);
-        actions.put("xetDuyetPB", ROLE_NCKH.equals(role)
-                && state == TopicState.DANG_PHAN_BIEN && hasPbMembers);
-        actions.put("soanHopDong", ROLE_NCKH.equals(role)
-                && state == TopicState.DANG_LAP_HOP_DONG
-                && (hdStatus == null || Set.of("CHUA_SOAN", "CAN_SUA", HD_YEU_CAU_SUA).contains(hdStatus)));
-        actions.put("kyHopDong", ROLE_NCKH.equals(role)
-                && state == TopicState.DANG_LAP_HOP_DONG
+        actions.put("xetDuyetPB", isNckh && hasPbMembers && can(dt, TopicEvent.PNCKH_ACCEPT_PB));
+        actions.put("soanHopDong", isNckh && state == TopicState.DANG_LAP_HOP_DONG
+                && (hdStatus == null || HD_YEU_CAU_SUA.equals(hdStatus)));
+        actions.put("kyHopDong", isNckh && can(dt, TopicEvent.HAI_BEN_KY_HD)
                 && HD_CHO_KY.equals(hdStatus) && gvDaDongY && !hasHdFeedback);
-        actions.put("dongYHopDong", ROLE_GIANG_VIEN.equals(role) && isOwner
-                && state == TopicState.DANG_LAP_HOP_DONG
-                && Set.of("CHO_GV_XEM", HD_CHO_PHAN_HOI).contains(hdStatus)
-                && !gvDaDongY && !hasHdFeedback);
-        actions.put("rutDeTai", ROLE_GIANG_VIEN.equals(role) && isOwner
-                && Set.of(TopicState.DRAFT, TopicState.CHO_PNCKH_XEM_XET,
-                    TopicState.DANG_XEM_XET_BOI_PNCKH, TopicState.CHO_BO_SUNG_HO_SO).contains(state));
+        actions.put("dongYHopDong", isGvOwner && state == TopicState.DANG_LAP_HOP_DONG
+                && HD_CHO_PHAN_HOI.equals(hdStatus));
+        // F-GV-13: GV gửi yêu cầu rút (NCKH xác nhận) — trước Cho_Nghiem_Thu, chưa có yêu cầu đang chờ
+        actions.put("rutDeTai", isGvOwner && can(dt, TopicEvent.NCKH_XAC_NHAN_RUT) && !coYeuCauRutDangCho);
+        actions.put("treoDeTai", isNckh && can(dt, TopicEvent.PNCKH_TREO));
+        actions.put("huyDeTai", isNckh && can(dt, TopicEvent.PNCKH_HUY_DE_TAI));
+        actions.put("thuHoi", Roles.ADMIN.equals(role) && can(dt, TopicEvent.ADMIN_THU_HOI));
 
         return actions;
     }
 
-    // â”€â”€ Private helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Private helpers ──────────────────────────────────────────────────────
+
+    private boolean can(DeTai dt, TopicEvent event) {
+        return fsmService.canTransition(dt, event);
+    }
+
+    /**
+     * T08 → quay lại phản biện: mở vòng mới. Kết quả vòng trước không còn giá trị (TatCaPBDaNopGuard
+     * phải chờ đánh giá trên thuyết minh đã sửa). Hạn nộp vòng mới = độ dài vòng đầu (tối thiểu 7 ngày).
+     */
+    private void moVongPhanBienMoi(DeTai dt) {
+        ToPhanBien tpb = toPhanBienRepository.findByDeTaiId(dt.getId()).orElse(null);
+        if (tpb == null) return;
+        long soNgay = tpb.getCreatedAt() == null ? 14
+                : Math.max(7, java.time.temporal.ChronoUnit.DAYS.between(tpb.getCreatedAt().toLocalDate(), tpb.getDeadlineNop()));
+        LocalDate hanMoi = LocalDate.now().plusDays(soNgay);
+        tpb.setDeadlineNop(hanMoi);
+        tpb.setKetQuaTongHop(KQ_CHUA_CO);
+        toPhanBienRepository.save(tpb);
+        List<ThanhVienToPhanBien> members = thanhVienToPhanBienRepository.findByToPhanBien_Id(tpb.getId());
+        members.forEach(tv -> {
+            tv.setKetQua(KQ_CHUA_NOP); tv.setNhanXet(null); tv.setNgayNop(null);
+            thanhVienToPhanBienRepository.save(tv);
+            notifyUser(tv.getNguoiDung(), dt, "QLNCKH - Phản biện lại thuyết minh đã chỉnh sửa",
+                    "Giảng viên đã nộp lại thuyết minh. Thầy/cô vui lòng phản biện lại trước " + hanMoi + ".");
+        });
+    }
 
     private String generateMaSo() {
         long seq = deTaiRepository.nextMaSoSequence();
@@ -623,46 +708,20 @@ public class ResearchTopicService {
         return LocalDateTime.of(date, LocalTime.MAX.withNano(0));
     }
 
-    private void recordAudit(DeTai dt, String action, Long actorId,
-                              String prevState, String nextState, String note) {
-        AuditLog log = new AuditLog();
-        log.setDeTai(dt);
-        log.setHanhDong(action);
-        NguoiDung actor = new NguoiDung(); actor.setId(actorId);
-        log.setActor(actor);
-        log.setTrangThaiTruoc(prevState);
-        log.setTrangThaiSau(nextState);
-        log.setMeta(note);
-        auditLogRepository.save(log);
-    }
-
-    private Map<Long, String> loadActorNames(List<AuditLog> logs) {
-        Set<Long> actorIds = logs.stream()
-                .filter(l -> l.getActor() != null)
-                .map(l -> l.getActor().getId())
-                .collect(Collectors.toSet());
-        if (actorIds.isEmpty()) return Collections.emptyMap();
-        return nguoiDungRepository.findByIdIn(actorIds).stream()
-                .collect(Collectors.toMap(NguoiDung::getId, NguoiDung::getHoTen));
-    }
-
     private void notifyNckh(String subject, DeTai dt, String msg) {
-        nguoiDungRepository.findByVaiTro(ROLE_NCKH)
-                .forEach(u -> notifyUser(u, dt, subject, msg));
+        topicNotifier.toRole(ROLE_NCKH, dt, subject, msg);
+    }
+
+    private void notifyRole(String role, DeTai dt, String subject, String msg) {
+        topicNotifier.toRole(role, dt, subject, msg);
     }
 
     private void notifyOwner(DeTai dt, String subject, String msg) {
-        if (dt.getChuNhiem() != null) notifyUser(dt.getChuNhiem(), dt, subject, msg);
+        topicNotifier.toOwner(dt, subject, msg);
     }
 
     private void notifyUser(NguoiDung recipient, DeTai dt, String subject, String msg) {
-        Map<String, Object> vars = new LinkedHashMap<>();
-        vars.put("recipientName", recipient.getHoTen());
-        vars.put("title", subject);
-        vars.put("message", msg);
-        vars.put("maSo", dt.getMaSo());
-        vars.put("tenDeTai", dt.getTenDeTai());
-        emailService.guiEmail(recipient.getEmail(), subject, "generic", vars);
+        topicNotifier.toUser(recipient, dt, subject, msg);
     }
 
     private String trimToNull(String v) {

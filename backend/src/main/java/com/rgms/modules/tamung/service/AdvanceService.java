@@ -2,11 +2,12 @@ package com.rgms.modules.tamung.service;
 
 import com.rgms.modules.detai.security.TopicAccessPolicy;
 import com.rgms.exception.BusinessException;
-import com.rgms.modules.detai.entity.AuditLog;
+import com.rgms.modules.auditlog.service.AuditLogWriter;
 import com.rgms.modules.detai.entity.DeTai;
-import com.rgms.modules.detai.repo.AuditLogRepository;
+import com.rgms.modules.detai.entity.HopDong;
 import com.rgms.modules.detai.repo.DeTaiRepository;
-import com.rgms.modules.email.EmailService;
+import com.rgms.modules.detai.repo.HopDongRepository;
+import com.rgms.modules.email.TopicNotifier;
 import com.rgms.modules.nguoidung.entity.NguoiDung;
 import com.rgms.modules.nguoidung.repository.NguoiDungRepository;
 import com.rgms.modules.tamung.dto.*;
@@ -15,6 +16,7 @@ import com.rgms.modules.tamung.entity.AdvanceStatus;
 import com.rgms.modules.tamung.repo.AdvanceRequestRepository;
 import com.rgms.shared.enums.TopicState;
 import com.rgms.shared.security.CustomUserDetails;
+import com.rgms.shared.security.Roles;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -24,7 +26,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 
 /**
  * AdvanceService — Nghiệp vụ tạm ứng kinh phí (Module 1A).
@@ -36,8 +37,12 @@ import java.util.Map;
  *   4. Kiểm tra ownership → 403
  *   5. Business rule → 400 hoặc 409
  *   6. Mutation
- *   7. AuditLog (TODO: inject AuditLogService khi sẵn sàng)
- *   8. Notification (TODO: inject NotificationService khi sẵn sàng)
+ *   7. AuditLog (AuditLogWriter — TAO_TAM_UNG / DUYET_TAM_UNG / TU_CHOI_TAM_UNG)
+ *   8. Email (TopicNotifier, gửi sau commit)
+ *
+ * Hạn mức (F-GV-10 GUARD-3, BR-02/BR-05): đã giải ngân + đề nghị mới ≤ HopDong.tyLeTamUng × DeTai.kinhPhi.
+ * DeTai.kinhPhi được ghi khi hai bên ký hợp đồng. Cộng dồn tong_tam_ung_da_giai_ngan được bảo vệ bởi
+ * optimistic lock (@Version) của DeTai.
  */
 @Slf4j
 @Service
@@ -45,15 +50,13 @@ import java.util.Map;
 @Transactional
 public class AdvanceService {
 
-    // Ty le tam ung toi da mac dinh neu chua co SystemConfig
-    private static final BigDecimal DEFAULT_MAX_ADVANCE_RATE = new BigDecimal("0.70");
-
     private final AdvanceRequestRepository advanceRepo;
     private final DeTaiRepository          deTaiRepo;
-    private final AuditLogRepository       auditLogRepo;
+    private final HopDongRepository        hopDongRepo;
     private final NguoiDungRepository      nguoiDungRepo;
-    private final EmailService             emailService;
-    private final TopicAccessPolicy topicAccessPolicy;
+    private final AuditLogWriter           auditLogWriter;
+    private final TopicNotifier            notifier;
+    private final TopicAccessPolicy        topicAccessPolicy;
 
     // ─── PUBLIC API ───────────────────────────────────────────────────────────
 
@@ -108,19 +111,14 @@ public class AdvanceService {
                     + "Vui lòng chờ kết quả trước khi tạo đề nghị mới.");
         });
 
-        // ─── Guard 5: Hạn mức tạm ứng ────────────────────────────────────────
-        BigDecimal kinhPhi = topic.getKinhPhi() != null ? topic.getKinhPhi() : BigDecimal.ZERO;
-        BigDecimal maxAmount = kinhPhi.multiply(DEFAULT_MAX_ADVANCE_RATE);
-        BigDecimal daGiaiNgan = topic.getTongTamUngDaGiaiNgan() != null
-                ? topic.getTongTamUngDaGiaiNgan() : BigDecimal.ZERO;
-        BigDecimal conLai = maxAmount.subtract(daGiaiNgan);
-
+        // ─── Guard 5: Hạn mức tạm ứng (GUARD-3) ───────────────────────────────
+        if (req.amount() == null || req.amount().signum() <= 0) {
+            throw new BusinessException("Số tiền tạm ứng phải lớn hơn 0.");
+        }
+        BigDecimal conLai = hanMucConLai(topic);
         if (req.amount().compareTo(conLai) > 0) {
-            throw new BusinessException(
-                    String.format("Số tiền tạm ứng vượt hạn mức. Hạn mức còn lại: %,.0f VNĐ "
-                            + "(tối đa %d%% kinh phí hợp đồng, đã giải ngân %,.0f VNĐ).",
-                            conLai, DEFAULT_MAX_ADVANCE_RATE.multiply(BigDecimal.valueOf(100)).intValue(),
-                            daGiaiNgan));
+            throw new BusinessException(String.format(
+                    "Số tiền tạm ứng vượt hạn mức. Hạn mức còn lại: %,.0f VNĐ.", conLai));
         }
 
         // ─── Mutation ─────────────────────────────────────────────────────────
@@ -133,21 +131,11 @@ public class AdvanceService {
         entity.setStatus(AdvanceStatus.CHO_DUYET);
         advanceRepo.save(entity);
 
-        // AuditLog
-        writeAuditLog(topic, actor, "GV_TAO_TAM_UNG", null, null,
-                "{\"amount\":" + req.amount() + ",\"dot\":" + nextDot + "}");
-
-        // Email Ke toan
-        emailService.guiEmail(
-                "ke.toan@rgms.edu.vn",
-                "[RGMS] De nghi tam ung moi can duyet - " + topic.getMaSo(),
-                "generic",
-                Map.of(
-                        "title", "De nghi tam ung moi",
-                        "body", "De tai <b>" + topic.getTenDeTai() + "</b> co de nghi tam ung dot "
-                              + nextDot + " can duyet."
-                )
-        );
+        auditLogWriter.writeNoTransition(topic, actor.getId(), "TAO_TAM_UNG", AuditLogWriter.INFO,
+                AuditLogWriter.meta("tamUngId", entity.getId(), "dotThu", nextDot, "soTien", req.amount()));
+        notifier.toRole(Roles.KE_TOAN, topic, "QLNCKH - Đề nghị tạm ứng mới",
+                String.format("Đề tài [%s] có đề nghị tạm ứng mới: %,.0f VNĐ (Đợt %d).",
+                        topic.getMaSo(), req.amount(), nextDot));
 
         return toResponse(entity);
     }
@@ -169,7 +157,7 @@ public class AdvanceService {
                         "Không tìm thấy đề nghị tạm ứng #" + advanceId + ".", HttpStatus.NOT_FOUND));
 
         // ─── Guard 2: Role ────────────────────────────────────────────────────
-        if (!"KE_TOAN".equals(actor.getRole())) {
+        if (!Roles.KE_TOAN.equals(actor.getRole())) {
             throw BusinessException.forbidden("Chỉ Kế toán mới được duyệt đề nghị tạm ứng.");
         }
 
@@ -189,61 +177,59 @@ public class AdvanceService {
         entity.setReviewedByUserId(actor.getId());
         entity.setReviewedAt(LocalDateTime.now());
 
-        if (AdvanceDecision.APPROVED.equals(req.decision())) {
+        DeTai topic = findTopicOrThrow(entity.getTopicId());
+        boolean approved = AdvanceDecision.APPROVED.equals(req.decision());
+        if (approved) {
+            // Đề tài có thể đã đổi trạng thái (rút/huỷ/treo) sau khi GV gửi đề nghị.
+            if (topic.getStatus() != TopicState.DANG_THUC_HIEN) {
+                throw BusinessException.conflict("Đề tài không còn ở trạng thái DANG_THUC_HIEN (hiện tại: "
+                        + topic.getStatus() + "). Không thể giải ngân.");
+            }
+            if (entity.getAmount().compareTo(hanMucConLai(topic)) > 0) {
+                throw BusinessException.conflict("Số tiền đề nghị vượt hạn mức tạm ứng còn lại của đề tài.");
+            }
             entity.setStatus(AdvanceStatus.DA_GIAI_NGAN);
-            // Cộng dồn vào tongTamUngDaGiaiNgan của đề tài
-            DeTai topic = findTopicOrThrow(entity.getTopicId());
             BigDecimal current = topic.getTongTamUngDaGiaiNgan() != null
                     ? topic.getTongTamUngDaGiaiNgan() : BigDecimal.ZERO;
             topic.setTongTamUngDaGiaiNgan(current.add(entity.getAmount()));
             deTaiRepo.save(topic);
         } else {
             entity.setStatus(AdvanceStatus.BI_TU_CHOI);
-            entity.setFeedback(req.feedback());
+            entity.setFeedback(req.feedback().trim());
         }
         advanceRepo.save(entity);
 
-        // AuditLog
-        DeTai topicForLog = findTopicOrThrow(entity.getTopicId());
-        String decision = AdvanceDecision.APPROVED.equals(req.decision()) ? "DA_GIAI_NGAN" : "BI_TU_CHOI";
-        writeAuditLog(topicForLog, actor, "KE_TOAN_DUYET_TAM_UNG", "CHO_DUYET", decision,
-                req.feedback() != null ? "{\"feedback\":\"" + req.feedback() + "\"}" : null);
-
-        // Email GV
-        String emailGv = topicForLog.getChuNhiem() != null ? topicForLog.getChuNhiem().getEmail() : null;
-        String resultText = AdvanceDecision.APPROVED.equals(req.decision()) ? "duoc duyet" : "bi tu choi";
-        emailService.guiEmail(
-                emailGv,
-                "[RGMS] De nghi tam ung " + resultText + " - " + topicForLog.getMaSo(),
-                "generic",
-                Map.of(
-                        "title", "De nghi tam ung " + resultText,
-                        "body", "De nghi tam ung dot " + entity.getDotThu()
-                              + " cua de tai <b>" + topicForLog.getTenDeTai() + "</b> da " + resultText + "."
-                              + (req.feedback() != null ? " Ly do: " + req.feedback() : "")
-                )
-        );
+        if (approved) {
+            auditLogWriter.writeNoTransition(topic, actor.getId(), "DUYET_TAM_UNG", AuditLogWriter.INFO,
+                    AuditLogWriter.meta("tamUngId", entity.getId(), "dotThu", entity.getDotThu(),
+                            "soTien", entity.getAmount(), "tongDaGiaiNgan", topic.getTongTamUngDaGiaiNgan()));
+            notifier.toOwner(topic, "QLNCKH - Đề nghị tạm ứng được phê duyệt",
+                    String.format("Đề nghị tạm ứng đợt %d đề tài [%s] đã được phê duyệt. Số tiền: %,.0f VNĐ.",
+                            entity.getDotThu(), topic.getMaSo(), entity.getAmount()));
+        } else {
+            auditLogWriter.writeNoTransition(topic, actor.getId(), "TU_CHOI_TAM_UNG", AuditLogWriter.WARNING,
+                    AuditLogWriter.meta("tamUngId", entity.getId(), "dotThu", entity.getDotThu(),
+                            "lyDo", entity.getFeedback()));
+            notifier.toOwner(topic, "QLNCKH - Đề nghị tạm ứng bị từ chối",
+                    "Đề nghị tạm ứng đợt " + entity.getDotThu() + " đề tài [" + topic.getMaSo()
+                            + "] bị từ chối. Lý do: " + entity.getFeedback());
+        }
 
         return toResponse(entity);
     }
 
     // ─── PRIVATE HELPERS ──────────────────────────────────────────────────────
 
-    private void writeAuditLog(DeTai topic, CustomUserDetails actor,
-                               String hanhDong, String truoc, String sau, String meta) {
-        NguoiDung actorEntity = nguoiDungRepo.findById(actor.getId()).orElse(null);
-        if (actorEntity == null) {
-            log.warn("writeAuditLog: Khong tim thay NguoiDung id={}", actor.getId());
-            return;
-        }
-        auditLogRepo.save(AuditLog.builder()
-                .deTai(topic)
-                .actor(actorEntity)
-                .hanhDong(hanhDong)
-                .trangThaiTruoc(truoc)
-                .trangThaiSau(sau)
-                .meta(meta)
-                .build());
+    /** Hạn mức còn lại = HopDong.tyLeTamUng × DeTai.kinhPhi − đã giải ngân (không âm). */
+    private BigDecimal hanMucConLai(DeTai topic) {
+        HopDong hd = hopDongRepo.findByDeTaiId(topic.getId())
+                .orElseThrow(() -> BusinessException.conflict("Đề tài chưa có hợp đồng — không thể tạm ứng."));
+        BigDecimal kinhPhi = topic.getKinhPhi() != null ? topic.getKinhPhi() : hd.getKinhPhi();
+        BigDecimal tyLe = hd.getTyLeTamUng() != null ? hd.getTyLeTamUng() : BigDecimal.ZERO;
+        BigDecimal daGiaiNgan = topic.getTongTamUngDaGiaiNgan() != null
+                ? topic.getTongTamUngDaGiaiNgan() : BigDecimal.ZERO;
+        BigDecimal conLai = kinhPhi.multiply(tyLe).subtract(daGiaiNgan);
+        return conLai.signum() < 0 ? BigDecimal.ZERO : conLai;
     }
 
     private DeTai findTopicOrThrow(Long topicId) {

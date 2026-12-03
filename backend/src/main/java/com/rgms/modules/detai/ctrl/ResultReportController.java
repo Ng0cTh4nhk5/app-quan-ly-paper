@@ -1,22 +1,39 @@
 package com.rgms.modules.detai.ctrl;
 
-import org.springframework.security.access.prepost.PreAuthorize;
-import com.rgms.modules.detai.entity.DeTai;
+import com.rgms.modules.detai.dto.ConfirmEligibleRequest;
+import com.rgms.modules.detai.dto.DeTaiDetailResponse;
+import com.rgms.modules.detai.service.ResearchTopicService;
 import com.rgms.modules.detai.service.ResultReportService;
+import com.rgms.modules.files.dto.TaiLieuResponse;
+import com.rgms.modules.files.mapper.TaiLieuMapper;
 import com.rgms.shared.security.CustomUserDetails;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
- * ResultReportController — Module 1C: Báo cáo kết quả.
+ * GĐ 1.7 — báo cáo kết quả (docs/contracts/api/modules/topic-lifecycle.yaml).
  *
- * POST  /api/v1/topics/{id}/result-report           → GV nộp báo cáo (201)
- * POST  /api/v1/topics/{id}/confirm-eligible        → P.NCKH xác nhận đủ ĐK (200)
+ * <pre>
+ * POST  /api/v1/topics/{id}/result-reports   multipart: reportFile, evidenceFiles[]  → 201 (F-GV-12)
+ * PATCH /api/v1/topics/{id}/confirm-eligible {action, feedback}                     → 200 (F-NK-14)
+ * </pre>
  */
 @RestController
 @RequestMapping("/api/v1/topics")
@@ -24,25 +41,38 @@ import java.util.Map;
 public class ResultReportController {
 
     private final ResultReportService resultReportService;
+    private final ResearchTopicService researchTopicService;
+    private final TaiLieuMapper taiLieuMapper;
 
     @PreAuthorize("hasRole('GIANG_VIEN')")
-    @PostMapping("/{id}/result-report")
+    @PostMapping(value = "/{id}/result-reports", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Map<String, Object>> submitReport(
             @PathVariable Long id,
-            @RequestBody(required = false) Map<String, String> body,
+            @RequestPart("reportFile") MultipartFile reportFile,
+            @RequestPart(value = "evidenceFiles", required = false) List<MultipartFile> evidenceFiles,
             @AuthenticationPrincipal CustomUserDetails actor) {
 
-        String note = body != null ? body.get("note") : null;
-        resultReportService.submitReport(id, note, actor);
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(Map.of("message", "Đã ghi nhận nộp báo cáo kết quả cho đề tài #" + id + "."));
+        List<TaiLieuResponse> files = resultReportService.submitReport(id, reportFile, evidenceFiles, actor)
+                .stream().map(taiLieuMapper::toResponse).toList();
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("topicId", id);
+        body.put("uploadedFiles", files);
+        body.put("message", "Đã nộp báo cáo kết quả.");
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
     }
 
     @PreAuthorize("hasRole('NCKH')")
-    @PostMapping("/{id}/confirm-eligible")
-    public ResponseEntity<DeTai> confirmEligible(
+    @PatchMapping("/{id}/confirm-eligible")
+    public ResponseEntity<DeTaiDetailResponse> confirmEligible(
             @PathVariable Long id,
+            @Valid @RequestBody ConfirmEligibleRequest req,
             @AuthenticationPrincipal CustomUserDetails actor) {
-        return ResponseEntity.ok(resultReportService.confirmEligible(id, actor));
+
+        if (req.getAction() == ConfirmEligibleRequest.Action.CONFIRM_ELIGIBLE) {
+            resultReportService.confirmEligible(id, actor);
+        } else {
+            resultReportService.requestSupplement(id, req.getFeedback(), actor);
+        }
+        return ResponseEntity.ok(researchTopicService.layChiTiet(id, actor));
     }
 }
