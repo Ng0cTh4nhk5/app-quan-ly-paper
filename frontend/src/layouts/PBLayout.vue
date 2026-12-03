@@ -63,7 +63,7 @@ function logout() { auth.logout(); router.push('/login') }
       <nav class="sidebar-nav">
         <span class="sidebar-section-label">Phản biện</span>
         <RouterLink to="/pb/de-tai">
-          <Search class="nav-icon" :size="18" /> Đề tài phân công
+          <Search class="nav-icon" :size="20" /> Đề tài phân công
         </RouterLink>
       </nav>
 

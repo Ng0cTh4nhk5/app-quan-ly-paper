@@ -70,32 +70,32 @@ function logout() { auth.logout(); router.push('/login') }
       <nav class="sidebar-nav">
         <template v-if="auth.role === 'NCKH'">
           <RouterLink to="/nckh/dashboard">
-            <ArrowLeft class="nav-icon" :size="18" /> Về khu xử lý P.NCKH
+            <ArrowLeft class="nav-icon" :size="20" /> Về khu xử lý P.NCKH
           </RouterLink>
         </template>
 
         <span class="sidebar-section-label">Tổng quan</span>
         <RouterLink to="/admin/dashboard">
-          <LayoutDashboard class="nav-icon" :size="18" /> Dashboard
+          <LayoutDashboard class="nav-icon" :size="20" /> Dashboard
         </RouterLink>
 
         <span class="sidebar-section-label">Cấu hình Hệ thống</span>
         <RouterLink to="/admin/research-programs">
-          <FolderKanban class="nav-icon" :size="18" /> Chương trình NCKH
+          <FolderKanban class="nav-icon" :size="20" /> Chương trình NCKH
         </RouterLink>
         <RouterLink to="/admin/templates">
-          <FileText class="nav-icon" :size="18" /> Kho Biểu mẫu
+          <FileText class="nav-icon" :size="20" /> Kho Biểu mẫu
         </RouterLink>
         <RouterLink to="/admin/document-requirements">
-          <Database class="nav-icon" :size="18" /> Quy định Hồ sơ
+          <Database class="nav-icon" :size="20" /> Quy định Hồ sơ
         </RouterLink>
 
         <span class="sidebar-section-label">Vận hành</span>
         <RouterLink to="/admin/nckh-cycles">
-          <Calendar class="nav-icon" :size="18" /> Kỳ NCKH
+          <Calendar class="nav-icon" :size="20" /> Kỳ NCKH
         </RouterLink>
         <RouterLink to="/admin/system-config">
-          <Settings class="nav-icon" :size="18" /> Cấu hình Tham số
+          <Settings class="nav-icon" :size="20" /> Cấu hình Tham số
         </RouterLink>
       </nav>
 

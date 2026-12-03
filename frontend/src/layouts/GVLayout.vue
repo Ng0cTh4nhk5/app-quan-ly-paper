@@ -69,15 +69,15 @@ function logout() { auth.logout(); router.push('/login') }
       <nav class="sidebar-nav">
         <span class="sidebar-section-label">Tổng quan</span>
         <RouterLink to="/gv/dashboard">
-          <LayoutDashboard class="nav-icon" :size="18" /> Dashboard
+          <LayoutDashboard class="nav-icon" :size="20" /> Dashboard
         </RouterLink>
 
         <span class="sidebar-section-label">Đề tài</span>
         <RouterLink to="/gv/de-tai" exact>
-          <List class="nav-icon" :size="18" /> Đề tài của tôi
+          <List class="nav-icon" :size="20" /> Đề tài của tôi
         </RouterLink>
         <RouterLink to="/gv/de-tai/tao-moi">
-          <Plus class="nav-icon" :size="18" /> Đăng ký đề tài
+          <Plus class="nav-icon" :size="20" /> Đăng ký đề tài
         </RouterLink>
       </nav>
 

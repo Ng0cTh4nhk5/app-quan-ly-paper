@@ -86,42 +86,42 @@ function logout() { auth.logout(); router.push('/login') }
       <nav class="sidebar-nav">
         <span class="sidebar-section-label">Tổng quan</span>
         <RouterLink to="/nckh/dashboard">
-          <LayoutDashboard class="nav-icon" :size="18" /> Dashboard
+          <LayoutDashboard class="nav-icon" :size="20" /> Dashboard
         </RouterLink>
 
         <span class="sidebar-section-label">Xử lý hồ sơ</span>
         <RouterLink to="/nckh/inbox">
-          <Inbox class="nav-icon" :size="18" /> Hộp thư đến
+          <Inbox class="nav-icon" :size="20" /> Hộp thư đến
           <span v-if="inboxCount > 0" class="inbox-badge">{{ inboxCount }}</span>
         </RouterLink>
         <RouterLink to="/nckh/dang-xu-ly">
-          <Settings class="nav-icon" :size="18" /> Đang xử lý
+          <Settings class="nav-icon" :size="20" /> Đang xử lý
         </RouterLink>
 
         <span class="sidebar-section-label">Giai đoạn Thực hiện</span>
         <RouterLink to="/nckh/gia-han">
-          <Clock class="nav-icon" :size="18" style="stroke-width:1.75" /> Duyệt Gia hạn
+          <Clock class="nav-icon" :size="20" style="stroke-width:1.75" /> Duyệt Gia hạn
         </RouterLink>
         <RouterLink to="/nckh/rut-de-tai">
-          <Undo2 class="nav-icon" :size="18" style="stroke-width:1.75" /> Rút đề tài
+          <Undo2 class="nav-icon" :size="20" style="stroke-width:1.75" /> Rút đề tài
         </RouterLink>
         <RouterLink to="/nckh/du-dk-nghiem-thu">
-          <BookCheck class="nav-icon" :size="18" style="stroke-width:1.75" /> ĐỦ ĐK Nghiệm thu
+          <BookCheck class="nav-icon" :size="20" style="stroke-width:1.75" /> ĐỦ ĐK Nghiệm thu
         </RouterLink>
         <RouterLink to="/nckh/dieu-chinh-du-toan">
-          <SlidersHorizontal class="nav-icon" :size="18" style="stroke-width:1.75" /> Dự toán
+          <SlidersHorizontal class="nav-icon" :size="20" style="stroke-width:1.75" /> Dự toán
         </RouterLink>
 
         <!-- Luồng Admin GĐ 0.1–0.2: NCKH cấu hình chương trình, quy định hồ sơ, kỳ NCKH -->
         <span class="sidebar-section-label">Cấu hình</span>
         <RouterLink to="/admin/research-programs">
-          <FolderKanban class="nav-icon" :size="18" /> Chương trình NCKH
+          <FolderKanban class="nav-icon" :size="20" /> Chương trình NCKH
         </RouterLink>
         <RouterLink to="/admin/document-requirements">
-          <Database class="nav-icon" :size="18" /> Quy định Hồ sơ
+          <Database class="nav-icon" :size="20" /> Quy định Hồ sơ
         </RouterLink>
         <RouterLink to="/admin/nckh-cycles">
-          <Calendar class="nav-icon" :size="18" /> Kỳ NCKH
+          <Calendar class="nav-icon" :size="20" /> Kỳ NCKH
         </RouterLink>
       </nav>
 
