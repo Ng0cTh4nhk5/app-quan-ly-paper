@@ -1,5 +1,6 @@
 package com.rgms.shared.security;
 
+import jakarta.annotation.PostConstruct;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -18,6 +19,16 @@ public class JwtUtil {
 
     @Value("${app.jwt.expiration-ms}")
     private long jwtExpirationMs;
+
+    /** Fail-fast khi khởi động: không chạy với secret rỗng / quá ngắn (HS256 cần ≥ 32 byte). */
+    @PostConstruct
+    void validateSecret() {
+        if (jwtSecret == null || jwtSecret.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException(
+                    "Thiếu cấu hình JWT_SECRET (app.jwt.secret) hoặc ngắn hơn 32 byte. "
+                            + "Đặt biến môi trường JWT_SECRET trước khi chạy.");
+        }
+    }
 
     public String generateToken(Long userId, String username, String role) {
         return generateToken(userId, username, role, null);

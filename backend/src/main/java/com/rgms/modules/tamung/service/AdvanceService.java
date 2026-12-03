@@ -1,5 +1,6 @@
 package com.rgms.modules.tamung.service;
 
+import com.rgms.modules.detai.security.TopicAccessPolicy;
 import com.rgms.exception.BusinessException;
 import com.rgms.modules.detai.entity.AuditLog;
 import com.rgms.modules.detai.entity.DeTai;
@@ -52,6 +53,7 @@ public class AdvanceService {
     private final AuditLogRepository       auditLogRepo;
     private final NguoiDungRepository      nguoiDungRepo;
     private final EmailService             emailService;
+    private final TopicAccessPolicy topicAccessPolicy;
 
     // ─── PUBLIC API ───────────────────────────────────────────────────────────
 
@@ -64,13 +66,8 @@ public class AdvanceService {
         // 1. Kiểm tra đề tài tồn tại
         DeTai topic = findTopicOrThrow(topicId);
 
-        // 2. Kiểm tra quyền truy cập
-        boolean isOwner = topic.getChuNhiem() != null
-                && topic.getChuNhiem().getId().equals(actor.getId());
-        boolean isKeToan = "KE_TOAN".equals(actor.getRole());
-        if (!isOwner && !isKeToan) {
-            throw BusinessException.forbidden("Bạn không có quyền xem danh sách tạm ứng của đề tài này.");
-        }
+        // 2. Kiểm tra quyền xem (ma trận quyền #23: GV chủ nhiệm, NCKH, KE_TOAN, LANH_DAO)
+        topicAccessPolicy.requireView(topic, actor);
 
         return advanceRepo.findByTopicIdOrderByCreatedAtDesc(topicId)
                 .stream()

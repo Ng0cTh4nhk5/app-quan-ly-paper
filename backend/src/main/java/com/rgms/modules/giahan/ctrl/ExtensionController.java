@@ -1,5 +1,6 @@
 package com.rgms.modules.giahan.ctrl;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.rgms.modules.giahan.dto.*;
 import com.rgms.modules.giahan.service.ExtensionService;
 import com.rgms.shared.security.CustomUserDetails;
@@ -28,6 +29,7 @@ public class ExtensionController {
 
     private final ExtensionService extensionService;
 
+    @PreAuthorize("hasAnyRole('GIANG_VIEN','NCKH','LANH_DAO')")
     @GetMapping("/topics/{id}/extensions")
     public ResponseEntity<List<ExtensionResponse>> list(
             @PathVariable Long id,
@@ -35,6 +37,7 @@ public class ExtensionController {
         return ResponseEntity.ok(extensionService.listByTopic(id, actor));
     }
 
+    @PreAuthorize("hasRole('GIANG_VIEN')")
     @PostMapping("/topics/{id}/extensions")
     public ResponseEntity<ExtensionResponse> create(
             @PathVariable Long id,
@@ -44,6 +47,7 @@ public class ExtensionController {
                 .body(extensionService.createExtension(id, req, actor));
     }
 
+    @PreAuthorize("hasRole('NCKH')")
     @PatchMapping("/extensions/{extId}/review")
     public ResponseEntity<ExtensionResponse> review(
             @PathVariable Long extId,
@@ -52,6 +56,7 @@ public class ExtensionController {
         return ResponseEntity.ok(extensionService.reviewExtension(extId, req, actor));
     }
 
+    @PreAuthorize("hasRole('NCKH')")
     @PostMapping("/extensions/bulk")
     public ResponseEntity<Map<String, Object>> bulk(
             @Valid @RequestBody BulkExtendRequest req,

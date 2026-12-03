@@ -1,5 +1,6 @@
 package com.rgms.config;
 
+import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.rgms.shared.security.JwtAuthenticationFilter;
 import jakarta.servlet.http.HttpServletResponse;
@@ -83,9 +84,16 @@ public class SecurityConfig {
         return source;
     }
 
+    /**
+     * NFR §6: bcrypt cost 12. Hash mới có tiền tố {bcrypt}; hash bcrypt không tiền tố (seed cũ) vẫn
+     * kiểm được. KHÔNG đăng ký {noop} — mật khẩu dạng rõ không bao giờ hợp lệ.
+     */
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+        BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder(12);
+        DelegatingPasswordEncoder encoder = new DelegatingPasswordEncoder("bcrypt", Map.of("bcrypt", bcrypt));
+        encoder.setDefaultPasswordEncoderForMatches(bcrypt);
+        return encoder;
     }
 
     private void writeError(HttpServletResponse response, HttpStatus status, String message) throws IOException {

@@ -1,5 +1,6 @@
 package com.rgms.modules.budget.service;
 
+import com.rgms.modules.detai.security.TopicAccessPolicy;
 import com.rgms.exception.BusinessException;
 import com.rgms.modules.budget.entity.*;
 import com.rgms.modules.budget.repo.BudgetAdjustmentRepository;
@@ -45,10 +46,11 @@ public class BudgetAdjustmentService {
     private final AuditLogRepository         auditLogRepo;
     private final NguoiDungRepository        nguoiDungRepo;
     private final EmailService               emailService;
+    private final TopicAccessPolicy topicAccessPolicy;
 
     @Transactional(readOnly = true)
     public List<BudgetAdjustmentRequest> listByTopic(Long topicId, CustomUserDetails actor) {
-        findTopicOrThrow(topicId);
+        topicAccessPolicy.requireView(findTopicOrThrow(topicId), actor);
         return adjRepo.findByTopicIdOrderByCreatedAtDesc(topicId);
     }
 

@@ -1,5 +1,6 @@
 package com.rgms.modules.giahan.service;
 
+import com.rgms.modules.detai.security.TopicAccessPolicy;
 import com.rgms.exception.BusinessException;
 import com.rgms.modules.detai.entity.AuditLog;
 import com.rgms.modules.detai.entity.DeTai;
@@ -45,10 +46,11 @@ public class ExtensionService {
     private final AuditLogRepository         auditLogRepo;
     private final NguoiDungRepository        nguoiDungRepo;
     private final EmailService               emailService;
+    private final TopicAccessPolicy topicAccessPolicy;
 
     @Transactional(readOnly = true)
     public List<ExtensionResponse> listByTopic(Long topicId, CustomUserDetails actor) {
-        findTopicOrThrow(topicId); // 404 check
+        topicAccessPolicy.requireView(findTopicOrThrow(topicId), actor);
         return extRepo.findByTopicIdOrderByRequestedAtDesc(topicId)
                 .stream().map(this::toResponse).toList();
     }

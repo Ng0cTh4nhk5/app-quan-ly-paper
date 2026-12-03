@@ -1,5 +1,6 @@
 package com.rgms.modules.tamung.ctrl;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.rgms.modules.tamung.dto.AdvanceResponse;
 import com.rgms.modules.tamung.dto.CreateAdvanceRequest;
 import com.rgms.modules.tamung.dto.ReviewAdvanceRequest;
@@ -28,6 +29,7 @@ public class AdvanceController {
 
     private final AdvanceService advanceService;
 
+    @PreAuthorize("hasAnyRole('GIANG_VIEN','NCKH','KE_TOAN','LANH_DAO')")
     @GetMapping("/topics/{id}/advances")
     public ResponseEntity<List<AdvanceResponse>> list(
             @PathVariable Long id,
@@ -35,6 +37,7 @@ public class AdvanceController {
         return ResponseEntity.ok(advanceService.listByTopic(id, actor));
     }
 
+    @PreAuthorize("hasRole('GIANG_VIEN')")
     @PostMapping("/topics/{id}/advances")
     public ResponseEntity<AdvanceResponse> create(
             @PathVariable Long id,
@@ -44,6 +47,7 @@ public class AdvanceController {
                 .body(advanceService.createAdvance(id, req, actor));
     }
 
+    @PreAuthorize("hasRole('KE_TOAN')")
     @PatchMapping("/advances/{advanceId}/review")
     public ResponseEntity<AdvanceResponse> review(
             @PathVariable Long advanceId,

@@ -1,5 +1,6 @@
 package com.rgms.modules.budget.ctrl;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.rgms.modules.budget.entity.BudgetAdjustmentRequest;
 import com.rgms.modules.budget.service.BudgetAdjustmentService;
 import com.rgms.shared.security.CustomUserDetails;
@@ -28,6 +29,7 @@ public class BudgetAdjustmentController {
 
     private final BudgetAdjustmentService adjService;
 
+    @PreAuthorize("hasAnyRole('GIANG_VIEN','NCKH','KE_TOAN','LANH_DAO')")
     @GetMapping("/topics/{id}/budget-adjustments")
     public ResponseEntity<List<BudgetAdjustmentRequest>> list(
             @PathVariable Long id,
@@ -35,6 +37,7 @@ public class BudgetAdjustmentController {
         return ResponseEntity.ok(adjService.listByTopic(id, actor));
     }
 
+    @PreAuthorize("hasRole('GIANG_VIEN')")
     @PostMapping("/topics/{id}/budget-adjustments")
     public ResponseEntity<BudgetAdjustmentRequest> create(
             @PathVariable Long id,
@@ -45,6 +48,7 @@ public class BudgetAdjustmentController {
                         id, body.basedOnVersion(), body.reason(), body.items(), actor));
     }
 
+    @PreAuthorize("hasRole('GIANG_VIEN')")
     @DeleteMapping("/budget-adjustments/{adjId}")
     public ResponseEntity<BudgetAdjustmentRequest> withdraw(
             @PathVariable Long adjId,
@@ -52,6 +56,7 @@ public class BudgetAdjustmentController {
         return ResponseEntity.ok(adjService.withdrawAdjustment(adjId, actor));
     }
 
+    @PreAuthorize("hasRole('NCKH')")
     @PatchMapping("/budget-adjustments/{adjId}/review")
     public ResponseEntity<BudgetAdjustmentRequest> review(
             @PathVariable Long adjId,

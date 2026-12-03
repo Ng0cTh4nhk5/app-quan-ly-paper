@@ -17,4 +17,6 @@ public interface NguoiDungRepository extends JpaRepository<NguoiDung, Long> {
     Optional<NguoiDung> findByUsername(String username);
 
     boolean existsByEmail(String email);
+
+    boolean existsByVaiTroAndTrangThai(String vaiTro, String trangThai);
 }

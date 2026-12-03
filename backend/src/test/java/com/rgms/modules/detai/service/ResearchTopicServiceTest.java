@@ -1,5 +1,6 @@
 package com.rgms.modules.detai.service;
 
+import com.rgms.modules.detai.security.TopicAccessPolicy;
 import com.rgms.exception.BusinessException;
 import com.rgms.modules.admin.entity.CycleStatus;
 import com.rgms.modules.admin.entity.DocumentStage;
@@ -108,6 +109,7 @@ class ResearchTopicServiceTest {
     @Mock ToPhanBienHopLeGuard toPhanBienHopLeGuard;
     @Mock TatCaPBDaNopGuard tatCaPBDaNopGuard;
     @Mock GvDaDongYHopDongGuard gvDaDongYHopDongGuard;
+    @Mock TopicAccessPolicy topicAccessPolicy;
     @Mock DeTaiResponse mappedResponse;
 
     @InjectMocks
@@ -207,35 +209,34 @@ class ResearchTopicServiceTest {
     class DanhSachTests {
 
         @Test
-        @DisplayName("Thanh cong: GV loc bang TopicState va chi xem de tai cua minh")
+        @DisplayName("Thanh cong: chuan hoa trang thai va giao pham vi cho TopicAccessPolicy (GV)")
         void filtersLecturerTopicsWithTypedStatus() {
             Pageable pageable = PageRequest.of(0, 10);
             CustomUserDetails currentUser = currentUser(GV_ID, "GIANG_VIEN");
-            when(deTaiRepository.findByChuNhiem_IdAndStatus(GV_ID, TopicState.DRAFT, pageable))
+            when(topicAccessPolicy.listVisible(currentUser, TopicState.DRAFT, pageable))
                     .thenReturn(new PageImpl<>(List.of(mockDeTai), pageable, 1));
             stubMappedResponse();
 
             var result = service.danhSach(" draft ", pageable, currentUser);
 
             assertThat(result.getContent()).containsExactly(mappedResponse);
-            verify(deTaiRepository).findByChuNhiem_IdAndStatus(GV_ID, TopicState.DRAFT, pageable);
+            verify(topicAccessPolicy).listVisible(currentUser, TopicState.DRAFT, pageable);
             verify(deTaiRepository, never()).findAll(any(Pageable.class));
         }
 
         @Test
-        @DisplayName("Thanh cong: NCKH loc tat ca de tai bang TopicState")
+        @DisplayName("Thanh cong: NCKH loc theo TopicState qua TopicAccessPolicy")
         void filtersAllTopicsWithTypedStatusForNckh() {
             Pageable pageable = PageRequest.of(0, 10);
             CustomUserDetails currentUser = currentUser(NCKH_ID, "NCKH");
-            when(deTaiRepository.findByStatus(TopicState.DANG_PHAN_BIEN, pageable))
+            when(topicAccessPolicy.listVisible(currentUser, TopicState.DANG_PHAN_BIEN, pageable))
                     .thenReturn(new PageImpl<>(List.of(mockDeTai), pageable, 1));
             stubMappedResponse();
 
             var result = service.danhSach("dang_phan_bien", pageable, currentUser);
 
             assertThat(result.getContent()).containsExactly(mappedResponse);
-            verify(deTaiRepository).findByStatus(TopicState.DANG_PHAN_BIEN, pageable);
-            verify(deTaiRepository, never()).findAll(any(Pageable.class));
+            verify(topicAccessPolicy).listVisible(currentUser, TopicState.DANG_PHAN_BIEN, pageable);
         }
 
         @Test

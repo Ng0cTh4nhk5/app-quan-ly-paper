@@ -1,5 +1,9 @@
 package com.rgms.modules.files.service;
 
+import com.rgms.modules.detai.security.TopicAccessPolicy;
+import com.rgms.shared.security.CustomUserDetails;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import com.rgms.exception.BusinessException;
 import com.rgms.exception.ResourceNotFoundException;
 import com.rgms.modules.admin.repo.BieuMauTemplateRepository;
@@ -35,17 +39,8 @@ import java.util.UUID; // UUID.randomUUID() — chỉ dùng để tạo tên fil
 @RequiredArgsConstructor
 public class FileUploadService {
 
-    private static final long MAX_SIZE = 20 * 1024 * 1024L;
-    private static final Set<String> ALLOWED_TYPES = Set.of(
-            "application/pdf",
-            "application/msword",
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            // Biểu mẫu dạng bảng tính (F-AD-02 cho phép .xlsx/.xls)
-            "application/vnd.ms-excel",
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            "image/jpeg",
-            "image/png"
-    );
+    /** NFR §6 — whitelist đuôi file. */
+    static final Set<String> ALLOWED_EXTENSIONS = Set.of("pdf", "docx", "xlsx", "jpg", "jpeg", "png");
     /**
      * Loại tài liệu cố định của hệ thống. Ngoài ra `loai` được phép là mã biểu mẫu trong kho
      * (bieu_mau_templates.ma_bieu_mau) — HoSoHopLeGuard khớp loai_file với mã biểu mẫu theo
@@ -62,11 +57,11 @@ public class FileUploadService {
             TopicState.CHO_BO_SUNG_HO_SO,
             TopicState.CHO_CHINH_SUA_THUYET_MINH
     );
-    private static final String PDF_TYPE = "application/pdf";
 
     private final TaiLieuRepository taiLieuRepository;
     private final DeTaiRepository deTaiRepository;
     private final BieuMauTemplateRepository bieuMauTemplateRepository;
+    private final TopicAccessPolicy topicAccessPolicy;
 
     @Value("${app.upload.dir:./uploads}")
     private String uploadDir;
@@ -88,12 +83,8 @@ public class FileUploadService {
             throw new BusinessException("Đường dẫn file không hợp lệ.", HttpStatus.BAD_REQUEST);
         }
 
-        try {
-            Files.createDirectories(folderPath);
-            Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            throw new BusinessException("Lỗi khi lưu file.", HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+        writeFile(file, folderPath, targetPath, "Lỗi khi lưu file.");
+        deleteFileOnRollback(targetPath);
 
         int nextVersion = taiLieuRepository.findFirstByDeTaiIdAndLoaiFileOrderByPhienBanDesc(deTaiId, loai)
                 .map(TaiLieu::getPhienBan)
@@ -113,9 +104,12 @@ public class FileUploadService {
     }
 
     @Transactional(readOnly = true)
-    public DownloadFile download(Long id) {
+    public DownloadFile download(Long id, CustomUserDetails user) {
         TaiLieu taiLieu = taiLieuRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Tài liệu", "id", id));
+        DeTai deTai = deTaiRepository.findById(taiLieu.getDeTaiId())
+                .orElseThrow(() -> new ResourceNotFoundException("Đề tài", "id", taiLieu.getDeTaiId()));
+        topicAccessPolicy.requireView(deTai, user);
         Path filePath = Paths.get(taiLieu.getFilePath()).toAbsolutePath().normalize();
 
         try {
@@ -124,16 +118,12 @@ public class FileUploadService {
                 throw new ResourceNotFoundException("File", "path", taiLieu.getFilePath());
             }
 
-            String probedType = Files.probeContentType(filePath);
-            MediaType mediaType = StringUtils.hasText(probedType)
-                    ? MediaType.parseMediaType(probedType)
-                    : MediaType.APPLICATION_OCTET_STREAM;
+            MediaType mediaType = MediaType.parseMediaType(
+                    FileTypeValidator.mediaTypeOf(FileTypeValidator.extensionOf(taiLieu.getTenFile())));
 
             return new DownloadFile(taiLieu, resource, mediaType);
         } catch (MalformedURLException e) {
             throw new ResourceNotFoundException("File", "path", taiLieu.getFilePath());
-        } catch (IOException e) {
-            throw new BusinessException("Lỗi khi đọc file.", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
@@ -150,39 +140,61 @@ public class FileUploadService {
             throw new BusinessException("Đường dẫn file không hợp lệ.", HttpStatus.BAD_REQUEST);
         }
 
-        try {
-            Files.createDirectories(folderPath);
-            Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);
-            return targetPath.toString();
-        } catch (IOException e) {
-            throw new BusinessException("Lỗi khi lưu file scan hợp đồng.", HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+        writeFile(file, folderPath, targetPath, "Lỗi khi lưu file scan hợp đồng.");
+        deleteFileOnRollback(targetPath);
+        return targetPath.toString();
     }
 
     private void validateUpload(MultipartFile file, String loai) {
-        if (file == null || file.isEmpty()) {
-            throw new BusinessException("Vui lòng chọn file tải lên.", HttpStatus.BAD_REQUEST);
-        }
-        if (file.getSize() > MAX_SIZE) {
-            throw new BusinessException("File vượt quá giới hạn 20MB.", HttpStatus.BAD_REQUEST);
-        }
-        if (!ALLOWED_TYPES.contains(file.getContentType())) {
-            throw new BusinessException("Định dạng file không được hỗ trợ.", HttpStatus.BAD_REQUEST);
-        }
+        FileTypeValidator.validate(file, ALLOWED_EXTENSIONS);
         if (loai == null || (!ALLOWED_LOAI.contains(loai) && !bieuMauTemplateRepository.existsByMaBieuMau(loai))) {
             throw new BusinessException("Loại tài liệu không hợp lệ.", HttpStatus.BAD_REQUEST);
         }
     }
 
     private void validateContractScan(MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            throw new BusinessException("Vui lòng chọn file scan hợp đồng.", HttpStatus.BAD_REQUEST);
+        FileTypeValidator.validate(file, Set.of("pdf"));
+    }
+
+    private void writeFile(MultipartFile file, Path folderPath, Path targetPath, String errorMessage) {
+        try {
+            Files.createDirectories(folderPath);
+            Files.copy(file.getInputStream(), targetPath, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            throw new BusinessException(errorMessage, HttpStatus.INTERNAL_SERVER_ERROR);
         }
-        if (file.getSize() > MAX_SIZE) {
-            throw new BusinessException("File scan hợp đồng vượt quá giới hạn 20MB.", HttpStatus.BAD_REQUEST);
+    }
+
+    /** File ghi ra đĩa trước khi transaction commit → nếu rollback thì xoá để đĩa và DB không lệch nhau. */
+    private void deleteFileOnRollback(Path path) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) return;
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == STATUS_ROLLED_BACK) deleteQuietly(path);
+            }
+        });
+    }
+
+    /** Chỉ xoá file vật lý sau khi xoá bản ghi DB đã commit. */
+    private void deleteFileAfterCommit(Path path) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            deleteQuietly(path);
+            return;
         }
-        if (!PDF_TYPE.equals(file.getContentType())) {
-            throw new BusinessException("File scan hợp đồng phải là PDF.", HttpStatus.BAD_REQUEST);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                deleteQuietly(path);
+            }
+        });
+    }
+
+    private void deleteQuietly(Path path) {
+        try {
+            Files.deleteIfExists(path);
+        } catch (IOException e) {
+            log.warn("Không thể xóa file vật lý: {}", path, e);
         }
     }
 
@@ -224,15 +236,8 @@ public class FileUploadService {
                     HttpStatus.CONFLICT);
         }
 
-        // Xóa file vật lý (best-effort)
-        try {
-            Path filePath = Paths.get(taiLieu.getFilePath()).toAbsolutePath().normalize();
-            Files.deleteIfExists(filePath);
-        } catch (IOException e) {
-            log.warn("Không thể xóa file vật lý: {}", taiLieu.getFilePath(), e);
-        }
-
         taiLieuRepository.delete(taiLieu);
+        deleteFileAfterCommit(Paths.get(taiLieu.getFilePath()).toAbsolutePath().normalize());
     }
 
     @Getter

@@ -1,5 +1,8 @@
 package com.rgms.modules.admin.service;
 
+import com.rgms.modules.files.service.FileTypeValidator;
+import java.util.Set;
+import java.util.regex.Pattern;
 import com.rgms.exception.BusinessException;
 import com.rgms.modules.admin.dto.TemplateResponse;
 import com.rgms.modules.admin.entity.BieuMauTemplate;
@@ -16,7 +19,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -38,8 +40,10 @@ public class TemplateService {
     @Value("${file.upload.templates-dir:./uploads/templates}")
     private String uploadDir;
 
-    private static final List<String> ALLOWED_TYPES = Arrays.asList("docx", "doc", "xlsx", "xls", "pdf");
-    private static final long MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB
+    /** GĐ 0.1 GUARD-1 ∩ NFR §6 (whitelist toàn hệ thống không có .doc/.xls). */
+    private static final Set<String> ALLOWED_TYPES = Set.of("docx", "xlsx", "pdf");
+    /** Mã biểu mẫu dùng làm loai_file và một phần tên file lưu trữ → chỉ cho ký tự an toàn. */
+    private static final Pattern MA_BIEU_MAU = Pattern.compile("^[A-Z0-9_]{2,50}$");
 
     public List<TemplateResponse> listTemplates() {
         return templateRepo.findAll().stream()
@@ -55,23 +59,15 @@ public class TemplateService {
         MultipartFile file,
         String uploadedBy
     ) {
-        // Guard 1: Validate file type
-        String originalFilename = file.getOriginalFilename();
-        if (originalFilename == null || originalFilename.isEmpty()) {
-            throw new BusinessException("INVALID_FILE", "Tên file không hợp lệ");
+        // Guard 1: mã biểu mẫu an toàn (dùng trong tên file và làm loai_file của tài liệu)
+        if (maBieuMau == null || !MA_BIEU_MAU.matcher(maBieuMau.trim()).matches()) {
+            throw new BusinessException("INVALID_TEMPLATE_CODE",
+                "Mã biểu mẫu chỉ gồm chữ in hoa, số, dấu gạch dưới (2–50 ký tự).");
         }
+        maBieuMau = maBieuMau.trim();
 
-        String fileExtension = getFileExtension(originalFilename);
-        if (!ALLOWED_TYPES.contains(fileExtension.toLowerCase())) {
-            throw new BusinessException("INVALID_FILE_FORMAT",
-                "Định dạng tệp không được hỗ trợ. Chỉ chấp nhận .docx, .doc, .xlsx, .xls, .pdf.");
-        }
-
-        // Guard 2: Validate file size
-        if (file.getSize() > MAX_FILE_SIZE) {
-            throw new BusinessException("FILE_TOO_LARGE",
-                "Kích thước file vượt quá 20MB");
-        }
+        // Guard 2: định dạng (đuôi + nội dung thật) và dung lượng
+        String fileExtension = FileTypeValidator.validate(file, ALLOWED_TYPES);
 
         // Check if template code exists -> versioning
         Integer nextVersion = 1;
@@ -128,11 +124,4 @@ public class TemplateService {
         }
     }
 
-    private String getFileExtension(String filename) {
-        int lastDotIndex = filename.lastIndexOf('.');
-        if (lastDotIndex == -1) {
-            return "";
-        }
-        return filename.substring(lastDotIndex + 1);
-    }
 }

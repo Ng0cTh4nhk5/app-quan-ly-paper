@@ -1,5 +1,6 @@
 package com.rgms.modules.detai.ctrl;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.rgms.modules.detai.entity.DeTai;
 import com.rgms.modules.detai.service.ResultReportService;
 import com.rgms.shared.security.CustomUserDetails;
@@ -24,6 +25,7 @@ public class ResultReportController {
 
     private final ResultReportService resultReportService;
 
+    @PreAuthorize("hasRole('GIANG_VIEN')")
     @PostMapping("/{id}/result-report")
     public ResponseEntity<Map<String, Object>> submitReport(
             @PathVariable Long id,
@@ -36,6 +38,7 @@ public class ResultReportController {
                 .body(Map.of("message", "Đã ghi nhận nộp báo cáo kết quả cho đề tài #" + id + "."));
     }
 
+    @PreAuthorize("hasRole('NCKH')")
     @PostMapping("/{id}/confirm-eligible")
     public ResponseEntity<DeTai> confirmEligible(
             @PathVariable Long id,

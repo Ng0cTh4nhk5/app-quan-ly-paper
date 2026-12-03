@@ -44,7 +44,7 @@ public class FileController {
     private final TaiLieuMapper taiLieuMapper;
 
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('GIANG_VIEN', 'NCKH')")
+    @PreAuthorize("hasRole('GIANG_VIEN')")
     @Operation(
             summary = "Upload file đính kèm",
             description = "Upload tài liệu cho một đề tài. API chấp nhận PDF, DOC, DOCX, JPEG, PNG với dung lượng tối đa 20MB, lưu file vào thư mục cấu hình theo dạng app.upload.dir/de-tai/{deTaiId}/ và tạo bản ghi tài liệu."
@@ -83,8 +83,9 @@ public class FileController {
     })
     public ResponseEntity<Resource> download(
             @Parameter(description = "ID tài liệu cần tải", required = true)
-            @PathVariable Long id) {
-        FileUploadService.DownloadFile downloadFile = fileUploadService.download(id);
+            @PathVariable Long id,
+            @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails currentUser) {
+        FileUploadService.DownloadFile downloadFile = fileUploadService.download(id, currentUser);
         ContentDisposition contentDisposition = ContentDisposition.attachment()
                 .filename(downloadFile.getTaiLieu().getTenFile(), StandardCharsets.UTF_8)
                 .build();

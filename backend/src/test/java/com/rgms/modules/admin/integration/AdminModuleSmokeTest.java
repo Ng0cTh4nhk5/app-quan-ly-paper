@@ -1,5 +1,6 @@
 package com.rgms.modules.admin.integration;
 
+import com.rgms.support.IntegrationTestBase;
 import com.rgms.modules.admin.dto.CreateNckhCycleRequest;
 import com.rgms.modules.admin.dto.CreateResearchProgramRequest;
 import com.rgms.modules.admin.dto.NckhCycleResponse;
@@ -14,12 +15,7 @@ import com.rgms.modules.admin.service.SystemConfigService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -36,23 +32,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * 3. Verify cannot open 2nd cycle
  * 4. SystemConfig reads correctly per-cycle
  */
-@SpringBootTest
-@Testcontainers
 @Transactional
 @DisplayName("Admin Module — Integration Smoke Test")
-class AdminModuleSmokeTest {
+class AdminModuleSmokeTest extends IntegrationTestBase {
 
     // Dùng PostgreSQL thật (Testcontainers) giống ResearchTopicIntegrationTest — Flyway chạy đủ V001..V0xx
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine")
-            .withDatabaseName("rgms_test")
-            .withUsername("test")
-            .withPassword("test");
 
     @Autowired ResearchProgramService programService;
     @Autowired KyNckhService cycleService;
     @Autowired SystemConfigService configService;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     @Test
     @DisplayName("Smoke Test: Complete admin workflow from seed to open cycle")
@@ -88,7 +77,8 @@ class AdminModuleSmokeTest {
         assertThat(cycle.getTenKy()).isEqualTo("Kỳ Smoke Test 2026-2027");
         assertThat(cycle.getTrangThai()).isEqualTo(CycleStatus.CHUAN_BI);
 
-        // 4. Open the cycle
+        // 4. Open the cycle (seed dev đã mở sẵn 1 kỳ → đóng trước; @Transactional sẽ rollback)
+        jdbc.update("UPDATE ky_nckh SET trang_thai = 'DA_DONG' WHERE trang_thai = 'DANG_MO'");
         NckhCycleResponse openedCycle = cycleService.openCycle(cycle.getId());
         assertThat(openedCycle.getTrangThai()).isEqualTo(CycleStatus.DANG_MO);
 

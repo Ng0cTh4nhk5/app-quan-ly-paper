@@ -17,6 +17,7 @@ import com.rgms.modules.detai.fsm.guards.HoSoHopLeGuard;
 import com.rgms.modules.detai.fsm.guards.TatCaPBDaNopGuard;
 import com.rgms.modules.detai.fsm.guards.ToPhanBienHopLeGuard;
 import com.rgms.modules.detai.mapper.DeTaiMapper;
+import com.rgms.modules.detai.security.TopicAccessPolicy;
 import com.rgms.modules.detai.repo.*;
 import com.rgms.modules.email.EmailService;
 import com.rgms.modules.files.mapper.TaiLieuMapper;
@@ -97,6 +98,7 @@ public class ResearchTopicService {
     private final ToPhanBienHopLeGuard          toPhanBienHopLeGuard;
     private final TatCaPBDaNopGuard             tatCaPBDaNopGuard;
     private final GvDaDongYHopDongGuard         gvDaDongYHopDongGuard;
+    private final TopicAccessPolicy             topicAccessPolicy;
 
     // 1. TẠO ĐỀ TÀI → DRAFT
     public DeTaiResponse taoDeTai(TaoDeTaiRequest req, Long gvId) {
@@ -147,13 +149,7 @@ public class ResearchTopicService {
                 throw new BusinessException("Trạng thái không hợp lệ: " + trangThai, HttpStatus.BAD_REQUEST);
             }
         }
-        Page<DeTai> page = ROLE_GIANG_VIEN.equals(cur.getRole())
-                ? (statusFilter == null
-                        ? deTaiRepository.findByChuNhiem_Id(cur.getId(), pg)
-                        : deTaiRepository.findByChuNhiem_IdAndStatus(cur.getId(), statusFilter, pg))
-                : (statusFilter == null
-                        ? deTaiRepository.findAll(pg)
-                        : deTaiRepository.findByStatus(statusFilter, pg));
+        Page<DeTai> page = topicAccessPolicy.listVisible(cur, statusFilter, pg);
         return PageDeTaiResponse.builder()
                 .content(page.getContent().stream().map(deTaiMapper::toResponse).toList())
                 .totalElements(page.getTotalElements()).totalPages(page.getTotalPages())
@@ -164,8 +160,7 @@ public class ResearchTopicService {
     @Transactional(readOnly = true)
     public DeTaiDetailResponse layChiTiet(Long id, CustomUserDetails cur) {
         DeTai dt = loadDeTai(id);
-        if (ROLE_GIANG_VIEN.equals(cur.getRole()) && !dt.getChuNhiem().getId().equals(cur.getId()))
-            throw new AccessDeniedException("Bạn không có quyền xem đề tài này.");
+        topicAccessPolicy.requireView(dt, cur);
         var tl = taiLieuRepository.findByDeTaiIdOrderByUploadedAtDesc(id)
                 .stream().map(taiLieuMapper::toResponse).toList();
         var logs = auditLogRepository.findByDeTai_IdOrderByThoiGianAsc(id);
@@ -186,8 +181,7 @@ public class ResearchTopicService {
     @Transactional(readOnly = true)
     public HoSoChecklistResponse layChecklistHoSo(Long id, CustomUserDetails cur) {
         DeTai dt = loadDeTai(id);
-        if (ROLE_GIANG_VIEN.equals(cur.getRole()) && !dt.getChuNhiem().getId().equals(cur.getId()))
-            throw new AccessDeniedException("Bạn không có quyền xem đề tài này.");
+        topicAccessPolicy.requireView(dt, cur);
         return hoSoRequirementService.buildChecklist(dt, DocumentStage.DANG_KY);
     }
 
@@ -484,6 +478,7 @@ public class ResearchTopicService {
     @Transactional(readOnly = true)
     public Map<String, Boolean> getCanActions(Long deTaiId, CustomUserDetails cur) {
         DeTai dt = loadDeTai(deTaiId);
+        topicAccessPolicy.requireView(dt, cur);
         String role = cur.getRole();
         Long userId = cur.getId();
         boolean isOwner = dt.getChuNhiem() != null && dt.getChuNhiem().getId().equals(userId);

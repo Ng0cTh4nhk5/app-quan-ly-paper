@@ -53,8 +53,17 @@ springdoc:
 
 app:
   jwt:
-    secret: ${JWT_SECRET:mySecretKeyForDevelopmentOnlyMustBeAtLeast32Bytes}
-    expiration-ms: 86400000
+    # Bắt buộc đặt JWT_SECRET (≥ 32 byte); app không khởi động nếu thiếu. Profile dev có secret riêng.
+    secret: ${JWT_SECRET:}
+    # NFR §6: token hết hạn sau 8 giờ
+    expiration-ms: ${JWT_EXPIRATION_MS:28800000}
+  security:
+    login-rate-limit-per-minute: 60
+  bootstrap:
+    # Tạo ADMIN đầu tiên ở môi trường thật (xem AdminBootstrap). Để trống = không làm gì.
+    admin-username: ${BOOTSTRAP_ADMIN_USERNAME:admin}
+    admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+    admin-email: ${BOOTSTRAP_ADMIN_EMAIL:admin@rgms.local}
   upload:
     dir: ./uploads
   mail:

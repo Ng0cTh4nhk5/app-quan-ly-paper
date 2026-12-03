@@ -28,9 +28,13 @@ api.interceptors.response.use(
     return res
   },
   err => {
-    if (err.response?.status === 401) {
+    // 401 ở chính request đăng nhập = sai mật khẩu → để trang Login hiện thông báo, không redirect.
+    const isLoginRequest = String(err.config?.url ?? '').includes('/auth/login')
+    if (err.response?.status === 401 && !isLoginRequest) {
       localStorage.removeItem('rgms_token')
-      window.location.href = '/login'
+      if (!window.location.pathname.startsWith('/login')) {
+        window.location.href = '/login?hetPhien=1'
+      }
     }
     // A7-1: Removed 403 redirect — handled by router guards (sopDGuards)
     return Promise.reject(err)

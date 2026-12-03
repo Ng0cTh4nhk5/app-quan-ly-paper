@@ -24,7 +24,12 @@ export const useAuthStore = defineStore('auth', () => {
     catch { return null }
   })
 
-  const isLoggedIn = computed(() => !!user.value)
+  /** Token hết hạn (claim exp, giây) coi như chưa đăng nhập — tránh vào trang rồi mới bị 401. */
+  const isLoggedIn = computed(() => {
+    if (!user.value) return false
+    const exp = Number(user.value.exp)
+    return !exp || exp * 1000 > Date.now()
+  })
   const role       = computed(() => user.value?.role ?? null)
 
   async function login(credentials) {

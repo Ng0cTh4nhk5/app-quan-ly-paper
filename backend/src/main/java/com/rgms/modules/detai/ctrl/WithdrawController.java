@@ -1,5 +1,6 @@
 package com.rgms.modules.detai.ctrl;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.rgms.modules.detai.entity.WithdrawRequest;
 import com.rgms.modules.detai.entity.WithdrawStatus;
 import com.rgms.modules.detai.service.WithdrawService;
@@ -28,6 +29,7 @@ public class WithdrawController {
 
     private final WithdrawService withdrawService;
 
+    @PreAuthorize("hasRole('NCKH')")
     @GetMapping("/withdraw-requests")
     public ResponseEntity<List<WithdrawRequest>> listByStatus(
             @RequestParam(defaultValue = "PENDING") String status) {
@@ -37,6 +39,7 @@ public class WithdrawController {
         return ResponseEntity.ok(withdrawService.listPending(ws));
     }
 
+    @PreAuthorize("hasRole('GIANG_VIEN')")
     @PostMapping("/topics/{id}/withdraw")
     public ResponseEntity<WithdrawRequest> requestWithdraw(
             @PathVariable Long id,
@@ -47,6 +50,7 @@ public class WithdrawController {
                 .body(withdrawService.requestWithdraw(id, reason, actor));
     }
 
+    @PreAuthorize("hasRole('NCKH')")
     @PatchMapping("/withdraw-requests/{withdrawId}/review")
     public ResponseEntity<WithdrawRequest> processWithdraw(
             @PathVariable Long withdrawId,

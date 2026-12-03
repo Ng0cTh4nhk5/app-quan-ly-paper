@@ -12,11 +12,18 @@ const routes = [
     if (auth.role === 'NCKH')         return '/nckh/dashboard'
     if (auth.role === 'TO_PHAN_BIEN') return '/pb/de-tai'
     if (auth.role === 'KE_TOAN')      return '/ketoan/tam-ung'
+    if (auth.role === 'LANH_DAO' || auth.role === 'HOI_DONG') return '/chua-ho-tro'
     return '/login'
   }},
 
   { path: '/login',     component: () => import('@/pages/LoginPage.vue') },
   { path: '/forbidden', component: () => import('@/pages/ForbiddenPage.vue') },
+  // Vai trò chưa có màn hình riêng (LANH_DAO — Stage 3, HOI_DONG — Stage 1)
+  {
+    path: '/chua-ho-tro',
+    component: () => import('@/pages/StatusPage.vue'),
+    meta: { requiresRole: ['LANH_DAO', 'HOI_DONG'], statusKind: 'coming-soon' },
+  },
 
   // ── ADMIN + NCKH (cấu hình, Luồng Admin GĐ 0.1–0.2) ─────
   // Backend cho NCKH đọc/ghi chương trình, quy định hồ sơ, kỳ NCKH; chỉ ADMIN được
@@ -95,6 +102,9 @@ const routes = [
       { path: 'tam-ung', component: () => import('@/pages/ketoan/DanhSachTamUng.vue') },
     ]
   },
+
+  // Đường dẫn không tồn tại
+  { path: '/:pathMatch(.*)*', component: () => import('@/pages/StatusPage.vue'), meta: { statusKind: 'not-found' } },
 ]
 
 const router = createRouter({
