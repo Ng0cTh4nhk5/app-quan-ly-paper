@@ -58,9 +58,11 @@ onMounted(async () => {
 async function submit() {
   submitted.value = true
   if (validationError.value || !canEditContract.value) return
+  // Đọc trước khi gửi: store tải lại chi tiết sau thao tác nên lúc đó luôn đã có hợp đồng.
+  const revision = isRevision.value
   try {
     await store.soanHopDong(route.params.id, payload.value)
-    toast.add({ severity: 'success', summary: isRevision.value ? 'Đã cập nhật dự thảo và gửi lại giảng viên' : 'Đã gửi dự thảo hợp đồng cho giảng viên' })
+    toast.add({ severity: 'success', summary: revision ? 'Đã cập nhật dự thảo và gửi lại giảng viên' : 'Đã gửi dự thảo hợp đồng cho giảng viên' })
     router.push(`/nckh/de-tai/${route.params.id}`)
   } catch (e) {
     toast.add({ severity: 'error', summary: 'Soạn hợp đồng thất bại', detail: apiErrorMessage(e, 'Không thể lưu hợp đồng.') })

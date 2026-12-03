@@ -1,5 +1,6 @@
 package com.rgms.modules.detai.ctrl;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.rgms.modules.detai.dto.KyNCKHResponse;
 import com.rgms.modules.admin.entity.KyNckh;
 import com.rgms.modules.admin.repo.KyNckhRepository;
@@ -25,6 +26,7 @@ import java.util.List;
 @RequestMapping("/api/v1/ky-nckh")
 @Tag(name = "KyNCKH", description = "API quản lý kỳ nghiên cứu khoa học")
 @SecurityRequirement(name = "bearerAuth")
+@PreAuthorize("isAuthenticated()")
 public class KyNCKHController {
 
     private final KyNckhRepository kyNckhRepository;

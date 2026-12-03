@@ -212,10 +212,23 @@ class TopicApiIntegrationTest extends IntegrationTestBase {
                 .andReturn();
         assertThat(res.getResponse().getContentAsByteArray()).isEqualTo(docx);
 
-        // Biểu mẫu seed không có tệp vật lý → 404 rõ ràng, không 500
-        long seeded = jdbc.queryForObject("SELECT id FROM bieu_mau_templates WHERE uploaded_by = 'system' ORDER BY id LIMIT 1",
+        // Biểu mẫu seed dev có tệp mẫu (DevTemplateFiles chép từ classpath:dev-templates) → tải được
+        long seeded = jdbc.queryForObject("SELECT id FROM bieu_mau_templates WHERE ma_bieu_mau = 'TM_CS' AND uploaded_by = 'system'",
                 Long.class);
-        getAs("/api/v1/templates/" + seeded + "/download", "gv_a").andExpect(status().isNotFound());
+        var seededRes = getAs("/api/v1/templates/" + seeded + "/download", "gv_a")
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION,
+                        org.hamcrest.Matchers.containsString("TM_CS-v1.docx")))
+                .andReturn();
+        assertThat(seededRes.getResponse().getContentAsByteArray()).startsWith((byte) 0x50, (byte) 0x4B);   // zip/docx
+
+        // Bản ghi trỏ tới tệp không tồn tại → 404 rõ ràng, không 500
+        String missingCode = "IT_MISS_" + System.nanoTime() % 1_000_000;
+        long missing = jdbc.queryForObject("""
+                INSERT INTO bieu_mau_templates (ma_bieu_mau, ten_bieu_mau, file_url, loai_file, version, uploaded_by)
+                VALUES (?, 'Thiếu tệp', '/storage/templates/khong-ton-tai.docx', 'docx', 1, 'test') RETURNING id
+                """, Long.class, missingCode);
+        getAs("/api/v1/templates/" + missing + "/download", "gv_a").andExpect(status().isNotFound());
     }
 
     /** DOCX tối thiểu (zip có [Content_Types].xml) để qua kiểm tra magic bytes. */

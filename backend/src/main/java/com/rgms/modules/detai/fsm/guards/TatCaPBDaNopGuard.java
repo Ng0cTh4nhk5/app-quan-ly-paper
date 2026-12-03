@@ -45,6 +45,12 @@ public class TatCaPBDaNopGuard implements TransitionGuard {
         }
     }
 
+    /** Cùng điều kiện với {@link #check} nhưng không ném lỗi — dùng cho can-actions (ẩn nút khi chưa xét duyệt được). */
+    public boolean duDieuKien(Long deTaiId) {
+        if (toPhanBienRepository.countThanhVienByDeTaiId(deTaiId) == 0) return false;
+        return toPhanBienRepository.countPhanBienChuaNopByDeTaiId(deTaiId) == 0 || daQuaHanNop(deTaiId);
+    }
+
     private boolean daQuaHanNop(Long deTaiId) {
         return toPhanBienRepository.findByDeTaiId(deTaiId)
                 .map(tpb -> tpb.getDeadlineNop() != null && LocalDate.now().isAfter(tpb.getDeadlineNop()))

@@ -107,6 +107,7 @@ public class DeTaiController {
         return ResponseEntity.ok(topicService.capNhatDeTai(id, request, currentUser.getId()));
     }
 
+    @PreAuthorize("isAuthenticated()") // phạm vi xem kiểm ở service (TopicAccessPolicy)
     @GetMapping
     @Operation(
             summary = "Danh sách đề tài",
@@ -132,6 +133,7 @@ public class DeTaiController {
         return ResponseEntity.ok(topicService.danhSach(trangThai, baoCaoDaNop, PageRequest.of(page, size), currentUser));
     }
 
+    @PreAuthorize("isAuthenticated()") // phạm vi xem kiểm ở service (TopicAccessPolicy)
     @GetMapping("/{id}")
     @Operation(
             summary = "Chi tiết đề tài",
@@ -152,6 +154,7 @@ public class DeTaiController {
         return ResponseEntity.ok(topicService.layChiTiet(id, currentUser));
     }
 
+    @PreAuthorize("isAuthenticated()") // phạm vi xem kiểm ở service (TopicAccessPolicy)
     @GetMapping("/{id}/ho-so-checklist")
     @Operation(
             summary = "Checklist hồ sơ đăng ký",
@@ -457,6 +460,7 @@ public class DeTaiController {
         return ResponseEntity.ok(topicService.kyHopDong(id, fileScan, ngayKy, currentUser.getId()));
     }
 
+    @PreAuthorize("isAuthenticated()") // phạm vi xem kiểm ở service (TopicAccessPolicy)
     @GetMapping("/{id}/can-actions")
     @Operation(
             summary = "Lấy danh sách hành động khả dụng",

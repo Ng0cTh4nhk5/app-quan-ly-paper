@@ -154,9 +154,9 @@ public class SystemConfigService {
 
         log.info("✅ SystemConfig change: cycleId={}, key={}, detail={}, actor={}",
             cycleId, request.getConfigKey(), changeDetail, actor);
-        // Danh mục audit (luong-ngang/audit-log.md): CAP_NHAT_CAU_HINH mức WARNING, ghi giá trị cũ và mới.
+        // gd-0-1 F-AD-10: CAP_NHAT_CAU_HINH mức INFO, ghi giá trị cũ và mới (mã/mức theo spec từng giai đoạn).
         if (!request.getValueStr().equals(oldValue)) {
-            audit.writeSystem("CAP_NHAT_CAU_HINH", AuditLogWriter.WARNING, AuditLogWriter.meta(
+            audit.writeSystem("CAP_NHAT_CAU_HINH", AuditLogWriter.INFO, AuditLogWriter.meta(
                 "kyNckhId", cycleId, "configKey", request.getConfigKey(),
                 "giaTriCu", oldValue, "giaTriMoi", request.getValueStr()));
         }

@@ -281,11 +281,11 @@ async function yeuCauChinhSuaHopDong() {
       class="dialog-overlay"
       @click.self="!feedbackSubmitting && (showFeedbackDialog = false)"
     >
-      <div class="dialog sign-dialog">
+      <div class="dialog sign-dialog" role="dialog" aria-modal="true" aria-labelledby="hd-feedback-title">
         <div class="dialog-header">
           <div class="sign-dialog-title">
             <span class="sign-dialog-icon"><MessageSquareText size="18" /></span>
-            <h3>Yêu cầu chỉnh sửa hợp đồng</h3>
+            <h3 id="hd-feedback-title">Yêu cầu chỉnh sửa hợp đồng</h3>
           </div>
           <button
             type="button"
@@ -346,11 +346,11 @@ async function yeuCauChinhSuaHopDong() {
       class="dialog-overlay"
       @click.self="!agreeing && (showSignDialog = false)"
     >
-      <div class="dialog sign-dialog">
+      <div class="dialog sign-dialog" role="dialog" aria-modal="true" aria-labelledby="hd-agree-title">
         <div class="dialog-header">
           <div class="sign-dialog-title">
             <span class="sign-dialog-icon"><PenTool size="18" /></span>
-            <h3>Xác nhận đồng ý hợp đồng</h3>
+            <h3 id="hd-agree-title">Xác nhận đồng ý hợp đồng</h3>
           </div>
           <button
             type="button"

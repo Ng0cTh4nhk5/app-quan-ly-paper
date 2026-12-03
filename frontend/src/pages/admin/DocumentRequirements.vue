@@ -195,9 +195,9 @@ const selectedProgram = computed(() =>
 
     <!-- Add Modal -->
     <div v-if="showAddModal" class="modal-overlay" @click.self="showAddModal = false">
-      <div class="modal-content">
+      <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="req-modal-title">
         <div class="modal-header">
-          <h2>Thêm quy định hồ sơ</h2>
+          <h2 id="req-modal-title">Thêm quy định hồ sơ</h2>
           <button class="modal-close" @click="showAddModal = false">×</button>
         </div>
         <form @submit.prevent="handleAdd" class="modal-body">

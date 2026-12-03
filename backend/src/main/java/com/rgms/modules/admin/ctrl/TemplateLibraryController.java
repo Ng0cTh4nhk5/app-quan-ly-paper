@@ -1,5 +1,6 @@
 package com.rgms.modules.admin.ctrl;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.rgms.modules.admin.dto.TemplateResponse;
 import com.rgms.modules.admin.service.TemplateService;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/templates")
 @RequiredArgsConstructor
+@PreAuthorize("isAuthenticated()")
 public class TemplateLibraryController {
 
     private final TemplateService templateService;

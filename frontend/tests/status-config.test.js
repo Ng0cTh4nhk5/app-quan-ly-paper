@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import {
   STATUS, TERMINAL_TOPIC_STATES, statusLabel, statusBadgeClass, formatVND, formatDate,
@@ -67,4 +67,34 @@ test('lịch sử xử lý: nhãn hành động + ghi chú JSON hiển thị gi�
   assert.equal(auditNote('Thiếu CV chủ nhiệm'), 'Thiếu CV chủ nhiệm')
   assert.equal(auditNote('{hỏng'), '{hỏng')
   assert.equal(auditNote(null), '')
+})
+
+/** Mọi mã audit backend có thể ghi: tham số đầu của TopicEvent + chuỗi hằng truyền vào AuditLogWriter. */
+function backendAuditCodes() {
+  const codes = new Set()
+  const events = readFileSync(new URL('shared/enums/TopicEvent.java', BACKEND), 'utf8')
+  for (const m of events.matchAll(/^\s+[A-Z_]+\(([^)]*)\)/gm)) {
+    for (const s of m[1].matchAll(/"([A-Z_]+)"/g)) if (!['INFO', 'WARNING', 'CRITICAL'].includes(s[1])) codes.add(s[1])
+  }
+  const walk = dir => readdirSync(dir, { withFileTypes: true }).flatMap(e =>
+    e.isDirectory() ? walk(new URL(e.name + '/', dir)) : e.name.endsWith('.java') ? [new URL(e.name, dir)] : [])
+  for (const file of walk(BACKEND)) {
+    const src = readFileSync(file, 'utf8')
+    for (const m of src.matchAll(/\.(?:writeSystem|writeNoTransition|write)\(([^;]*?)"([A-Z][A-Z_]{3,})"/gs)) codes.add(m[2])
+  }
+  return codes
+}
+
+test('mọi mã audit backend ghi ra đều có nhãn tiếng Việt (lịch sử xử lý không hiện mã thô)', async () => {
+  const { AUDIT_ACTION } = await import('../src/utils/statusConfig.js')
+  const codes = backendAuditCodes()
+  assert.ok(codes.size > 40, `chỉ tìm thấy ${codes.size} mã — regex hỏng?`)
+  const missing = [...codes].filter(c => !AUDIT_ACTION[c]).sort()
+  assert.deepEqual(missing, [])
+})
+
+test('ghi chú audit: kết quả phản biện hiện nhãn, không hiện mã', async () => {
+  const { auditNote } = await import('../src/utils/statusConfig.js')
+  assert.equal(auditNote('{"ketQua":"CHAP_NHAN"}'), 'Kết quả: Chấp nhận')
+  assert.equal(auditNote('{"ketQua":"CAN_SUA"}'), 'Kết quả: Cần sửa')
 })

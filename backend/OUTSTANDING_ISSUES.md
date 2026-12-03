@@ -36,10 +36,12 @@ Mật khẩu PostgreSQL cũ từng nằm trong `application.yml` (đã gỡ). C�
 - Response không thống nhất: module admin bọc `ApiResponse<T>`, các module khác trả DTO trần (axios đã unwrap cả hai). Thống nhất khi có lý do đổi contract.
 - Tên package không đồng nhất (`ctrl`/`controller`, `repo`/`repository`).
 - Màn hẹp: sidebar ẩn ngoài màn hình nhưng link vẫn nhận Tab — thêm `inert` khi menu đóng (làm cùng việc gộp layout).
+- `api-contract.test.js` kiểm được endpoint/method mọi lời gọi, nhưng body chỉ kiểm khi viết trực tiếp bằng object literal hoặc dựng trong store; body dựng ở biến trong trang (vd `DanhSachGiaHan.vue` → `review(ext, body)`) chưa được kiểm field. Hết hẳn khi 5 trang admin + trang duyệt chuyển sang gọi qua `api/*.js`/store.
 
 ### B3. Câu hỏi nghiệp vụ chưa chốt
 - Hết **ngày kết thúc nhận đăng ký** của kỳ có tự chặn tạo/gửi đề tài không? Spec GĐ 0.2 chỉ ghi "ngày đóng cổng nhận hồ sơ mới"; code hiện chặn theo trạng thái kỳ (`DANG_MO`), Admin đóng kỳ thủ công.
-- `CAP_NHAT_CAU_HINH`: gd-0-1 ghi mức `INFO`, danh mục `luong-ngang/audit-log.md` ghi `WARNING` — code theo danh mục (`WARNING`).
+- Mã/mức audit: code theo spec từng giai đoạn (vd `GUI_HO_SO`, `CAP_NHAT_CAU_HINH`/INFO); danh mục `luong-ngang/audit-log.md` dùng một số mã/mức khác (`SUBMIT_HO_SO`, `NOI_LAI_HO_SO`, `CAP_NHAT_CAU_HINH`/WARNING…). Cần đồng bộ danh mục trước khi làm audit viewer (Stage 3).
+- Thuyết minh sửa sau phản biện lưu loại `THUYET_MINH`, còn lúc đăng ký theo mã biểu mẫu của chương trình (vd `TM_CS`) → phiên bản thuyết minh tách hai nhóm. Gộp khi làm lại khu tài liệu.
 
 ---
 
@@ -47,12 +49,13 @@ Mật khẩu PostgreSQL cũ từng nằm trong `application.yml` (đã gỡ). C�
 
 | Nhóm | Kết quả |
 |---|---|
-| Luồng 1 | Các nhánh (bổ sung hồ sơ, sửa thuyết minh + phản biện lại, GV yêu cầu sửa HĐ, rút đề tài có/không tạm ứng, từ chối, gia hạn, điều chỉnh dự toán) có integration test; luồng chính và sub-flow GĐ 1.7 đã chạy thật trên trình duyệt. Duyệt toàn bộ theo từng vai trò là cổng Stage 0 (bước 8). |
+| Luồng 1 | `Luong1EndToEndIntegrationTest` đi trọn Draft → … → ký HĐ → tạm ứng/gia hạn/điều chỉnh dự toán → báo cáo → `CHO_NGHIEM_THU` (kèm chuỗi audit) và nhánh từ chối E03/E04; các nhánh còn lại (bổ sung hồ sơ, sửa thuyết minh + phản biện lại, GV yêu cầu sửa HĐ, rút có/không tạm ứng, gia hạn, điều chỉnh dự toán) có integration test riêng. Cổng Stage 0: chạy thật trên trình duyệt với gv_a, nckh_b, pb_c, pb_d, ketoan, admin, lanhdao, hoidong — mọi trang theo vai trò, vai trò sai về `/forbidden`, nút chỉ hiện đúng trạng thái, tải tài liệu + biểu mẫu được, không request 4xx/5xx ngoài ý muốn. |
 | Bảo mật | Đăng nhập thật (bcrypt cost 12, khoá tài khoản, JWT 8h, rate limit), tài khoản test chỉ ở `db/dev` (profile `devdata`), `@PreAuthorize` mọi controller, phạm vi xem đề tài tập trung ở `TopicAccessPolicy`, tải file kiểm quyền, upload kiểm nội dung thật. |
 | FSM | Mọi đổi trạng thái qua `FsmService`; scheduler chạy (`@EnableScheduling`) với mốc vào trạng thái; `can-actions` dẫn xuất từ FSM; optimistic lock `@Version`. |
 | DB | V025–V027: audit cấp hệ thống, unique pending, `@Version`, bỏ dữ liệu mẫu khỏi production. |
 | Email | Đúng biến template, gửi sau commit, bất đồng bộ, người nhận theo vai trò đang hoạt động; test không gửi mail thật. |
 | Audit | `AuditLogWriter` dùng chung (meta JSON qua ObjectMapper); thao tác quản trị ghi audit cấp hệ thống. |
-| Test | Integration test Testcontainers đi qua HTTP + JWT thật (thay unit test mock-only); FE test cho store/util. |
+| Test | Integration test Testcontainers đi qua HTTP + JWT thật (thay unit test mock-only); `AllEndpointsSecurityTest` quét mọi endpoint (401 khi thiếu token, bắt buộc `@PreAuthorize`). FE: `api-contract.test.js` đối chiếu mọi request của FE (quét tĩnh + chạy store) với bản chụp OpenAPI `frontend/tests/contract/openapi.json` (giữ bởi `OpenApiSnapshotTest`); mã audit backend đều có nhãn. |
 | Line ending | `.gitattributes` `eol=lf`; index `app` và `docs` không còn CRLF. |
-| Contract | `docs/contracts/api/openapi.generated.json` sinh từ code + bảng ánh xạ thiết kế → thật. |
+| Contract | `docs/contracts/api/openapi.generated.json` sinh từ code + bảng ánh xạ thiết kế → thật. Đổi API: chạy `mvn test -Dtest=OpenApiSnapshotTest -Dopenapi.update=true` rồi chép bản chụp sang docs. |
+| Dữ liệu dev | Biểu mẫu seed có tệp mẫu thật (`resources/dev-templates`, chép vào thư mục upload khi chạy profile `devdata`). |

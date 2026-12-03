@@ -1,5 +1,6 @@
 package com.rgms.modules.detai.ctrl;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.rgms.modules.admin.entity.ResearchProgramStatus;
 import com.rgms.modules.admin.repo.ResearchProgramRepository;
 import com.rgms.modules.detai.dto.ChuongTrinhOptionResponse;
@@ -27,6 +28,7 @@ import java.util.List;
 @RequestMapping("/api/v1/chuong-trinh")
 @Tag(name = "ChuongTrinh", description = "Danh mục Chương trình NCKH đang hoạt động")
 @SecurityRequirement(name = "bearerAuth")
+@PreAuthorize("isAuthenticated()")
 public class ChuongTrinhController {
 
     private final ResearchProgramRepository researchProgramRepository;

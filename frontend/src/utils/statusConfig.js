@@ -87,7 +87,7 @@ export const AUDIT_ACTION = Object.freeze({
   LAP_TO_PHAN_BIEN: 'Lập tổ phản biện', NOP_KET_QUA_PHAN_BIEN: 'Thành viên PB nộp kết quả',
   YEU_CAU_SUA_THUYET_MINH: 'Yêu cầu sửa thuyết minh', YEU_CAU_SUA: 'Yêu cầu sửa thuyết minh',
   NOP_LAI_THUYET_MINH: 'Nộp lại thuyết minh', TU_CHOI_SAU_PHAN_BIEN: 'Từ chối sau phản biện',
-  CHAP_NHAN_PHAN_BIEN: 'Chấp nhận kết quả phản biện',
+  CHAP_THUAN_PHAN_BIEN: 'Chấp nhận kết quả phản biện',
   SOAN_HOP_DONG: 'Soạn dự thảo hợp đồng', GV_PHAN_HOI_HOP_DONG: 'GV yêu cầu sửa hợp đồng',
   GV_DONG_Y_HOP_DONG: 'GV đồng ý hợp đồng', KY_HOP_DONG: 'Ký hợp đồng',
   TAO_TAM_UNG: 'Đề nghị tạm ứng', DUYET_TAM_UNG: 'Duyệt tạm ứng', TU_CHOI_TAM_UNG: 'Từ chối tạm ứng',
@@ -99,8 +99,20 @@ export const AUDIT_ACTION = Object.freeze({
   YEU_CAU_BO_SUNG_HO_SO_NT: 'Yêu cầu bổ sung hồ sơ nghiệm thu',
   YEU_CAU_RUT: 'Yêu cầu rút đề tài', XAC_NHAN_RUT: 'Xác nhận rút đề tài',
   XAC_NHAN_RUT_CO_TAM_UNG: 'Xác nhận rút đề tài (chờ hoàn trả tạm ứng)', TU_CHOI_YEU_CAU_RUT: 'Từ chối yêu cầu rút',
-  NCKH_TREO_DE_TAI: 'P.NCKH treo đề tài', HE_THONG_TREO: 'Hệ thống treo đề tài (quá hạn)',
-  HUY_DE_TAI: 'Huỷ đề tài', HUY_DE_TAI_CO_TAM_UNG: 'Huỷ đề tài (chờ hoàn trả tạm ứng)', THU_HOI: 'Thu hồi đề tài',
+  NCKH_TREO_DE_TAI: 'P.NCKH treo đề tài', AUTO_TREO: 'Hệ thống treo đề tài (quá hạn)',
+  HUY_DE_TAI: 'Huỷ đề tài', HUY_DE_TAI_CO_TAM_UNG: 'Huỷ đề tài (chờ hoàn trả tạm ứng)',
+  THU_HOI_VI_PHAM: 'Thu hồi đề tài (vi phạm)',
+  // Audit cấp hệ thống (quản trị)
+  TAO_KY_NCKH: 'Tạo kỳ NCKH', MO_KY_NCKH: 'Mở kỳ NCKH', DONG_KY_NCKH: 'Đóng kỳ NCKH',
+  TAO_CHUONG_TRINH: 'Tạo chương trình', CAP_NHAT_CHUONG_TRINH: 'Cập nhật chương trình',
+  XOA_CHUONG_TRINH: 'Xoá chương trình', UPLOAD_TEMPLATE: 'Tải lên biểu mẫu',
+  TAO_QUY_DINH_HO_SO: 'Thêm quy định hồ sơ', XOA_QUY_DINH_HO_SO: 'Xoá quy định hồ sơ',
+  CAP_NHAT_CAU_HINH: 'Cập nhật cấu hình',
+})
+
+/** Kết quả của từng thành viên tổ phản biện (F-PB-02). */
+export const PB_RESULT = Object.freeze({
+  CHUA_NOP: 'Chưa nộp', CHAP_NHAN: 'Chấp nhận', CAN_SUA: 'Cần sửa', TU_CHOI: 'Từ chối',
 })
 
 export function auditActionLabel(code) {
@@ -132,7 +144,9 @@ export function auditNote(ghiChu) {
   return Object.entries(obj)
     .filter(([k, v]) => !/Ids?$/.test(k) && v !== null && v !== '' && typeof v !== 'object')
     .map(([k, v]) => {
-      const value = AUDIT_META_MONEY.has(k) ? formatVND(v) : (STATUS[v]?.label ?? String(v))
+      const value = AUDIT_META_MONEY.has(k) ? formatVND(v)
+        : k === 'ketQua' && PB_RESULT[v] ? PB_RESULT[v]
+        : (STATUS[v]?.label ?? String(v))
       const label = AUDIT_META_LABEL[k] ?? ''
       return label ? `${label}: ${value}` : value
     })

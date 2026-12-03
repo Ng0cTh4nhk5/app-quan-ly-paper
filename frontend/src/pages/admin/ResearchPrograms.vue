@@ -180,9 +180,9 @@ const filteredPrograms = computed(() => {
 
     <!-- Create/Edit Modal -->
     <div v-if="showCreateModal" class="modal-overlay" @click.self="showCreateModal = false">
-      <div class="modal-content">
+      <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="program-modal-title">
         <div class="modal-header">
-          <h2>{{ editingProgram ? 'Sửa chương trình' : 'Tạo chương trình mới' }}</h2>
+          <h2 id="program-modal-title">{{ editingProgram ? 'Sửa chương trình' : 'Tạo chương trình mới' }}</h2>
           <button class="modal-close" @click="showCreateModal = false">×</button>
         </div>
         <form @submit.prevent="handleSubmit" class="modal-body">

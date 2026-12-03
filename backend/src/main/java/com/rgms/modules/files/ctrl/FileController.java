@@ -69,6 +69,7 @@ public class FileController {
         return ResponseEntity.status(HttpStatus.CREATED).body(taiLieuMapper.toResponse(taiLieu));
     }
 
+    @PreAuthorize("isAuthenticated()") // phạm vi xem kiểm ở service (TopicAccessPolicy)
     @GetMapping("/download/{id}")
     @Operation(
             summary = "Download file đính kèm",

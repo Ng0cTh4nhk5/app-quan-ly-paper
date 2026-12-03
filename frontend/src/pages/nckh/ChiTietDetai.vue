@@ -15,7 +15,7 @@ import {
   todayIso, validateYeuCauBoSung, validateTuChoiHoSo, validateLapToPhanBien, validateXetDuyetPB,
   validateKyHopDong, validateLyDo,
 } from '@/utils/formRules'
-import { formatVND, formatDate, formatDateTime, statusLabel, statusBadgeClass, TERMINAL_TOPIC_STATES, auditActionLabel, auditNote } from '@/utils/statusConfig'
+import { formatVND, formatDate, formatDateTime, statusLabel, statusBadgeClass, TERMINAL_TOPIC_STATES, auditActionLabel, auditNote, PB_RESULT } from '@/utils/statusConfig'
 import {
   AlertCircle,
   ArrowLeft,
@@ -96,7 +96,6 @@ const pbSubmittedCount = computed(() => pbResults.value.filter(pb => pb.ketQua &
 const allPbSubmitted = computed(() => pbResults.value.length > 0 && pbSubmittedCount.value === pbResults.value.length)
 const hopDong = computed(() => chiTiet.value?.hopDong ?? null)
 const showContract = computed(() => chiTiet.value?.trangThai === 'DANG_LAP_HOP_DONG' || !!hopDong.value)
-const PB_KET_QUA = { CHUA_NOP: 'Chưa nộp', CHAP_NHAN: 'Chấp nhận', CAN_SUA: 'Cần sửa', TU_CHOI: 'Từ chối' }
 const CONTRACT_NEXT_STEP = {
   CHO_PHAN_HOI: 'Dự thảo đã gửi giảng viên. Đang chờ giảng viên đồng ý hoặc yêu cầu chỉnh sửa.',
   YEU_CAU_SUA: 'Giảng viên yêu cầu chỉnh sửa. Cập nhật dự thảo hợp đồng và gửi lại.',
@@ -388,7 +387,7 @@ function onEligibleDone(msg) {
                 <td>{{ pb.hoTen }}</td>
                 <td>
                   <span class="badge" :class="pb.ketQua && pb.ketQua !== 'CHUA_NOP' ? 'badge-success' : 'badge-warning'">
-                    {{ PB_KET_QUA[pb.ketQua] ?? pb.ketQua ?? 'Chưa nộp' }}
+                    {{ PB_RESULT[pb.ketQua] ?? pb.ketQua ?? 'Chưa nộp' }}
                   </span>
                 </td>
                 <td class="review-text">{{ pb.nhanXet || '—' }}</td>

@@ -186,9 +186,9 @@ async function taiVe(template) {
 
     <!-- Upload Modal -->
     <div v-if="showUploadModal" class="modal-overlay" @click.self="showUploadModal = false">
-      <div class="modal-content">
+      <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="template-modal-title">
         <div class="modal-header">
-          <h2>Upload biểu mẫu</h2>
+          <h2 id="template-modal-title">Upload biểu mẫu</h2>
           <button type="button" class="modal-close" aria-label="Đóng" @click="showUploadModal = false">×</button>
         </div>
         <form @submit.prevent="handleUpload" class="modal-body">

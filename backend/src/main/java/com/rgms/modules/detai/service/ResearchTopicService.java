@@ -646,7 +646,9 @@ public class ResearchTopicService {
         actions.put("lapToPhanBien", isNckh && can(dt, TopicEvent.PNCKH_LAP_TO_PB));
         actions.put("nopKetQuaPB", ROLE_TO_PHAN_BIEN.equals(role)
                 && state == TopicState.DANG_PHAN_BIEN && isPbMember && pbChuaNop);
-        actions.put("xetDuyetPB", isNckh && hasPbMembers && can(dt, TopicEvent.PNCKH_ACCEPT_PB));
+        // GUARD-3 áp cho mọi quyết định xét duyệt → chỉ hiện nút khi đủ kết quả PB hoặc đã quá hạn nộp
+        actions.put("xetDuyetPB", isNckh && hasPbMembers && can(dt, TopicEvent.PNCKH_ACCEPT_PB)
+                && tatCaPBDaNopGuard.duDieuKien(deTaiId));
         actions.put("soanHopDong", isNckh && state == TopicState.DANG_LAP_HOP_DONG
                 && (hdStatus == null || HD_YEU_CAU_SUA.equals(hdStatus)));
         actions.put("kyHopDong", isNckh && can(dt, TopicEvent.HAI_BEN_KY_HD)

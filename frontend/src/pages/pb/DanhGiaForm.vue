@@ -13,7 +13,7 @@ import TaiLieuList from '@/components/detai/TaiLieuList.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { apiErrorMessage } from '@/utils/apiError'
 import { validatePbKetQua } from '@/utils/formRules'
-import { formatDate, statusLabel } from '@/utils/statusConfig'
+import { formatDate, statusLabel, PB_RESULT } from '@/utils/statusConfig'
 import { AlertCircle, CheckCircle, Edit2, Send, XCircle } from '@lucide/vue'
 
 const route = useRoute()
@@ -28,7 +28,6 @@ const KET_QUA_OPTS = [
   { v: 'CAN_SUA', l: 'Cần sửa', icon: Edit2 },
   { v: 'TU_CHOI', l: 'Từ chối', icon: XCircle },
 ]
-const KET_QUA_LABEL = { CHUA_NOP: 'Chưa nộp', CHAP_NHAN: 'Chấp nhận', CAN_SUA: 'Cần sửa', TU_CHOI: 'Từ chối' }
 
 const form = ref({ ketQua: '', nhanXet: '' })
 const formError = ref('')
@@ -134,7 +133,7 @@ async function submit() {
         <div v-else>
           <h3 class="detail-card-title">Kết quả của bạn</h3>
           <template v-if="ketQuaCuaToi && ketQuaCuaToi.ketQua !== 'CHUA_NOP'">
-            <p><strong>{{ KET_QUA_LABEL[ketQuaCuaToi.ketQua] ?? ketQuaCuaToi.ketQua }}</strong></p>
+            <p><strong>{{ PB_RESULT[ketQuaCuaToi.ketQua] ?? ketQuaCuaToi.ketQua }}</strong></p>
             <p class="detail-desc">{{ ketQuaCuaToi.nhanXet }}</p>
           </template>
           <div v-else class="alert alert-info">

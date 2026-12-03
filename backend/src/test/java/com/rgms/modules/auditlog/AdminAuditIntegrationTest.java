@@ -21,7 +21,7 @@ class AdminAuditIntegrationTest extends IntegrationTestBase {
     @Autowired JdbcTemplate jdbc;
 
     @Test
-    @DisplayName("Đổi cấu hình → CAP_NHAT_CAU_HINH (WARNING) ghi giá trị cũ và mới, actor = admin")
+    @DisplayName("Đổi cấu hình → CAP_NHAT_CAU_HINH (INFO) ghi giá trị cũ và mới, actor = admin")
     void capNhatCauHinh() throws Exception {
         Long cycleId = jdbc.queryForObject(
                 "SELECT id FROM ky_nckh WHERE trang_thai = 'DANG_MO' ORDER BY id LIMIT 1", Long.class);
@@ -45,7 +45,7 @@ class AdminAuditIntegrationTest extends IntegrationTestBase {
                         + " LEFT JOIN nguoi_dung u ON u.id = a.actor_id WHERE a.id > ? ORDER BY a.id DESC LIMIT 1",
                 startId);
         assertThat(row.get("hanh_dong")).isEqualTo("CAP_NHAT_CAU_HINH");
-        assertThat(row.get("severity")).isEqualTo("WARNING");
+        assertThat(row.get("severity")).isEqualTo("INFO");
         assertThat(row.get("de_tai_id")).isNull();
         assertThat(row.get("username")).isEqualTo("admin");
         JsonNode meta = objectMapper.readTree((String) row.get("meta"));

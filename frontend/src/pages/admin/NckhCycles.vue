@@ -210,9 +210,9 @@ const filteredCycles = computed(() => {
 
     <!-- Create Modal -->
     <div v-if="showCreateModal" class="modal-overlay" @click.self="showCreateModal = false">
-      <div class="modal-content">
+      <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="cycle-modal-title">
         <div class="modal-header">
-          <h2>Tạo kỳ NCKH mới</h2>
+          <h2 id="cycle-modal-title">Tạo kỳ NCKH mới</h2>
           <button class="modal-close" @click="showCreateModal = false">×</button>
         </div>
         <form @submit.prevent="handleCreate" class="modal-body">
