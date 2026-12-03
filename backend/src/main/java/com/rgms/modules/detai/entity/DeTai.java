@@ -57,6 +57,14 @@ public class DeTai {
     @Column(name = "trang_thai", nullable = false, length = 50)
     private TopicState status = TopicState.DRAFT;
 
+    /**
+     * Optimistic locking (ADR-004): hai thao tác đồng thời trên cùng đề tài → thao tác sau
+     * nhận 409 OPTIMISTIC_LOCK_CONFLICT thay vì ghi đè (last-write-wins).
+     */
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version = 0L;
+
     // ── Thời gian thực hiện ───────────────────────────────────────────────────
 
     @Column(name = "ngay_bat_dau")
