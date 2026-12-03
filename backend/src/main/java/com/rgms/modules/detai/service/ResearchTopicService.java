@@ -2,6 +2,7 @@ package com.rgms.modules.detai.service;
 
 import com.rgms.shared.security.Roles;
 import com.rgms.modules.detai.repo.WithdrawRequestRepository;
+import com.rgms.modules.budget.repo.BudgetProposalRepository;
 import com.rgms.modules.budget.service.BudgetAdjustmentService;
 import com.rgms.modules.detai.entity.WithdrawStatus;
 import com.rgms.modules.auditlog.service.AuditLogWriter;
@@ -67,6 +68,7 @@ public class ResearchTopicService {
     private static final String FB_BO_SUNG_HO_SO  = "BO_SUNG_HO_SO";
     private static final String FB_KET_QUA_PB     = "KET_QUA_PB";
     private static final String FB_HOP_DONG       = "HOP_DONG";
+    private static final String FB_BO_SUNG_HO_SO_NT = "BO_SUNG_HO_SO_NT";
     private static final String FB_CHO_XU_LY      = "CHO_XU_LY";
     private static final String FB_DA_XU_LY       = "DA_XU_LY";
     private static final String KQ_CHUA_CO        = "CHUA_CO";
@@ -105,6 +107,7 @@ public class ResearchTopicService {
     private final AuditLogWriter                auditLogWriter;
     private final WithdrawRequestRepository     withdrawRequestRepository;
     private final BudgetAdjustmentService       budgetAdjustmentService;
+    private final BudgetProposalRepository      budgetProposalRepository;
 
     // 1. TẠO ĐỀ TÀI → DRAFT
     public DeTaiResponse taoDeTai(TaoDeTaiRequest req, Long gvId) {
@@ -145,7 +148,7 @@ public class ResearchTopicService {
 
     // 2. DANH SÁCH
     @Transactional(readOnly = true)
-    public PageDeTaiResponse danhSach(String trangThai, Pageable pg, CustomUserDetails cur) {
+    public PageDeTaiResponse danhSach(String trangThai, Boolean baoCaoDaNop, Pageable pg, CustomUserDetails cur) {
         TopicState statusFilter = null;
         if (StringUtils.hasText(trangThai)) {
             try {
@@ -154,7 +157,7 @@ public class ResearchTopicService {
                 throw new BusinessException("Trạng thái không hợp lệ: " + trangThai, HttpStatus.BAD_REQUEST);
             }
         }
-        Page<DeTai> page = topicAccessPolicy.listVisible(cur, statusFilter, pg);
+        Page<DeTai> page = topicAccessPolicy.listVisible(cur, statusFilter, baoCaoDaNop, pg);
         return PageDeTaiResponse.builder()
                 .content(page.getContent().stream().map(deTaiMapper::toResponse).toList())
                 .totalElements(page.getTotalElements()).totalPages(page.getTotalPages())
@@ -171,15 +174,35 @@ public class ResearchTopicService {
         var logs = auditLogRepository.findByDeTai_IdOrderByThoiGianAsc(id);
         var entries = logs.stream().map(deTaiMapper::toAuditLogEntry).toList();
 
-        // B5-1: Load hợp đồng + tổ phản biện data cho FE guard fields
         HopDong hd = hopDongRepository.findByDeTaiId(id).orElse(null);
-        List<ThanhVienToPhanBien> tvList = thanhVienToPhanBienRepository
-                .findByToPhanBien_DeTaiId(id);
-        boolean hasOpenHdFeedback = feedbackRepository
-                .findFirstByDeTaiIdAndLoaiAndTrangThaiOrderByCreatedAtDesc(id, FB_HOP_DONG, FB_CHO_XU_LY)
-                .isPresent();
+        List<ThanhVienToPhanBien> tvList = thanhVienToPhanBienRepository.findByToPhanBien_DeTaiId(id);
+        var proposal = budgetProposalRepository.findLatestByTopicId(id).orElse(null);
+        var withdraw = withdrawRequestRepository
+                .findFirstByTopicIdAndStatusOrderByRequestedAtDesc(id, WithdrawStatus.PENDING)
+                .map(w -> new DeTaiDetailResponse.WithdrawInfo(w.getId(), w.getReason(), w.getStatus().name(),
+                        w.getRequestedAt()))
+                .orElse(null);
 
-        return deTaiMapper.toDetailResponse(dt, tl, entries, hd, tvList, hasOpenHdFeedback);
+        var extras = new DeTaiMapper.DetailExtras(
+                openFeedbackInfo(id, FB_HOP_DONG),
+                openFeedbackInfo(id, FB_BO_SUNG_HO_SO),
+                openFeedbackInfo(id, FB_KET_QUA_PB),
+                openFeedbackInfo(id, FB_BO_SUNG_HO_SO_NT),
+                withdraw,
+                proposal != null ? proposal.getVersion() : null,
+                proposal != null ? proposal.getTotalAmount() : null);
+        DeTaiDetailResponse res = deTaiMapper.toDetailResponse(dt, tl, entries, hd, tvList, extras);
+        res.setPhanBienDeXuat(phanBienDeXuatRepository.findByDeTaiIdOrderByIdAsc(id).stream()
+                .map(this::toPhanBienDeXuatResponse).toList());
+        return res;
+    }
+
+    private DeTaiDetailResponse.FeedbackInfo openFeedbackInfo(Long deTaiId, String loai) {
+        return feedbackRepository.findFirstByDeTaiIdAndLoaiAndTrangThaiOrderByCreatedAtDesc(deTaiId, loai, FB_CHO_XU_LY)
+                .map(f -> new DeTaiDetailResponse.FeedbackInfo(f.getId(), f.getNoiDung(), f.getDeadlinePhanHoi(),
+                        f.getCreatedAt(), f.getNguoiTaoId() == null ? null
+                                : nguoiDungRepository.findById(f.getNguoiTaoId()).map(NguoiDung::getHoTen).orElse(null)))
+                .orElse(null);
     }
 
     // 3b. CHECKLIST HỒ SƠ ĐĂNG KÝ (F-AD-03 BR-01/BR-02)
@@ -201,6 +224,18 @@ public class ResearchTopicService {
         auditLogWriter.writeNoTransition(dt, gvId, "THEM_PHAN_BIEN_DE_XUAT", AuditLogWriter.INFO,
                 AuditLogWriter.meta("hoTen", sv.getHoTen()));
         return toPhanBienDeXuatResponse(sv);
+    }
+
+    /** GV bỏ một phản biện đề xuất khi hồ sơ còn ở Draft. */
+    public void xoaPhanBienDeXuat(Long id, Long pbDeXuatId, Long gvId) {
+        requireRole(loadUser(gvId), ROLE_GIANG_VIEN);
+        DeTai dt = loadDeTai(id); requireOwner(dt, gvId); requireState(dt, TopicState.DRAFT);
+        PhanBienDeXuat pb = phanBienDeXuatRepository.findById(pbDeXuatId)
+                .filter(p -> p.getDeTai() != null && p.getDeTai().getId().equals(id))
+                .orElseThrow(() -> new ResourceNotFoundException("Phản biện đề xuất", "id", pbDeXuatId));
+        phanBienDeXuatRepository.delete(pb);
+        auditLogWriter.writeNoTransition(dt, gvId, "XOA_PHAN_BIEN_DE_XUAT", AuditLogWriter.INFO,
+                AuditLogWriter.meta("hoTen", pb.getHoTen()));
     }
 
     // 5. GỬI HỒ SƠ [FSM: GV_GUI_HO_SO]
@@ -239,14 +274,17 @@ public class ResearchTopicService {
     }
 
     // 8. GV NỘP BỔ SUNG [FSM: GV_NOP_BO_SUNG]
-    public DeTaiResponse gvNopBoSung(Long id, Long gvId) {
+    public DeTaiResponse gvNopBoSung(Long id, String ghiChu, Long gvId) {
         requireRole(loadUser(gvId), ROLE_GIANG_VIEN);
         DeTai dt = loadDeTai(id); requireOwner(dt, gvId); requireState(dt, TopicState.CHO_BO_SUNG_HO_SO);
         Feedback fb = loadOpenFeedback(id, FB_BO_SUNG_HO_SO);
         requireBeforeDeadline(fb.getDeadlinePhanHoi(), "Đã quá hạn nộp bổ sung.");
         fb.setTrangThai(FB_DA_XU_LY); feedbackRepository.save(fb);
-        DeTai saved = fsmService.transition(id, TopicEvent.GV_NOP_BO_SUNG, gvId);
-        notifyNckh("QLNCKH - GV đã nộp bổ sung", saved, "GV đã nộp bổ sung hồ sơ.");
+        String gc = ghiChu == null || ghiChu.isBlank() ? null : ghiChu.trim();
+        DeTai saved = fsmService.transition(id, TopicEvent.GV_NOP_BO_SUNG, gvId,
+                AuditLogWriter.meta("ghiChu", gc, "feedbackId", fb.getId()));
+        notifyNckh("QLNCKH - GV đã nộp bổ sung", saved, "Giảng viên " + saved.getChuNhiem().getHoTen()
+                + " đã nộp bổ sung hồ sơ đề tài [" + saved.getMaSo() + "]." + (gc == null ? "" : " Ghi chú: " + gc));
         return deTaiMapper.toResponse(saved);
     }
     // ══════════════════════════════════════════════════════════════════════════

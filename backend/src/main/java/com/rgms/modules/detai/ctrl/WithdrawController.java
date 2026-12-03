@@ -4,7 +4,7 @@ import com.rgms.exception.ResourceNotFoundException;
 import com.rgms.modules.detai.repo.DeTaiRepository;
 import com.rgms.modules.detai.security.TopicAccessPolicy;
 import org.springframework.security.access.prepost.PreAuthorize;
-import com.rgms.modules.detai.entity.WithdrawRequest;
+import com.rgms.modules.detai.dto.WithdrawResponse;
 import com.rgms.modules.detai.entity.WithdrawStatus;
 import com.rgms.modules.detai.service.WithdrawService;
 import com.rgms.shared.security.CustomUserDetails;
@@ -36,7 +36,7 @@ public class WithdrawController {
 
     @PreAuthorize("hasRole('NCKH')")
     @GetMapping("/withdraw-requests")
-    public ResponseEntity<List<WithdrawRequest>> listByStatus(
+    public ResponseEntity<List<WithdrawResponse>> listByStatus(
             @RequestParam(defaultValue = "PENDING") WithdrawStatus status) {
         return ResponseEntity.ok(withdrawService.listByStatus(status));
     }
@@ -44,7 +44,7 @@ public class WithdrawController {
     /** Lịch sử yêu cầu rút của một đề tài — chủ nhiệm và NCKH xem. */
     @PreAuthorize("hasAnyRole('GIANG_VIEN','NCKH')")
     @GetMapping("/topics/{id}/withdraw-requests")
-    public ResponseEntity<List<WithdrawRequest>> listByTopic(
+    public ResponseEntity<List<WithdrawResponse>> listByTopic(
             @PathVariable Long id,
             @AuthenticationPrincipal CustomUserDetails actor) {
         topicAccessPolicy.requireView(deTaiRepository.findById(id)
@@ -54,7 +54,7 @@ public class WithdrawController {
 
     @PreAuthorize("hasRole('GIANG_VIEN')")
     @PostMapping("/topics/{id}/withdraw")
-    public ResponseEntity<WithdrawRequest> requestWithdraw(
+    public ResponseEntity<WithdrawResponse> requestWithdraw(
             @PathVariable Long id,
             @RequestBody(required = false) Map<String, String> body,
             @AuthenticationPrincipal CustomUserDetails actor) {
@@ -65,7 +65,7 @@ public class WithdrawController {
 
     @PreAuthorize("hasRole('NCKH')")
     @PatchMapping("/withdraw-requests/{withdrawId}/review")
-    public ResponseEntity<WithdrawRequest> processWithdraw(
+    public ResponseEntity<WithdrawResponse> processWithdraw(
             @PathVariable Long withdrawId,
             @RequestBody WithdrawReviewBody body,
             @AuthenticationPrincipal CustomUserDetails actor) {

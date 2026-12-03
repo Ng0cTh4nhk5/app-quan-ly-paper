@@ -1,15 +1,22 @@
 package com.rgms.modules.detai.security;
 
 import com.rgms.modules.detai.entity.DeTai;
+import com.rgms.modules.detai.entity.HopDong;
+import com.rgms.modules.detai.entity.ThanhVienToPhanBien;
 import com.rgms.modules.detai.repo.DeTaiRepository;
 import com.rgms.modules.detai.repo.HopDongRepository;
 import com.rgms.modules.detai.repo.ThanhVienToPhanBienRepository;
 import com.rgms.shared.enums.TopicState;
 import com.rgms.shared.security.CustomUserDetails;
 import com.rgms.shared.security.Roles;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 
@@ -65,24 +72,49 @@ public class TopicAccessPolicy {
         }
     }
 
-    /** Danh sách đề tài trong phạm vi vai trò, có thể lọc theo trạng thái. */
-    public Page<DeTai> listVisible(CustomUserDetails user, TopicState status, Pageable pg) {
+    /**
+     * Danh sách đề tài trong phạm vi vai trò, lọc tuỳ chọn theo trạng thái và cờ đã nộp báo cáo.
+     * Mặc định sắp xếp cập nhật gần nhất trước (nếu caller không truyền sort).
+     */
+    public Page<DeTai> listVisible(CustomUserDetails user, TopicState status, Boolean baoCaoDaNop, Pageable pg) {
+        Specification<DeTai> scope = scopeOf(user);
+        if (scope == null) return Page.empty(pg);
+        Specification<DeTai> spec = scope;
+        if (status != null) {
+            spec = spec.and((root, q, cb) -> cb.equal(root.get("status"), status));
+        }
+        if (baoCaoDaNop != null) {
+            spec = spec.and((root, q, cb) -> cb.equal(root.get("baoCaoDaNop"), baoCaoDaNop));
+        }
+        Pageable sorted = pg.getSort().isSorted() ? pg
+                : PageRequest.of(pg.getPageNumber(), pg.getPageSize(), Sort.by(Sort.Direction.DESC, "updatedAt", "id"));
+        return deTaiRepository.findAll(spec, sorted);
+    }
+
+    /** Điều kiện phạm vi theo vai trò; null = vai trò không được xem đề tài nào. */
+    private static Specification<DeTai> scopeOf(CustomUserDetails user) {
         String role = user == null ? null : user.getRole();
-        if (role == null) return Page.empty(pg);
+        if (role == null) return null;
         return switch (role) {
-            case Roles.GIANG_VIEN -> status == null
-                    ? deTaiRepository.findByChuNhiem_Id(user.getId(), pg)
-                    : deTaiRepository.findByChuNhiem_IdAndStatus(user.getId(), status, pg);
-            case Roles.NCKH, Roles.ADMIN, Roles.LANH_DAO -> status == null
-                    ? deTaiRepository.findAll(pg)
-                    : deTaiRepository.findByStatus(status, pg);
-            case Roles.TO_PHAN_BIEN -> status == null
-                    ? deTaiRepository.findAssignedToReviewer(user.getId(), pg)
-                    : deTaiRepository.findAssignedToReviewerAndStatus(user.getId(), status, pg);
-            case Roles.KE_TOAN -> status == null
-                    ? deTaiRepository.findWithSignedContract(pg)
-                    : deTaiRepository.findWithSignedContractAndStatus(status, pg);
-            default -> Page.empty(pg);
+            case Roles.GIANG_VIEN -> (root, q, cb) -> cb.equal(root.get("chuNhiem").get("id"), user.getId());
+            case Roles.NCKH, Roles.ADMIN, Roles.LANH_DAO -> (root, q, cb) -> cb.conjunction();
+            case Roles.TO_PHAN_BIEN -> (root, q, cb) -> {
+                Subquery<Long> sq = q.subquery(Long.class);
+                Root<ThanhVienToPhanBien> tv = sq.from(ThanhVienToPhanBien.class);
+                sq.select(tv.get("id")).where(
+                        cb.equal(tv.get("toPhanBien").get("deTai").get("id"), root.get("id")),
+                        cb.equal(tv.get("nguoiDung").get("id"), user.getId()));
+                return cb.exists(sq);
+            };
+            case Roles.KE_TOAN -> (root, q, cb) -> {
+                Subquery<Long> sq = q.subquery(Long.class);
+                Root<HopDong> h = sq.from(HopDong.class);
+                sq.select(h.get("id")).where(
+                        cb.equal(h.get("deTaiId"), root.get("id")),
+                        cb.equal(h.get("trangThaiHopDong"), HD_DA_KY));
+                return cb.exists(sq);
+            };
+            default -> null;
         };
     }
 }

@@ -2,6 +2,7 @@ package com.rgms.modules.giahan.service;
 
 import com.rgms.exception.BusinessException;
 import com.rgms.modules.auditlog.service.AuditLogWriter;
+import com.rgms.modules.detai.dto.TopicSummary;
 import com.rgms.modules.detai.entity.DeTai;
 import com.rgms.modules.detai.entity.HopDong;
 import com.rgms.modules.detai.repo.DeTaiRepository;
@@ -52,15 +53,17 @@ public class ExtensionService {
 
     @Transactional(readOnly = true)
     public List<ExtensionResponse> listByTopic(Long topicId, CustomUserDetails actor) {
-        topicAccessPolicy.requireView(findTopicOrThrow(topicId), actor);
+        DeTai topic = findTopicOrThrow(topicId);
+        topicAccessPolicy.requireView(topic, actor);
         return extRepo.findByTopicIdOrderByRequestedAtDesc(topicId)
-                .stream().map(this::toResponse).toList();
+                .stream().map(e -> toResponse(e, topic)).toList();
     }
 
+    /** F-NK-12 — danh sách đề nghị theo trạng thái (mặc định PENDING) cho Phòng NCKH. */
     @Transactional(readOnly = true)
-    public List<ExtensionResponse> listPending() {
-        return extRepo.findByStatusOrderByRequestedAtAsc(ExtensionStatus.PENDING)
-                .stream().map(this::toResponse).toList();
+    public List<ExtensionResponse> listByStatus(ExtensionStatus status) {
+        return extRepo.findByStatusOrderByRequestedAtAsc(status)
+                .stream().map(e -> toResponse(e, findTopicOrThrow(e.getTopicId()))).toList();
     }
 
     /** F-GV-11 — Guards: 404 → 409(status) → 403(owner) → 409(pending) → 400(date). */
@@ -95,7 +98,7 @@ public class ExtensionService {
                 "Giảng viên " + topic.getChuNhiem().getHoTen() + " đề nghị gia hạn đề tài [" + topic.getMaSo()
                         + "]. Hạn hoàn thành cũ: " + fmt(hanHienTai) + " → Hạn hoàn thành mới đề xuất: "
                         + fmt(req.proposedEndDate()) + ". Lý do: " + entity.getReason());
-        return toResponse(entity);
+        return toResponse(entity, topic);
     }
 
     /** F-NK-12 — NCKH duyệt/từ chối gia hạn. */
@@ -147,7 +150,7 @@ public class ExtensionService {
             notifier.toOwner(topic, "QLNCKH - Đề nghị gia hạn bị từ chối",
                     "Đề nghị gia hạn đề tài [" + topic.getMaSo() + "] bị từ chối. Lý do: " + entity.getFeedback());
         }
-        return toResponse(entity);
+        return toResponse(entity, topic);
     }
 
     /** F-NK-13 — cộng thêm số ngày cho mọi đề tài Dang_Thuc_Hien (DeTai + HopDong). */
@@ -208,9 +211,9 @@ public class ExtensionService {
                 .orElseThrow(() -> new BusinessException("Không tìm thấy đề tài #" + topicId + ".", HttpStatus.NOT_FOUND));
     }
 
-    private ExtensionResponse toResponse(ExtensionRequest e) {
+    private ExtensionResponse toResponse(ExtensionRequest e, DeTai topic) {
         return new ExtensionResponse(
-                e.getId(), e.getTopicId(),
+                e.getId(), e.getTopicId(), TopicSummary.of(topic),
                 e.getProposedEndDate(), e.getApprovedEndDate(), e.getPreviousEndDate(),
                 e.getReason(), e.getFeedback(),
                 e.getStatus() != null ? e.getStatus().name() : null,

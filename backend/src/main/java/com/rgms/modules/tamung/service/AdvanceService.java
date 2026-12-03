@@ -3,6 +3,7 @@ package com.rgms.modules.tamung.service;
 import com.rgms.modules.detai.security.TopicAccessPolicy;
 import com.rgms.exception.BusinessException;
 import com.rgms.modules.auditlog.service.AuditLogWriter;
+import com.rgms.modules.detai.dto.TopicSummary;
 import com.rgms.modules.detai.entity.DeTai;
 import com.rgms.modules.detai.entity.HopDong;
 import com.rgms.modules.detai.repo.DeTaiRepository;
@@ -74,7 +75,15 @@ public class AdvanceService {
 
         return advanceRepo.findByTopicIdOrderByCreatedAtDesc(topicId)
                 .stream()
-                .map(this::toResponse)
+                .map(a -> toResponse(a, topic))
+                .toList();
+    }
+
+    /** F-KT-01 — danh sách đề nghị theo trạng thái (mặc định CHO_DUYET) cho Kế toán. */
+    @Transactional(readOnly = true)
+    public List<AdvanceResponse> listByStatus(AdvanceStatus status) {
+        return advanceRepo.findByStatusOrderByCreatedAtAsc(status).stream()
+                .map(a -> toResponse(a, findTopicOrThrow(a.getTopicId())))
                 .toList();
     }
 
@@ -137,7 +146,7 @@ public class AdvanceService {
                 String.format("Đề tài [%s] có đề nghị tạm ứng mới: %,.0f VNĐ (Đợt %d).",
                         topic.getMaSo(), req.amount(), nextDot));
 
-        return toResponse(entity);
+        return toResponse(entity, topic);
     }
 
     /**
@@ -215,7 +224,7 @@ public class AdvanceService {
                             + "] bị từ chối. Lý do: " + entity.getFeedback());
         }
 
-        return toResponse(entity);
+        return toResponse(entity, topic);
     }
 
     // ─── PRIVATE HELPERS ──────────────────────────────────────────────────────
@@ -238,18 +247,30 @@ public class AdvanceService {
                         "Không tìm thấy đề tài #" + topicId + ".", HttpStatus.NOT_FOUND));
     }
 
-    private AdvanceResponse toResponse(AdvanceRequest e) {
+    private AdvanceResponse toResponse(AdvanceRequest e, DeTai topic) {
+        HopDong hd = hopDongRepo.findByDeTaiId(topic.getId()).orElse(null);
+        AdvanceResponse.HanMuc hanMuc = null;
+        if (hd != null) {
+            BigDecimal kinhPhi = topic.getKinhPhi() != null ? topic.getKinhPhi() : hd.getKinhPhi();
+            BigDecimal daGiaiNgan = topic.getTongTamUngDaGiaiNgan() != null
+                    ? topic.getTongTamUngDaGiaiNgan() : BigDecimal.ZERO;
+            hanMuc = new AdvanceResponse.HanMuc(kinhPhi, hd.getTyLeTamUng(), daGiaiNgan, hanMucConLai(topic));
+        }
         return new AdvanceResponse(
                 e.getId(),
                 e.getTopicId(),
+                TopicSummary.of(topic),
                 e.getDotThu(),
                 e.getAmount(),
                 e.getPurpose(),
                 e.getStatus() != null ? e.getStatus().name() : null,
                 e.getFeedback(),
-                e.getReviewedByUserId() != null ? nguoiDungRepo.findById(e.getReviewedByUserId()).map(NguoiDung::getHoTen).orElse(null) : null,
+                e.getReviewedByUserId() != null
+                        ? nguoiDungRepo.findById(e.getReviewedByUserId()).map(NguoiDung::getHoTen).orElse(null)
+                        : null,
                 e.getReviewedAt(),
-                e.getCreatedAt()
+                e.getCreatedAt(),
+                hanMuc
         );
     }
 }

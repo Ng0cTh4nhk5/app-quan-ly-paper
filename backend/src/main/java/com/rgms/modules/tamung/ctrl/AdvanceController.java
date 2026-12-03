@@ -7,6 +7,7 @@ import com.rgms.modules.tamung.dto.ReviewAdvanceRequest;
 import com.rgms.modules.tamung.service.AdvanceService;
 import com.rgms.shared.security.CustomUserDetails;
 import jakarta.validation.Valid;
+import com.rgms.modules.tamung.entity.AdvanceStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -28,6 +29,13 @@ import java.util.List;
 public class AdvanceController {
 
     private final AdvanceService advanceService;
+
+    @PreAuthorize("hasRole('KE_TOAN')")
+    @GetMapping("/advances")
+    public ResponseEntity<List<AdvanceResponse>> listByStatus(
+            @RequestParam(defaultValue = "CHO_DUYET") AdvanceStatus status) {
+        return ResponseEntity.ok(advanceService.listByStatus(status));
+    }
 
     @PreAuthorize("hasAnyRole('GIANG_VIEN','NCKH','KE_TOAN','LANH_DAO')")
     @GetMapping("/topics/{id}/advances")

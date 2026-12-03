@@ -5,6 +5,7 @@ import com.rgms.modules.giahan.dto.*;
 import com.rgms.modules.giahan.service.ExtensionService;
 import com.rgms.shared.security.CustomUserDetails;
 import jakarta.validation.Valid;
+import com.rgms.modules.giahan.entity.ExtensionStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -28,6 +29,13 @@ import java.util.Map;
 public class ExtensionController {
 
     private final ExtensionService extensionService;
+
+    @PreAuthorize("hasRole('NCKH')")
+    @GetMapping("/extensions")
+    public ResponseEntity<List<ExtensionResponse>> listByStatus(
+            @RequestParam(defaultValue = "PENDING") ExtensionStatus status) {
+        return ResponseEntity.ok(extensionService.listByStatus(status));
+    }
 
     @PreAuthorize("hasAnyRole('GIANG_VIEN','NCKH','LANH_DAO')")
     @GetMapping("/topics/{id}/extensions")

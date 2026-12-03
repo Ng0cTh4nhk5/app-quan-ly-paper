@@ -1,6 +1,7 @@
 package com.rgms.modules.detai.ctrl;
 
 import com.rgms.modules.detai.dto.LyDoRequest;
+import com.rgms.modules.detai.dto.NopBoSungRequest;
 import com.rgms.modules.detai.dto.DeTaiDetailResponse;
 import com.rgms.modules.detai.dto.HoSoChecklistResponse;
 import com.rgms.modules.detai.dto.DeTaiResponse;
@@ -121,12 +122,14 @@ public class DeTaiController {
     public ResponseEntity<PageDeTaiResponse> danhSach(
             @Parameter(description = "Trạng thái đề tài cần lọc, ví dụ DRAFT hoặc CHO_PNCKH_XEM_XET")
             @RequestParam(required = false) String trangThai,
+            @Parameter(description = "Lọc đề tài đã/chưa nộp báo cáo kết quả (GĐ 1.7)")
+            @RequestParam(required = false) Boolean baoCaoDaNop,
             @Parameter(description = "Số trang, bắt đầu từ 0")
             @RequestParam(defaultValue = "0") @Min(value = 0, message = "page phải >= 0") int page,
             @Parameter(description = "Kích thước trang, tối đa 50")
             @RequestParam(defaultValue = "20") @Min(value = 1, message = "size phải >= 1") @Max(value = 50, message = "size tối đa là 50") int size,
             @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails currentUser) {
-        return ResponseEntity.ok(topicService.danhSach(trangThai, PageRequest.of(page, size), currentUser));
+        return ResponseEntity.ok(topicService.danhSach(trangThai, baoCaoDaNop, PageRequest.of(page, size), currentUser));
     }
 
     @GetMapping("/{id}")
@@ -190,6 +193,16 @@ public class DeTaiController {
             @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails currentUser) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(topicService.themPhanBienDeXuat(id, request, currentUser.getId()));
+    }
+
+    @DeleteMapping("/{id}/phan-bien-de-xuat/{pbId}")
+    @PreAuthorize("hasRole('GIANG_VIEN')")
+    @Operation(summary = "GV xoá phản biện đề xuất", description = "Chỉ khi đề tài còn ở DRAFT.")
+    public ResponseEntity<Void> xoaPhanBienDeXuat(
+            @PathVariable Long id, @PathVariable Long pbId,
+            @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails currentUser) {
+        topicService.xoaPhanBienDeXuat(id, pbId, currentUser.getId());
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{id}/gui-ho-so")
@@ -268,8 +281,10 @@ public class DeTaiController {
     })
     public ResponseEntity<DeTaiResponse> nopBoSung(
             @Parameter(description = "ID đề tài cần nộp bổ sung", required = true) @PathVariable Long id,
+            @Valid @RequestBody(required = false) NopBoSungRequest request,
             @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails currentUser) {
-        return ResponseEntity.ok(topicService.gvNopBoSung(id, currentUser.getId()));
+        return ResponseEntity.ok(topicService.gvNopBoSung(id, request == null ? null : request.getGhiChu(),
+                currentUser.getId()));
     }
 
     @PostMapping("/{id}/tu-choi-ho-so")

@@ -2,6 +2,8 @@ package com.rgms.modules.detai.service;
 
 import com.rgms.exception.BusinessException;
 import com.rgms.modules.auditlog.service.AuditLogWriter;
+import com.rgms.modules.detai.dto.TopicSummary;
+import com.rgms.modules.detai.dto.WithdrawResponse;
 import com.rgms.modules.detai.entity.DeTai;
 import com.rgms.modules.detai.entity.WithdrawRequest;
 import com.rgms.modules.detai.entity.WithdrawStatus;
@@ -44,17 +46,22 @@ public class WithdrawService {
     private final TopicNotifier notifier;
 
     @Transactional(readOnly = true)
-    public List<WithdrawRequest> listByStatus(WithdrawStatus status) {
-        return withdrawRepo.findByStatusOrderByRequestedAtAsc(status);
+    public List<WithdrawResponse> listByStatus(WithdrawStatus status) {
+        return withdrawRepo.findByStatusOrderByRequestedAtAsc(status).stream()
+                .map(w -> WithdrawResponse.of(w, TopicSummary.of(findTopicOrThrow(w.getTopicId()))))
+                .toList();
     }
 
     @Transactional(readOnly = true)
-    public List<WithdrawRequest> listByTopic(Long topicId) {
-        return withdrawRepo.findByTopicIdOrderByRequestedAtDesc(topicId);
+    public List<WithdrawResponse> listByTopic(Long topicId) {
+        TopicSummary summary = TopicSummary.of(findTopicOrThrow(topicId));
+        return withdrawRepo.findByTopicIdOrderByRequestedAtDesc(topicId).stream()
+                .map(w -> WithdrawResponse.of(w, summary))
+                .toList();
     }
 
     /** F-GV-13 — GUARD-1: trước Cho_Nghiem_Thu và chưa kết thúc; GUARD-2: chủ nhiệm. */
-    public WithdrawRequest requestWithdraw(Long topicId, String reason, CustomUserDetails actor) {
+    public WithdrawResponse requestWithdraw(Long topicId, String reason, CustomUserDetails actor) {
         DeTai topic = findTopicOrThrow(topicId);
 
         if (topic.getChuNhiem() == null || !topic.getChuNhiem().getId().equals(actor.getId())) {
@@ -82,11 +89,11 @@ public class WithdrawService {
         notifier.toRole(Roles.NCKH, topic, "QLNCKH - Yêu cầu rút đề tài",
                 "Giảng viên " + topic.getChuNhiem().getHoTen() + " gửi yêu cầu rút đề tài ["
                         + topic.getMaSo() + "]. Lý do: " + entity.getReason());
-        return entity;
+        return WithdrawResponse.of(entity, TopicSummary.of(topic));
     }
 
     /** F-NK-15 — NCKH xác nhận / từ chối yêu cầu rút. */
-    public WithdrawRequest processWithdraw(Long withdrawId, boolean approved, String feedback, CustomUserDetails actor) {
+    public WithdrawResponse processWithdraw(Long withdrawId, boolean approved, String feedback, CustomUserDetails actor) {
         WithdrawRequest entity = withdrawRepo.findById(withdrawId)
                 .orElseThrow(() -> new BusinessException("Không tìm thấy yêu cầu rút #" + withdrawId + ".",
                         HttpStatus.NOT_FOUND));
@@ -101,10 +108,11 @@ public class WithdrawService {
         entity.setReviewedAt(LocalDateTime.now());
         entity.setFeedback(StringUtils.hasText(feedback) ? feedback.trim() : null);
 
+        DeTai topic;
         if (approved) {
             entity.setStatus(WithdrawStatus.APPROVED);
             withdrawRepo.save(entity);
-            DeTai topic = fsmService.transition(entity.getTopicId(), TopicEvent.NCKH_XAC_NHAN_RUT, actor.getId(),
+            topic = fsmService.transition(entity.getTopicId(), TopicEvent.NCKH_XAC_NHAN_RUT, actor.getId(),
                     AuditLogWriter.meta("lyDo", entity.getReason(), "yeuCauRutId", entity.getId()));
             notifier.toOwner(topic, "QLNCKH - Yêu cầu rút đề tài được xác nhận",
                     "Yêu cầu rút đề tài [" + topic.getMaSo() + "] đã được Phòng NCKH xác nhận.");
@@ -116,13 +124,13 @@ public class WithdrawService {
         } else {
             entity.setStatus(WithdrawStatus.REJECTED);
             withdrawRepo.save(entity);
-            DeTai topic = findTopicOrThrow(entity.getTopicId());
+            topic = findTopicOrThrow(entity.getTopicId());
             auditLogWriter.writeNoTransition(topic, actor.getId(), "TU_CHOI_YEU_CAU_RUT", AuditLogWriter.INFO,
                     AuditLogWriter.meta("lyDo", entity.getFeedback(), "yeuCauRutId", entity.getId()));
             notifier.toOwner(topic, "QLNCKH - Yêu cầu rút đề tài bị từ chối",
                     "Yêu cầu rút đề tài [" + topic.getMaSo() + "] không được chấp nhận. Lý do: " + entity.getFeedback());
         }
-        return entity;
+        return WithdrawResponse.of(entity, TopicSummary.of(topic));
     }
 
     private DeTai findTopicOrThrow(Long topicId) {

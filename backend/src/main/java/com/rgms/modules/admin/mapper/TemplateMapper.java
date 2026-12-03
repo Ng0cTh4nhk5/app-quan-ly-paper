@@ -16,7 +16,7 @@ public class TemplateMapper {
             .maBieuMau(entity.getMaBieuMau())
             .tenBieuMau(entity.getTenBieuMau())
             .moTa(entity.getMoTa())
-            .fileUrl(entity.getFileUrl())
+            .fileUrl("/api/v1/templates/" + entity.getId() + "/download")
             .loaiFile(entity.getLoaiFile())
             .version(entity.getVersion())
             .uploadedAt(entity.getUploadedAt())

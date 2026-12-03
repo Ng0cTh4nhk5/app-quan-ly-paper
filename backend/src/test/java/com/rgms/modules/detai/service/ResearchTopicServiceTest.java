@@ -208,7 +208,7 @@ class ResearchTopicServiceTest {
             assertThrows(AccessDeniedException.class, () -> service.taoDeTai(taoDeTaiRequest(), GV_ID));
 
             verify(deTaiRepository, never()).save(any(DeTai.class));
-            verify(fsmService, never()).transition(any(), any(), any());
+            verifyNoInteractions(fsmService);
         }
     }
 
@@ -221,14 +221,14 @@ class ResearchTopicServiceTest {
         void filtersLecturerTopicsWithTypedStatus() {
             Pageable pageable = PageRequest.of(0, 10);
             CustomUserDetails currentUser = currentUser(GV_ID, "GIANG_VIEN");
-            when(topicAccessPolicy.listVisible(currentUser, TopicState.DRAFT, pageable))
+            when(topicAccessPolicy.listVisible(currentUser, TopicState.DRAFT, null, pageable))
                     .thenReturn(new PageImpl<>(List.of(mockDeTai), pageable, 1));
             stubMappedResponse();
 
-            var result = service.danhSach(" draft ", pageable, currentUser);
+            var result = service.danhSach(" draft ", null, pageable, currentUser);
 
             assertThat(result.getContent()).containsExactly(mappedResponse);
-            verify(topicAccessPolicy).listVisible(currentUser, TopicState.DRAFT, pageable);
+            verify(topicAccessPolicy).listVisible(currentUser, TopicState.DRAFT, null, pageable);
             verify(deTaiRepository, never()).findAll(any(Pageable.class));
         }
 
@@ -237,14 +237,14 @@ class ResearchTopicServiceTest {
         void filtersAllTopicsWithTypedStatusForNckh() {
             Pageable pageable = PageRequest.of(0, 10);
             CustomUserDetails currentUser = currentUser(NCKH_ID, "NCKH");
-            when(topicAccessPolicy.listVisible(currentUser, TopicState.DANG_PHAN_BIEN, pageable))
+            when(topicAccessPolicy.listVisible(currentUser, TopicState.DANG_PHAN_BIEN, null, pageable))
                     .thenReturn(new PageImpl<>(List.of(mockDeTai), pageable, 1));
             stubMappedResponse();
 
-            var result = service.danhSach("dang_phan_bien", pageable, currentUser);
+            var result = service.danhSach("dang_phan_bien", null, pageable, currentUser);
 
             assertThat(result.getContent()).containsExactly(mappedResponse);
-            verify(topicAccessPolicy).listVisible(currentUser, TopicState.DANG_PHAN_BIEN, pageable);
+            verify(topicAccessPolicy).listVisible(currentUser, TopicState.DANG_PHAN_BIEN, null, pageable);
         }
 
         @Test
@@ -255,7 +255,7 @@ class ResearchTopicServiceTest {
 
             BusinessException thrown = assertThrows(
                     BusinessException.class,
-                    () -> service.danhSach("KHONG_TON_TAI", pageable, currentUser));
+                    () -> service.danhSach("KHONG_TON_TAI", null, pageable, currentUser));
 
             assertThat(thrown.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
             verifyNoInteractions(deTaiRepository);
@@ -584,15 +584,17 @@ class ResearchTopicServiceTest {
             when(feedbackRepository.findFirstByDeTaiIdAndLoaiAndTrangThaiOrderByCreatedAtDesc(
                     DE_TAI_ID, "BO_SUNG_HO_SO", "CHO_XU_LY"))
                     .thenReturn(Optional.of(feedback));
-            when(fsmService.transition(DE_TAI_ID, TopicEvent.GV_NOP_BO_SUNG, GV_ID))
+            mockDeTai.setChuNhiem(mockGv);
+            when(fsmService.transition(eq(DE_TAI_ID), eq(TopicEvent.GV_NOP_BO_SUNG), eq(GV_ID), anyMap()))
                     .thenReturn(mockDeTai);
             stubMappedResponse();
 
-            service.gvNopBoSung(DE_TAI_ID, GV_ID);
+            service.gvNopBoSung(DE_TAI_ID, "  Da bo sung bang diem  ", GV_ID);
 
             assertThat(feedback.getTrangThai()).isEqualTo("DA_XU_LY");
             verify(feedbackRepository).save(feedback);
-            verify(fsmService).transition(DE_TAI_ID, TopicEvent.GV_NOP_BO_SUNG, GV_ID);
+            verify(fsmService).transition(eq(DE_TAI_ID), eq(TopicEvent.GV_NOP_BO_SUNG), eq(GV_ID),
+                    eq(java.util.Map.of("ghiChu", "Da bo sung bang diem")));
         }
 
         @Test
@@ -607,7 +609,7 @@ class ResearchTopicServiceTest {
 
             BusinessException thrown = assertThrows(
                     BusinessException.class,
-                    () -> service.gvNopBoSung(DE_TAI_ID, GV_ID));
+                    () -> service.gvNopBoSung(DE_TAI_ID, null, GV_ID));
 
             assertThat(thrown.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
             verify(feedbackRepository, never()).save(any(Feedback.class));

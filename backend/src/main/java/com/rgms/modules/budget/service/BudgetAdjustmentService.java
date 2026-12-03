@@ -6,6 +6,7 @@ import com.rgms.modules.budget.dto.BudgetAdjustmentResponse;
 import com.rgms.modules.budget.entity.*;
 import com.rgms.modules.budget.repo.BudgetAdjustmentRepository;
 import com.rgms.modules.budget.repo.BudgetProposalRepository;
+import com.rgms.modules.detai.dto.TopicSummary;
 import com.rgms.modules.detai.entity.DeTai;
 import com.rgms.modules.detai.repo.DeTaiRepository;
 import com.rgms.modules.detai.security.TopicAccessPolicy;
@@ -53,8 +54,19 @@ public class BudgetAdjustmentService {
 
     @Transactional(readOnly = true)
     public List<BudgetAdjustmentResponse> listByTopic(Long topicId, CustomUserDetails actor) {
-        topicAccessPolicy.requireView(findTopicOrThrow(topicId), actor);
-        return adjRepo.findByTopicIdOrderByCreatedAtDesc(topicId).stream().map(BudgetAdjustmentResponse::from).toList();
+        DeTai topic = findTopicOrThrow(topicId);
+        topicAccessPolicy.requireView(topic, actor);
+        TopicSummary summary = TopicSummary.of(topic);
+        return adjRepo.findByTopicIdOrderByCreatedAtDesc(topicId).stream()
+                .map(a -> BudgetAdjustmentResponse.from(a, summary)).toList();
+    }
+
+    /** F-NK-15 — danh sách yêu cầu theo trạng thái (mặc định PENDING) cho Phòng NCKH. */
+    @Transactional(readOnly = true)
+    public List<BudgetAdjustmentResponse> listByStatus(AdjustmentStatus status) {
+        return adjRepo.findByStatusOrderByCreatedAtAsc(status).stream()
+                .map(a -> BudgetAdjustmentResponse.from(a, TopicSummary.of(findTopicOrThrow(a.getTopicId()))))
+                .toList();
     }
 
     /** Dự toán gốc (version 1) khi ký hợp đồng — idempotent. */
@@ -123,7 +135,7 @@ public class BudgetAdjustmentService {
         notifier.toRole(Roles.NCKH, topic, "QLNCKH - Đề nghị điều chỉnh dự toán",
                 "Chủ nhiệm " + topic.getChuNhiem().getHoTen() + " đề nghị điều chỉnh dự toán đề tài ["
                         + topic.getMaSo() + "]. Vui lòng xem xét và phê duyệt.");
-        return BudgetAdjustmentResponse.from(entity);
+        return BudgetAdjustmentResponse.from(entity, TopicSummary.of(topic));
     }
 
     /** F-GV-16 — GV rút yêu cầu đang chờ duyệt. */
@@ -140,7 +152,7 @@ public class BudgetAdjustmentService {
         adjRepo.save(entity);
         auditLogWriter.writeNoTransition(topic, actor.getId(), "RUT_DIEU_CHINH_DU_TOAN", AuditLogWriter.INFO,
                 AuditLogWriter.meta("dieuChinhId", entity.getId()));
-        return BudgetAdjustmentResponse.from(entity);
+        return BudgetAdjustmentResponse.from(entity, TopicSummary.of(topic));
     }
 
     /** F-NK-15 — NCKH duyệt/từ chối. */
@@ -199,7 +211,7 @@ public class BudgetAdjustmentService {
                     "Yêu cầu điều chỉnh dự toán đề tài [" + topic.getMaSo() + "] bị từ chối. Lý do: "
                             + entity.getFeedback() + ". Dự toán hiện tại vẫn có hiệu lực.");
         }
-        return BudgetAdjustmentResponse.from(entity);
+        return BudgetAdjustmentResponse.from(entity, TopicSummary.of(topic));
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────

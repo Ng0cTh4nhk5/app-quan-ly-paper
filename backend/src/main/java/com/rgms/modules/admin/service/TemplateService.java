@@ -37,8 +37,9 @@ public class TemplateService {
     private final BieuMauTemplateRepository templateRepo;
     private final TemplateMapper mapper;
 
-    @Value("${file.upload.templates-dir:./uploads/templates}")
-    private String uploadDir;
+    /** Thư mục gốc upload dùng chung (E5: bỏ key riêng file.upload.templates-dir). */
+    @Value("${app.upload.dir:./uploads}")
+    private String uploadRoot;
 
     /** GĐ 0.1 GUARD-1 ∩ NFR §6 (whitelist toàn hệ thống không có .doc/.xls). */
     private static final Set<String> ALLOWED_TYPES = Set.of("docx", "xlsx", "pdf");
@@ -49,6 +50,42 @@ public class TemplateService {
         return templateRepo.findAll().stream()
             .map(mapper::toResponse)
             .collect(Collectors.toList());
+    }
+
+    /** Kho biểu mẫu cho người dùng (UC-002): mỗi mã biểu mẫu chỉ lấy phiên bản mới nhất. */
+    public List<TemplateResponse> listLatestTemplates() {
+        return templateRepo.findAll().stream()
+            .collect(Collectors.toMap(BieuMauTemplate::getMaBieuMau, t -> t,
+                (a, b) -> a.getVersion() >= b.getVersion() ? a : b))
+            .values().stream()
+            .sorted(java.util.Comparator.comparing(BieuMauTemplate::getMaBieuMau))
+            .map(mapper::toResponse)
+            .collect(Collectors.toList());
+    }
+
+    /** Tải tệp biểu mẫu. Tệp lưu dưới {app.upload.dir}/templates, DB giữ đường dẫn ảo /storage/templates/{tên}. */
+    public TemplateFile download(Long id) {
+        BieuMauTemplate t = templateRepo.findById(id)
+            .orElseThrow(() -> new BusinessException("TEMPLATE_NOT_FOUND", "Không tìm thấy biểu mẫu #" + id + ".",
+                org.springframework.http.HttpStatus.NOT_FOUND));
+        String url = t.getFileUrl() == null ? "" : t.getFileUrl();
+        String name = url.substring(url.lastIndexOf('/') + 1);
+        Path dir = templatesDir();
+        Path file = dir.resolve(name).normalize();
+        if (name.isBlank() || !file.startsWith(dir) || !Files.isRegularFile(file)) {
+            throw new BusinessException("TEMPLATE_FILE_MISSING",
+                "Tệp của biểu mẫu " + t.getMaBieuMau() + " chưa được tải lên hệ thống.",
+                org.springframework.http.HttpStatus.NOT_FOUND);
+        }
+        String downloadName = t.getMaBieuMau() + "-v" + t.getVersion() + "." + t.getLoaiFile();
+        return new TemplateFile(new org.springframework.core.io.FileSystemResource(file), downloadName,
+            FileTypeValidator.mediaTypeOf(t.getLoaiFile()));
+    }
+
+    public record TemplateFile(org.springframework.core.io.Resource resource, String fileName, String mediaType) {}
+
+    private Path templatesDir() {
+        return Paths.get(uploadRoot).toAbsolutePath().normalize().resolve("templates");
     }
 
     @Transactional
@@ -102,7 +139,7 @@ public class TemplateService {
     private String saveFile(MultipartFile file, String maBieuMau, Integer version, String extension) {
         try {
             // Create upload directory if not exists
-            Path uploadPath = Paths.get(uploadDir);
+            Path uploadPath = templatesDir();
             if (!Files.exists(uploadPath)) {
                 Files.createDirectories(uploadPath);
             }

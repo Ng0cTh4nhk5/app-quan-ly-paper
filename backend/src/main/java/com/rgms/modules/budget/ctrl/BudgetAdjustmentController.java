@@ -2,6 +2,7 @@ package com.rgms.modules.budget.ctrl;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import com.rgms.modules.budget.dto.BudgetAdjustmentResponse;
+import com.rgms.modules.budget.entity.AdjustmentStatus;
 import com.rgms.modules.budget.service.BudgetAdjustmentService;
 import com.rgms.shared.security.CustomUserDetails;
 import jakarta.validation.constraints.NotNull;
@@ -28,6 +29,13 @@ import java.util.Map;
 public class BudgetAdjustmentController {
 
     private final BudgetAdjustmentService adjService;
+
+    @PreAuthorize("hasRole('NCKH')")
+    @GetMapping("/budget-adjustments")
+    public ResponseEntity<List<BudgetAdjustmentResponse>> listByStatus(
+            @RequestParam(defaultValue = "PENDING") AdjustmentStatus status) {
+        return ResponseEntity.ok(adjService.listByStatus(status));
+    }
 
     @PreAuthorize("hasAnyRole('GIANG_VIEN','NCKH','KE_TOAN','LANH_DAO')")
     @GetMapping("/topics/{id}/budget-adjustments")
