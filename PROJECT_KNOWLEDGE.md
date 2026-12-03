@@ -31,7 +31,7 @@ FE không chỉ hiển thị dữ liệu. FE phải giúp người dùng hiểu 
 | `ADMIN` | Người dùng, template, cấu hình, tài khoản tạm, audit log | Bảng quản trị, form cấu hình, audit log read-only |
 | `LANH_DAO` | Theo dõi, báo cáo, thống kê | Dashboard KPI read-only, lọc/xuất báo cáo |
 
-Source hiện tại đã có giao diện cho `GIANG_VIEN`, `NCKH`, `TO_PHAN_BIEN`, `KE_TOAN` (tạm ứng) và `ADMIN` (thiết lập ban đầu). `HOI_DONG` và `LANH_DAO` chưa có màn riêng.
+Source hiện tại đã có giao diện cho `GIANG_VIEN`, `NCKH`, `TO_PHAN_BIEN`, `KE_TOAN` (tạm ứng) và `ADMIN` (thiết lập ban đầu). `HOI_DONG` (Stage 1) và `LANH_DAO` (Stage 3) đăng nhập được nhưng được đưa tới trang `/chua-ho-tro` báo chưa có màn hình.
 
 Mã vai trò chuẩn lấy theo `docs/traceability/glossary.md`: `GIANG_VIEN`, `NCKH`, `TO_PHAN_BIEN`, `HOI_DONG`, `KE_TOAN`, `ADMIN`, `LANH_DAO` (DB constraint V023, `@PreAuthorize` và router FE dùng đúng các mã này).
 
@@ -83,14 +83,14 @@ Ví dụ quan trọng:
 | Action | Actor | Guard |
 |---|---|---|
 | Tạo đề tài | `GIANG_VIEN` | Đã đăng nhập, kỳ NCKH đang mở |
-| Gửi hồ sơ | `GIANG_VIEN` | `Draft`, đủ thuyết minh + danh sách phản biện đề xuất + biểu mẫu |
+| Gửi hồ sơ | `GIANG_VIEN` | `Draft`, đủ hồ sơ bắt buộc giai đoạn `DANG_KY` của chương trình + ≥ `phan_bien_de_xuat_toi_thieu` phản biện đề xuất (cấu hình kỳ) |
 | Bổ sung hồ sơ | `GIANG_VIEN` | `Cho_Bo_Sung_Ho_So`, còn deadline |
 | Nộp lại thuyết minh | `GIANG_VIEN` | `Cho_Chinh_Sua_Thuyet_Minh`, còn deadline |
 | Xem/phản hồi hợp đồng | `GIANG_VIEN` | `Dang_Lap_Hop_Dong` |
-| Tạm ứng | `GIANG_VIEN` | `Dang_Thuc_Hien`, tổng tạm ứng không vượt `max_advance_rate * kinh_phi` |
+| Tạm ứng | `GIANG_VIEN` | `Dang_Thuc_Hien`, tổng tạm ứng không vượt `hop_dong.ty_le_tam_ung × kinh_phi` (BR-05; tỷ lệ nhập khi soạn HĐ, mặc định 0,7) |
 | Gia hạn | `GIANG_VIEN` | `Dang_Thuc_Hien` |
 | Nộp báo cáo nghiệm thu | `GIANG_VIEN` | `Dang_Thuc_Hien` |
-| Nộp quyết toán | `GIANG_VIEN` | `Cho_Quyet_Toan` |
+| Nộp quyết toán | `GIANG_VIEN` | `Cho_Quyet_Toan` (Stage 2) |
 | Tiếp nhận hồ sơ | `NCKH` | `Cho_PNCKH_Xem_Xet` |
 | Yêu cầu bổ sung | `NCKH` | `Dang_Xem_Xet_Boi_PNCKH` |
 | Lập tổ phản biện | `NCKH` | `Dang_Xem_Xet_Boi_PNCKH`, hồ sơ hợp lệ |
@@ -99,6 +99,8 @@ Ví dụ quan trọng:
 | Nộp kết quả phản biện | `TO_PHAN_BIEN` | `Dang_Phan_Bien`, còn deadline |
 
 Nếu action bị khóa, FE nên hiển thị lý do ngắn gọn thay vì chỉ ẩn im lặng trong các màn chi tiết.
+
+Nguồn duy nhất cho "nút nào được hiện" là `GET /de-tai/{id}/can-actions` (backend dẫn xuất từ FSM + quyền + sở hữu). FE không tự viết lại luật trạng thái.
 
 ## 5. Màn hình chuẩn cần hướng tới
 
@@ -122,6 +124,8 @@ BA mô tả 32 màn hình/module đầy đủ. Với FE hiện tại, ưu tiên 
 | `/pb/de-tai/:id` | Tổ phản biện | Form đánh giá phản biện |
 | `/nckh/gia-han`, `/nckh/rut-de-tai`, `/nckh/du-dk-nghiem-thu`, `/nckh/dieu-chinh-du-toan` | NCKH | Sub-flow GĐ 1.7: gia hạn, rút đề tài, xác nhận đủ điều kiện nghiệm thu, điều chỉnh dự toán |
 | `/ketoan/tam-ung` | Kế toán | Duyệt/từ chối tạm ứng |
+| `/chua-ho-tro` | HOI_DONG, LANH_DAO | Báo vai trò chưa có màn hình |
+| `/:pathMatch(.*)*` | Tất cả | Trang 404 |
 | `/admin/dashboard`, `/admin/research-programs`, `/admin/templates`, `/admin/document-requirements`, `/admin/nckh-cycles`, `/admin/system-config` | Admin | Thiết lập ban đầu (Luồng Admin GĐ 0.1–0.2) |
 
 Khi thêm màn mới, ưu tiên đồng bộ với danh sách S-01 đến S-32 trong BA, đặc biệt: tài chính, nghiệm thu, admin, lãnh đạo, notification.
@@ -195,9 +199,9 @@ Các thư mục chính:
 
 ```text
 app/frontend/src
-├── api/            # axios.js (base URL, JWT, unwrap {success,data}) + admin/budget/giahan/tamung
+├── api/            # axios.js (base URL, JWT, unwrap ApiResponse {success,data}, 401 → /login?hetPhien=1) + admin/budget/giahan/tamung
 ├── components/
-├── composables/
+├── composables/    # useToast, useConfirm (hộp xác nhận dùng chung, thay window.confirm)
 ├── layouts/        # Admin, GV, NCKH, PB, KeToan
 ├── pages/
 │   ├── admin/
@@ -207,13 +211,16 @@ app/frontend/src
 │   └── pb/
 ├── router/index.js # meta.requiresRole + checkGvOwner
 ├── stores/
-├── utils/          # actionGuards.js, sopDGuards.js, statusConfig.js, uploadValidation.js
+├── utils/          # statusConfig (nhãn/badge trạng thái, formatDate/formatVND), apiError, download (tải file qua axios blob),
+│                   # uploadValidation, formRules, jwt (giải mã base64url UTF-8), roleGuard
 └── style.css / design-tokens.css
 ```
 
 Khi phát triển tiếp:
 
-- Tái dùng `StatusBadge.vue` và thống nhất map trạng thái.
+- Tái dùng `StatusBadge.vue`; map trạng thái chỉ ở `utils/statusConfig.js`.
+- Lỗi API hiển thị qua `apiErrorMessage(e, fallback)`; không nuốt lỗi im lặng.
+- Màu chỉ dùng token trong `design-tokens.css` (không mã hex trong component).
 - Mọi API call nên đi qua `src/api/axios.js`.
 - Role guard nằm trong `router/index.js`; không bỏ qua guard ở UI.
 - Store nên giữ loading/error và action nghiệp vụ rõ ràng, ví dụ `guiHoSo`, `tiepNhan`, `yeuCauBoSung`, `lapToPhanBien`.
@@ -221,7 +228,7 @@ Khi phát triển tiếp:
 
 ## 10. Phase 1 ưu tiên xây dựng
 
-> **Trạng thái (2026-12):** Phase 1 (luồng 1 đến ký hợp đồng) đã xong; Sprint N+1 đã thêm sub-flow GĐ 1.7 (tạm ứng, gia hạn, báo cáo, rút đề tài, điều chỉnh dự toán); Sprint N+2 đã thêm Admin Setup. Chưa làm: Luồng 2 (nghiệm thu), Luồng 3 (quyết toán), dashboard Lãnh đạo, notification. Danh sách tồn đọng kỹ thuật: `backend/OUTSTANDING_ISSUES.md`.
+> **Trạng thái (2026-12-04, Stage 0):** Luồng 1 (Draft → … → ký HĐ → tạm ứng/gia hạn/điều chỉnh dự toán/rút đề tài → báo cáo → `Cho_Nghiem_Thu`) và Admin GĐ 0.1–0.2 đã chạy thật trên trình duyệt với từng vai trò và có test tích hợp (Testcontainers) đi qua HTTP + JWT thật. Đăng nhập thật (bcrypt, khoá tài khoản, JWT 8h, giới hạn tần suất). Chưa làm: Luồng 2 (nghiệm thu, Stage 1), Luồng 3 (quyết toán, Stage 2), Luồng ngang (người dùng, audit viewer, dashboard lãnh đạo, notification, Stage 3). Tồn đọng: `backend/OUTSTANDING_ISSUES.md`.
 
 Phase 1: Core Lifecycle từ khởi tạo đến ký hợp đồng.
 
@@ -277,7 +284,7 @@ Các file nền tảng chính (submodule `docs/` ở repo gốc):
 - `docs/reality/analysis/use-case-permission.md`
 - `docs/reality/analysis/er-diagram.md`
 - `docs/traceability/glossary.md` — mã vai trò và enum trạng thái chuẩn
-- `docs/contracts/api/modules/*.yaml` — API contract (source of truth cho FE/BE)
+- `docs/contracts/api/openapi.generated.json` — API thật (source of truth cho FE/BE); `docs/contracts/api/README.md` ánh xạ các `modules/*.yaml` (thiết kế) sang đường dẫn thật
 - `docs/uiux-design/design_inspiration_report.md`
 
 Đặc tả chi tiết từng giai đoạn nằm trong `docs/specs/` (`luong-1`, `luong-2`, `luong-3`, `luong-admin`, `luong-ngang`).

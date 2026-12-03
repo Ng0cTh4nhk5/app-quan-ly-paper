@@ -1,44 +1,58 @@
 # Báo cáo Các Vấn Đề Còn Tồn Đọng (Outstanding Issues)
 
 **Dự án:** App Quản Lý Paper (RGMS)
-**Cập nhật:** 2026-12-02 — sau đợt cleanup/nền tảng (branch `feature/foundation-cleanup`, xếp trên `feature/dynamic-doc-config`)
+**Cập nhật:** 2026-12-04, cuối Stage 0 (branch `feature/foundation-cleanup`)
 
-Tài liệu này liệt kê các vấn đề kỹ thuật còn tồn đọng và vị trí của chúng trong mã nguồn.
-
----
-
-## A. Còn mở
-
-### A4. Luồng 2 (Nghiệm thu) và Luồng 3 (Quyết toán) chưa có transition
-**Mô tả:** `TopicState` đã đủ 7 trạng thái Luồng 2/3 (khớp CHECK `chk_de_tai_trang_thai` của V003) và `FsmService` đã xử lý terminal mới (`HOAN_TAT`, `KHONG_NGHIEM_THU`, `BI_THU_HOI`), nhưng các state trung gian (`CHO_CHINH_SUA_SAU_NGHIEM_THU`, `CHO_QUYET_TOAN`, `DANG_QUYET_TOAN`, `CHO_HOAN_TRA_TAM_UNG`) chưa có event/transition — mọi event đều trả `FSM_INVALID_TRANSITION`. Cần thêm `TopicEvent` + guard theo `docs/reality/analysis/state-machine.md`, `state-machine-luong-2.md`, `state-machine-luong-3.md`.
-**Vị trí:** `shared/enums/TopicEvent.java`, `modules/detai/fsm/FsmService.java` (các `TODO Luồng 2/3`)
-
-### A6. Secret mặc định
-**Mô tả:** `application.yml` vẫn có JWT secret mặc định cho dev (`JWT_SECRET`). Môi trường thật bắt buộc đặt `JWT_SECRET` và `DB_PASSWORD`. Mật khẩu DB cũ từng nằm trong `application.yml` (đã gỡ) vẫn còn trong lịch sử git → cần đổi mật khẩu.
-
-### A8. Kế toán chưa có API danh sách tạm ứng chờ duyệt
-**Mô tả:** `pages/ketoan/DanhSachTamUng.vue` gọi `GET /api/v1/advances?status=CHO_DUYET`, nhưng backend chỉ có `GET /topics/{id}/advances`. Lỗi bị nuốt nên trang Kế toán luôn rỗng. Cần thêm endpoint list theo trạng thái cho `KE_TOAN` (và cập nhật contract `docs/contracts/api/modules/`).
-**Vị trí:** `modules/tamung/ctrl/*Controller.java`, `frontend/src/pages/ketoan/DanhSachTamUng.vue`
-
-### A9. Line ending chưa chuẩn hoá
-**Mô tả:** Đã thêm `.gitattributes` (`eol=lf`) cho `app` và `docs`, nhưng chưa renormalize file cũ. Khi cần, chạy `git add --renormalize .` trong một commit riêng (diff lớn, chỉ đổi xuống dòng).
+Sổ vấn đề đầy đủ của Stage 0 (mục A–H, ~80 vấn đề) đã được xử lý hoặc ghi lý do trong kế hoạch Stage 0.
+File này chỉ giữ **việc còn mở** và việc thuộc stage sau.
 
 ---
 
-## B. Đã xử lý
+## A. Còn mở — thuộc stage sau
 
-| # | Vấn đề cũ | Trạng thái |
-|---|---|---|
-| 1 | Hai entity `NguoiDung` cùng map bảng `nguoi_dung` | Đã gộp — chỉ còn `modules/nguoidung/entity/NguoiDung.java` (Long id). |
-| 2 | Package repository UUID cũ `detai/repository/` | Đã xoá. |
-| 3 | Thiếu unit test FSM guard | Đã có `src/test/java/com/rgms/modules/detai/guards/*GuardTest.java`; guard nằm ở `modules/detai/fsm/guards/` và nay được `ResearchTopicService` gọi thật. |
-| 4 | Hai entity cùng map bảng `ky_nckh` (`detai.entity.KyNCKH` và `admin.entity.KyNckh`) | Đã gộp vào `admin.entity.KyNckh`; `GET /api/v1/ky-nckh` giữ nguyên response. |
-| 5 | Admin API check role `NCKH_STAFF` không tồn tại; DB constraint dùng `PHONG_KE_TOAN` | Chuẩn hoá 7 role theo glossary (V023). |
-| 6 | Migration V007 và V021 cùng tạo `cau_hinh_he_thong`; V022 seed id cố định không đẩy sequence; V020 làm mất FK `de_tai.ky_nckh_id` | Sửa V021 (drop bảng cũ), V023 (setval + FK). DB mới chạy đủ V001–V023. |
-| 7 | A1 — 52 unit test Sprint N+1 lỗi mock | Đã sửa (`de0def1`); `mvn verify` 2026-12-02: 203 test xanh. |
-| 8 | A2 — Dynamic document config chưa gắn luồng đề tài | `de_tai.chuong_trinh_id` + snapshot (V024), `HoSoRequirementService`; `HoSoHopLeGuard` đọc quy định theo giai đoạn `DANG_KY` và `phan_bien_de_xuat_toi_thieu` của kỳ. |
-| 9 | A3 — Tham số hệ thống chưa đọc runtime | `DeTaiScheduler` đọc `deadline_treo_*_ngay` theo kỳ của từng đề tài (mặc định 90/30/30/30 theo spec, trước đó code dùng 30/30/14/7). |
-| 10 | A5 — Testcontainers cũ so với Docker Engine 29 | Nâng `testcontainers-bom` 1.21.4, bỏ ép `api.version`. |
-| 11 | A7 — FE chỉ cho `ADMIN` vào trang quản trị | `/admin/*` cho `ADMIN` + `NCKH`; NCKH xem read-only Kho biểu mẫu và Cấu hình tham số (backend chỉ cho ADMIN ghi). Sidebar NCKH có mục "Cấu hình". |
-| 12 | `TopicState.DA_NGHIEM_THU` không có trong spec và bị CHECK DB từ chối | Đã bỏ; thêm đủ state Luồng 2/3 (xem A4). |
-| 13 | Chưa có CI | `.github/workflows/ci.yml`: `mvn -B verify` + `npm test` + `npm run build`. |
+### A1. Luồng 2 (Nghiệm thu) — Stage 1
+`TopicState` đã có đủ trạng thái Luồng 2/3 nhưng chưa có event/transition cho `CHO_NGHIEM_THU → …`.
+Đầu vào cần có trước khi code:
+- Viết `docs/reality/analysis/state-machine-luong-2.md` (hiện chưa có; dùng tạm bảng §3 của `state-machine.md` + `docs/specs/luong-2/`).
+- Chốt câu hỏi mở Q-L2-01..03 trong `docs/specs/luong-2/ke-hoach.md`.
+- Tài khoản tạm hội đồng (`temp_{member_id}_{project_code}`, hết hạn 7 ngày sau phiên — NFR §5); `nguoi_dung.don_vi_id` đã cho NULL (V025).
+- Mã audit lập hội đồng đang lệch: `LAP_HOI_DONG_NT` (gd-2-1) và `LAP_HOI_DONG_NGHIEM_THU` (audit-log.md) — chọn một.
+- `review-council.yaml` định nghĩa lại `/topics/{id}/review-result` khác nghĩa Luồng 1 → đặt đường dẫn riêng.
+
+### A2. Luồng 3 (Quyết toán) — Stage 2
+Chưa có bảng quyết toán, hoá đơn, thu hồi tạm ứng; `hop_dong` thiếu trạng thái thanh lý và `bien_ban_thanh_ly_path`; CHECK `feedback.loai` thiếu loại nghiệm thu/quyết toán; GUARD-4 điều chỉnh dự toán (đã quyết toán) để Stage 2. Cần viết `state-machine-luong-3.md`.
+
+### A3. Luồng ngang — Stage 3
+Quản lý người dùng (tạo/khoá/mở khoá, đổi mật khẩu lần đầu `phai_doi_mat_khau`, đăng nhập bằng email), audit log viewer + xuất file, dashboard lãnh đạo, notification system (nhắc hạn trước khi treo, cấu hình email template). Hiện `HOI_DONG` và `LANH_DAO` đăng nhập được nhưng chỉ thấy trang `/chua-ho-tro`.
+
+## B. Còn mở — kỹ thuật
+
+### B1. Đổi mật khẩu DB đã lộ trong lịch sử git
+Mật khẩu PostgreSQL cũ từng nằm trong `application.yml` (đã gỡ). Cần đổi mật khẩu ở mọi môi trường đã dùng nó. Môi trường thật bắt buộc đặt `JWT_SECRET`, `DB_PASSWORD` (app không khởi động nếu thiếu JWT secret).
+
+### B2. Nợ cấu trúc ghi lại, chưa làm
+- Trang chi tiết lớn và trùng nhau: `pages/gv/ChiTietDetai.vue`, `pages/nckh/ChiTietDetai.vue` (~860 dòng mỗi file), `pages/gv/XemHopDong.vue` (~790). Tách theo section khi làm Luồng 2 (sẽ thêm tab nghiệm thu).
+- 5 layout (`layouts/*Layout.vue`) lặp phần sidebar/topbar → gộp một `AppShell` + cấu hình menu theo vai trò.
+- Response không thống nhất: module admin bọc `ApiResponse<T>`, các module khác trả DTO trần (axios đã unwrap cả hai). Thống nhất khi có lý do đổi contract.
+- Tên package không đồng nhất (`ctrl`/`controller`, `repo`/`repository`).
+- Màn hẹp: sidebar ẩn ngoài màn hình nhưng link vẫn nhận Tab — thêm `inert` khi menu đóng (làm cùng việc gộp layout).
+
+### B3. Câu hỏi nghiệp vụ chưa chốt
+- Hết **ngày kết thúc nhận đăng ký** của kỳ có tự chặn tạo/gửi đề tài không? Spec GĐ 0.2 chỉ ghi "ngày đóng cổng nhận hồ sơ mới"; code hiện chặn theo trạng thái kỳ (`DANG_MO`), Admin đóng kỳ thủ công.
+- `CAP_NHAT_CAU_HINH`: gd-0-1 ghi mức `INFO`, danh mục `luong-ngang/audit-log.md` ghi `WARNING` — code theo danh mục (`WARNING`).
+
+---
+
+## C. Đã xử lý trong Stage 0 (tóm tắt)
+
+| Nhóm | Kết quả |
+|---|---|
+| Luồng 1 | Các nhánh (bổ sung hồ sơ, sửa thuyết minh + phản biện lại, GV yêu cầu sửa HĐ, rút đề tài có/không tạm ứng, từ chối, gia hạn, điều chỉnh dự toán) có integration test; luồng chính và sub-flow GĐ 1.7 đã chạy thật trên trình duyệt. Duyệt toàn bộ theo từng vai trò là cổng Stage 0 (bước 8). |
+| Bảo mật | Đăng nhập thật (bcrypt cost 12, khoá tài khoản, JWT 8h, rate limit), tài khoản test chỉ ở `db/dev` (profile `devdata`), `@PreAuthorize` mọi controller, phạm vi xem đề tài tập trung ở `TopicAccessPolicy`, tải file kiểm quyền, upload kiểm nội dung thật. |
+| FSM | Mọi đổi trạng thái qua `FsmService`; scheduler chạy (`@EnableScheduling`) với mốc vào trạng thái; `can-actions` dẫn xuất từ FSM; optimistic lock `@Version`. |
+| DB | V025–V027: audit cấp hệ thống, unique pending, `@Version`, bỏ dữ liệu mẫu khỏi production. |
+| Email | Đúng biến template, gửi sau commit, bất đồng bộ, người nhận theo vai trò đang hoạt động; test không gửi mail thật. |
+| Audit | `AuditLogWriter` dùng chung (meta JSON qua ObjectMapper); thao tác quản trị ghi audit cấp hệ thống. |
+| Test | Integration test Testcontainers đi qua HTTP + JWT thật (thay unit test mock-only); FE test cho store/util. |
+| Line ending | `.gitattributes` `eol=lf`; index `app` và `docs` không còn CRLF. |
+| Contract | `docs/contracts/api/openapi.generated.json` sinh từ code + bảng ánh xạ thiết kế → thật. |
