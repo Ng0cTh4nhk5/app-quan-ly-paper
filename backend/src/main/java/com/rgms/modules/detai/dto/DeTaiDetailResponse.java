@@ -76,6 +76,8 @@ public class DeTaiDetailResponse {
     private List<TaiLieuResponse> taiLieu;
     private List<AuditLogEntry> auditLog;
     private List<ToPhanBienMemberResponse> toPhanBien;
+    /** Hạn nộp kết quả của tổ phản biện hiện tại (null khi chưa lập tổ). */
+    private LocalDate deadlineNopPhanBien;
 
     public record UserInfo(Long id, String hoTen, String email, String donVi) {}
 

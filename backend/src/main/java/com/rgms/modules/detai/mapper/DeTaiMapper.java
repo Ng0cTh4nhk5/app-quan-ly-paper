@@ -66,6 +66,8 @@ public class DeTaiMapper {
                     .nhanXet(tv.getNhanXet())
                     .build()).toList()
                 : null;
+        LocalDate deadlineNopPhanBien = tvList == null || tvList.isEmpty() || tvList.get(0).getToPhanBien() == null
+                ? null : tvList.get(0).getToPhanBien().getDeadlineNop();
 
         NguoiDung cn = deTai.getChuNhiem();
         DeTaiDetailResponse.UserInfo giangVien = cn == null ? null : new DeTaiDetailResponse.UserInfo(
@@ -113,6 +115,7 @@ public class DeTaiMapper {
                 .taiLieu(taiLieu)
                 .auditLog(auditLog)
                 .toPhanBien(pbMembers)
+                .deadlineNopPhanBien(deadlineNopPhanBien)
                 .build();
     }
 

@@ -18,6 +18,7 @@ import java.util.Map;
 /**
  * BudgetAdjustmentController — Module 1E: Điều chỉnh dự toán.
  *
+ * GET    /api/v1/budget-adjustments?status=                  → NCKH: danh sách theo trạng thái
  * GET    /api/v1/topics/{id}/budget-adjustments              → Danh sách
  * POST   /api/v1/topics/{id}/budget-adjustments              → GV tạo (201)
  * DELETE /api/v1/budget-adjustments/{adjId}                  → GV rút

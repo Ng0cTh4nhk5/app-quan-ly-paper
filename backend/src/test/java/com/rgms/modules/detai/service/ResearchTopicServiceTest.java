@@ -113,6 +113,9 @@ class ResearchTopicServiceTest {
     @Mock AuditLogWriter auditLogWriter;
     @Mock WithdrawRequestRepository withdrawRequestRepository;
     @Mock BudgetAdjustmentService budgetAdjustmentService;
+    @Mock com.rgms.modules.tamung.repo.AdvanceRequestRepository advanceRequestRepository;
+    @Mock com.rgms.modules.giahan.repo.ExtensionRequestRepository extensionRequestRepository;
+    @Mock com.rgms.modules.budget.repo.BudgetAdjustmentRepository budgetAdjustmentRepository;
     @Mock HoSoHopLeGuard hoSoHopLeGuard;
     @Mock TatCaPBDaNopGuard tatCaPBDaNopGuard;
     @Mock GvDaDongYHopDongGuard gvDaDongYHopDongGuard;
@@ -221,14 +224,14 @@ class ResearchTopicServiceTest {
         void filtersLecturerTopicsWithTypedStatus() {
             Pageable pageable = PageRequest.of(0, 10);
             CustomUserDetails currentUser = currentUser(GV_ID, "GIANG_VIEN");
-            when(topicAccessPolicy.listVisible(currentUser, TopicState.DRAFT, null, pageable))
+            when(topicAccessPolicy.listVisible(currentUser, java.util.EnumSet.of(TopicState.DRAFT), null, pageable))
                     .thenReturn(new PageImpl<>(List.of(mockDeTai), pageable, 1));
             stubMappedResponse();
 
             var result = service.danhSach(" draft ", null, pageable, currentUser);
 
             assertThat(result.getContent()).containsExactly(mappedResponse);
-            verify(topicAccessPolicy).listVisible(currentUser, TopicState.DRAFT, null, pageable);
+            verify(topicAccessPolicy).listVisible(currentUser, java.util.EnumSet.of(TopicState.DRAFT), null, pageable);
             verify(deTaiRepository, never()).findAll(any(Pageable.class));
         }
 
@@ -237,14 +240,14 @@ class ResearchTopicServiceTest {
         void filtersAllTopicsWithTypedStatusForNckh() {
             Pageable pageable = PageRequest.of(0, 10);
             CustomUserDetails currentUser = currentUser(NCKH_ID, "NCKH");
-            when(topicAccessPolicy.listVisible(currentUser, TopicState.DANG_PHAN_BIEN, null, pageable))
+            when(topicAccessPolicy.listVisible(currentUser, java.util.EnumSet.of(TopicState.DANG_PHAN_BIEN), null, pageable))
                     .thenReturn(new PageImpl<>(List.of(mockDeTai), pageable, 1));
             stubMappedResponse();
 
             var result = service.danhSach("dang_phan_bien", null, pageable, currentUser);
 
             assertThat(result.getContent()).containsExactly(mappedResponse);
-            verify(topicAccessPolicy).listVisible(currentUser, TopicState.DANG_PHAN_BIEN, null, pageable);
+            verify(topicAccessPolicy).listVisible(currentUser, java.util.EnumSet.of(TopicState.DANG_PHAN_BIEN), null, pageable);
         }
 
         @Test

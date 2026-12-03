@@ -35,6 +35,11 @@ public class JwtUtil {
     }
 
     public String generateToken(Long userId, String username, String role, Long donViId) {
+        return generateToken(userId, username, role, donViId, null);
+    }
+
+    /** {@code hoTen} chỉ để giao diện hiển thị lời chào; không dùng cho phân quyền. */
+    public String generateToken(Long userId, String username, String role, Long donViId, String hoTen) {
         Date now = new Date();
         var builder = Jwts.builder()
                 .subject(String.valueOf(userId))
@@ -45,6 +50,9 @@ public class JwtUtil {
 
         if (donViId != null) {
             builder.claim("donViId", donViId);
+        }
+        if (hoTen != null && !hoTen.isBlank()) {
+            builder.claim("hoTen", hoTen);
         }
 
         return builder.signWith(getSigningKey(), Jwts.SIG.HS256).compact();

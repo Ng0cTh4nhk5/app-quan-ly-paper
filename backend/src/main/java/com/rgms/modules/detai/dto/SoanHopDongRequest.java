@@ -22,7 +22,7 @@ public class SoanHopDongRequest {
     @NotNull(message = "Ngày kết thúc là bắt buộc")
     private LocalDate ngayKetThuc;
 
-    @NotNull(message = "Tỷ lệ tạm ứng là bắt buộc")
+    /** Không bắt buộc — bỏ trống thì dùng mặc định max_advance_rate (BR-05, GĐ 1.6 trường #5). */
     @DecimalMin(value = "0.0", message = "Tỷ lệ tạm ứng phải từ 0 đến 1")
     @DecimalMax(value = "1.0", message = "Tỷ lệ tạm ứng phải từ 0 đến 1")
     private BigDecimal tyLeTamUng;

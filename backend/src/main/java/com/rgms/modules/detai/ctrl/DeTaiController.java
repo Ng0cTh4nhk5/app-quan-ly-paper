@@ -120,7 +120,7 @@ public class DeTaiController {
             @ApiResponse(responseCode = "500", description = "Lỗi hệ thống")
     })
     public ResponseEntity<PageDeTaiResponse> danhSach(
-            @Parameter(description = "Trạng thái đề tài cần lọc, ví dụ DRAFT hoặc CHO_PNCKH_XEM_XET")
+            @Parameter(description = "Trạng thái cần lọc; nhiều trạng thái phân tách bằng dấu phẩy, ví dụ DANG_PHAN_BIEN,DANG_LAP_HOP_DONG")
             @RequestParam(required = false) String trangThai,
             @Parameter(description = "Lọc đề tài đã/chưa nộp báo cáo kết quả (GĐ 1.7)")
             @RequestParam(required = false) Boolean baoCaoDaNop,

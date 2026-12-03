@@ -78,6 +78,21 @@ class SecurityIntegrationTest extends IntegrationTestBase {
         }
 
         @Test
+        @DisplayName("Token mang họ tên (base64url, UTF-8) để giao diện chào đúng tên")
+        void tokenCoHoTen() throws Exception {
+            var res = json(mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"username\":\"nckh_b\",\"password\":\"" + PASSWORD + "\"}"))
+                    .andExpect(status().isOk())
+                    .andReturn());
+            String hoTen = jdbc.queryForObject("SELECT ho_ten FROM nguoi_dung WHERE username = 'nckh_b'", String.class);
+            String payload = new String(java.util.Base64.getUrlDecoder()
+                    .decode(res.get("token").asText().split("\\.")[1]), StandardCharsets.UTF_8);
+            org.assertj.core.api.Assertions.assertThat(hoTen).isNotBlank();
+            org.assertj.core.api.Assertions.assertThat(objectMapper.readTree(payload).get("hoTen").asText())
+                    .isEqualTo(hoTen);
+        }
+
+        @Test
         @DisplayName("Đăng nhập bằng email → 200")
         void byEmail() throws Exception {
             mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)

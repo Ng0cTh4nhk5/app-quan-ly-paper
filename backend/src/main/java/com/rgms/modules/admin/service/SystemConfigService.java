@@ -50,6 +50,12 @@ public class SystemConfigService {
         DEFAULT_CONFIGS = Map.copyOf(m);
     }
 
+    /**
+     * Tỷ lệ tạm ứng tối đa mặc định (luong-ngang/admin-config.md: max_advance_rate = 0.7).
+     * Cấu hình toàn hệ thống cho tham số này thuộc Luồng ngang (Stage 3); tới lúc đó dùng hằng số này.
+     */
+    public static final BigDecimal DEFAULT_MAX_ADVANCE_RATE = new BigDecimal("0.70");
+
     /** Tạo các tham số mặc định còn thiếu cho một kỳ (idempotent). */
     @Transactional
     public void initDefaultsForCycle(Long cycleId, String actor) {

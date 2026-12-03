@@ -49,7 +49,8 @@ public class AuthService {
         }
 
         Long donViId = user.getDonVi() != null ? user.getDonVi().getId() : null;
-        String token = jwtUtil.generateToken(user.getId(), user.getUsername(), user.getVaiTro(), donViId);
+        String token = jwtUtil.generateToken(user.getId(), user.getUsername(), user.getVaiTro(), donViId,
+                user.getHoTen());
         return new LoginResult(token, user.getId(), user.getUsername(), user.getHoTen(), user.getVaiTro());
     }
 

@@ -73,15 +73,16 @@ public class TopicAccessPolicy {
     }
 
     /**
-     * Danh sách đề tài trong phạm vi vai trò, lọc tuỳ chọn theo trạng thái và cờ đã nộp báo cáo.
+     * Danh sách đề tài trong phạm vi vai trò, lọc tuỳ chọn theo một hoặc nhiều trạng thái và cờ đã nộp báo cáo.
      * Mặc định sắp xếp cập nhật gần nhất trước (nếu caller không truyền sort).
      */
-    public Page<DeTai> listVisible(CustomUserDetails user, TopicState status, Boolean baoCaoDaNop, Pageable pg) {
+    public Page<DeTai> listVisible(CustomUserDetails user, java.util.Set<TopicState> statuses, Boolean baoCaoDaNop,
+                                   Pageable pg) {
         Specification<DeTai> scope = scopeOf(user);
         if (scope == null) return Page.empty(pg);
         Specification<DeTai> spec = scope;
-        if (status != null) {
-            spec = spec.and((root, q, cb) -> cb.equal(root.get("status"), status));
+        if (statuses != null && !statuses.isEmpty()) {
+            spec = spec.and((root, q, cb) -> root.get("status").in(statuses));
         }
         if (baoCaoDaNop != null) {
             spec = spec.and((root, q, cb) -> cb.equal(root.get("baoCaoDaNop"), baoCaoDaNop));
