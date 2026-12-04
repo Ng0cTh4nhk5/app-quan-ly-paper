@@ -1,248 +1,103 @@
-﻿<script setup>
+<script setup>
 /**
- * ConfirmEligiblePanel.vue - Panel NCKH xac nhan du dieu kien nghiem thu.
- *
- * Design System: QLNCKH Profile 2 (Slate & Teal)
- * - Module "Approval/Acceptance" -> Teal accent
- * - BR-14: Request supplement phai co feedback bat buoc
- * - Hien thi trang thai bao cao da nop chua
- * - Lucide icons, stroke-width 1.75
+ * F-NK-14 — Phòng NCKH xác nhận đề tài đủ điều kiện nghiệm thu (T11: Đang thực hiện → Chờ nghiệm thu)
+ * hoặc yêu cầu bổ sung hồ sơ nghiệm thu (bắt buộc nội dung, BR-14).
+ * PATCH /topics/{id}/confirm-eligible { action, feedback }.
  */
-import { ref, computed } from "vue";
-import api from "@/api/axios";
-import { CheckCircle2, MessageSquareWarning, FileCheck, AlertCircle } from "lucide-vue-next";
+import { ref } from 'vue'
+import { CheckCircle2, MessageSquareWarning, FileCheck, AlertCircle } from '@lucide/vue'
+import { useNckhStore } from '@/stores/nckh.store'
+import { apiErrorMessage } from '@/utils/apiError'
 
 const props = defineProps({
   topic: { type: Object, required: true },
-});
+  /** Hiện mã + tên đề tài (dùng trong danh sách); trong trang chi tiết thì ẩn. */
+  showTitle: { type: Boolean, default: true },
+})
+const emit = defineEmits(['confirmed', 'supplementRequested'])
+const store = useNckhStore()
 
-const emit = defineEmits(["confirmed", "supplementRequested"]);
+const feedback = ref('')
+const showSupplement = ref(false)
+const loading = ref(false)
+const error = ref(null)
 
-const feedback   = ref("");
-const showSupplement = ref(false);
-const loading    = ref(false);
-const error      = ref(null);
-
-const baoCaoDaNop = computed(() => props.topic?.baoCaoDaNop === true);
-
-async function confirmEligible() {
-  error.value = null;
-  loading.value = true;
-  try {
-    await api.patch(`/topics/${props.topic.id}/confirm-eligible`, {
-      action: "CONFIRM_ELIGIBLE",
-    });
-    emit("confirmed");
-  } catch (e) {
-    error.value = e.response?.data?.message ?? "Loi xac nhan du dieu kien nghiem thu.";
-  } finally {
-    loading.value = false;
+async function send(action) {
+  error.value = null
+  if (action === 'REQUEST_SUPPLEMENT' && !feedback.value.trim()) {
+    error.value = 'Vui lòng nhập nội dung cần bổ sung.'
+    return
   }
-}
-
-async function requestSupplement() {
-  error.value = null;
-  if (!feedback.value.trim()) {
-    error.value = "Vui long nhap noi dung can bo sung. (BR-14)";
-    return;
-  }
-  loading.value = true;
+  loading.value = true
   try {
-    await api.patch(`/topics/${props.topic.id}/confirm-eligible`, {
-      action: "REQUEST_SUPPLEMENT",
-      feedback: feedback.value.trim(),
-    });
-    emit("supplementRequested");
+    await store.xacNhanDuDkNt(props.topic.id, { action, feedback: feedback.value.trim() })
+    feedback.value = ''
+    showSupplement.value = false
+    emit(action === 'CONFIRM_ELIGIBLE' ? 'confirmed' : 'supplementRequested')
   } catch (e) {
-    error.value = e.response?.data?.message ?? "Loi gui yeu cau bo sung.";
+    error.value = apiErrorMessage(e, 'Không thể cập nhật xác nhận nghiệm thu.')
   } finally {
-    loading.value = false;
+    loading.value = false
   }
 }
 </script>
 
 <template>
-  <div class="panel">
-    <!-- De tai info -->
-    <div class="topic-header">
-      <div class="topic-meta">
-        <span class="topic-code mono">{{ topic.maSo }}</span>
-        <h3 class="topic-title">{{ topic.tenDeTai }}</h3>
-      </div>
+  <div class="ce-panel">
+    <div v-if="showTitle" class="ce-head">
+      <span class="mono ce-code">{{ topic.maSo }}</span>
+      <RouterLink :to="`/nckh/de-tai/${topic.id}`" class="ce-title">{{ topic.tenDeTai }}</RouterLink>
+      <span v-if="topic.chuNhiem" class="text-muted text-sm">Chủ nhiệm: {{ topic.chuNhiem }}</span>
     </div>
 
-    <!-- Trang thai bao cao -->
-    <div class="status-row" :class="baoCaoDaNop ? 'status-ok' : 'status-warn'">
-      <component
-        :is="baoCaoDaNop ? CheckCircle2 : AlertCircle"
-        :size="16"
-        style="stroke-width: 1.75; flex-shrink: 0"
-      />
-      <span v-if="baoCaoDaNop">Da nop bao cao ket qua — du dieu kien xac nhan.</span>
-      <span v-else>Chua co bao cao ket qua. GV can nop bao cao truoc.</span>
+    <div class="ce-status" :class="topic.baoCaoDaNop ? 'alert alert-success' : 'alert alert-warning'">
+      <component :is="topic.baoCaoDaNop ? CheckCircle2 : AlertCircle" :size="16" class="shrink-0" />
+      <span v-if="topic.baoCaoDaNop">Giảng viên đã nộp báo cáo kết quả.</span>
+      <span v-else>Giảng viên chưa nộp (hoặc đang nộp lại) báo cáo kết quả.</span>
     </div>
 
-    <!-- Actions -->
-    <div class="action-section">
-      <!-- Nut xac nhan (chi hien khi da nop bao cao) -->
-      <button
-        class="btn-confirm"
-        :disabled="!baoCaoDaNop || loading"
-        :title="!baoCaoDaNop ? 'De tai chua nop bao cao ket qua' : ''"
-        @click="confirmEligible"
-      >
-        <span v-if="loading && !showSupplement" class="spinner" />
-        <FileCheck v-else :size="16" style="stroke-width: 1.75" />
-        Xac nhan du dieu kien NT
+    <div class="ce-actions">
+      <button class="btn btn-primary flex items-center gap-2" :disabled="!topic.baoCaoDaNop || loading" @click="send('CONFIRM_ELIGIBLE')">
+        <span v-if="loading && !showSupplement" class="spinner" style="width:14px;height:14px;border-width:2px" />
+        <FileCheck v-else :size="16" />
+        Xác nhận đủ điều kiện nghiệm thu
       </button>
-
-      <!-- Toggle nut yeu cau bo sung -->
       <button
-        class="btn-supplement-toggle"
-        :class="{ active: showSupplement }"
-        @click="showSupplement = !showSupplement; error = null; feedback = ''"
+        class="btn btn-secondary flex items-center gap-2"
+        :disabled="!topic.baoCaoDaNop || loading"
+        :aria-expanded="showSupplement"
+        @click="showSupplement = !showSupplement; error = null"
       >
-        <MessageSquareWarning :size="16" style="stroke-width: 1.75" />
-        Yeu cau bo sung
+        <MessageSquareWarning :size="16" /> Yêu cầu bổ sung
       </button>
     </div>
 
-    <!-- Panel yeu cau bo sung (BR-14) -->
-    <Transition name="slide-down">
-      <div v-if="showSupplement" class="supplement-panel">
-        <label class="field-label" for="supplement-feedback">
-          Noi dung can bo sung <span class="required">*</span>
-        </label>
-        <textarea
-          id="supplement-feedback"
-          v-model="feedback"
-          class="field-textarea"
-          rows="3"
-          placeholder="Mo ta cu the nhung gi GV can bo sung them..."
-        />
-        <button class="btn-send-supplement" :disabled="loading" @click="requestSupplement">
-          <span v-if="loading" class="spinner" />
-          <span v-else>Gui yeu cau bo sung</span>
+    <div v-if="showSupplement" class="ce-supplement">
+      <label class="form-group">
+        <span class="form-label">Nội dung cần bổ sung <span class="required">*</span></span>
+        <textarea v-model="feedback" class="form-textarea" rows="3" maxlength="5000"
+          placeholder="Mô tả cụ thể những gì giảng viên cần bổ sung..." />
+      </label>
+      <div class="ce-send">
+        <button class="btn btn-warning" :disabled="loading" @click="send('REQUEST_SUPPLEMENT')">
+          <span v-if="loading" class="spinner" style="width:14px;height:14px;border-width:2px" />
+          Gửi yêu cầu bổ sung
         </button>
       </div>
-    </Transition>
-
-    <!-- Error -->
-    <div v-if="error" class="error-banner" role="alert">
-      <AlertCircle :size="14" style="stroke-width: 1.75; flex-shrink: 0" />
-      {{ error }}
     </div>
+
+    <div v-if="error" class="form-error" role="alert">{{ error }}</div>
   </div>
 </template>
 
 <style scoped>
-.panel {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface, #fff);
-  overflow: hidden;
-}
-
-.topic-header {
-  padding: var(--sp-4) var(--sp-5);
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface-alt);
-}
-.topic-meta { display: flex; flex-direction: column; gap: 2px; }
-.topic-code { font-family: var(--font-mono); font-size: 11px; color: var(--color-accent); font-weight: 600; }
-.topic-title { font: var(--text-h4); color: var(--color-text-primary); margin: 0; }
-
-.status-row {
-  display: flex; align-items: center; gap: var(--sp-2);
-  padding: var(--sp-3) var(--sp-5);
-  font: var(--text-body-sm); font-weight: 500;
-}
-.status-ok {
-  background: var(--color-success-bg); color: var(--color-success-text);
-  border-bottom: 1px solid var(--color-success-border);
-}
-.status-warn {
-  background: var(--color-warning-bg); color: var(--color-warning-text);
-  border-bottom: 1px solid var(--color-warning-border);
-}
-
-.action-section {
-  display: flex; gap: var(--sp-2);
-  padding: var(--sp-4) var(--sp-5);
-  flex-wrap: wrap;
-}
-
-.btn-confirm {
-  display: flex; align-items: center; gap: var(--sp-2);
-  padding: var(--sp-2) var(--sp-4);
-  background: var(--color-accent); color: #fff;
-  border: none; border-radius: var(--radius-md);
-  font: var(--text-body); font-weight: 500; cursor: pointer;
-  box-shadow: 0 1px 2px oklch(0.60 0.12 180 / 0.2);
-  transition: background var(--transition-fast), box-shadow var(--transition-fast), transform 150ms ease;
-  min-height: 36px;
-}
-.btn-confirm:hover:not(:disabled) { background: var(--color-accent-hover); box-shadow: 0 4px 10px oklch(0.60 0.12 180 / 0.15); }
-.btn-confirm:active:not(:disabled) { transform: scale(0.98); box-shadow: none; }
-.btn-confirm:disabled { background: var(--color-border); color: var(--color-text-muted); cursor: not-allowed; box-shadow: none; }
-
-.btn-supplement-toggle {
-  display: flex; align-items: center; gap: var(--sp-2);
-  padding: var(--sp-2) var(--sp-4);
-  background: transparent; color: var(--color-warning-text);
-  border: 1px solid var(--color-warning-border);
-  border-radius: var(--radius-md); font: var(--text-body); font-weight: 500;
-  cursor: pointer; transition: background var(--transition-fast);
-  min-height: 36px;
-}
-.btn-supplement-toggle:hover, .btn-supplement-toggle.active { background: var(--color-warning-bg); }
-
-.supplement-panel {
-  display: flex; flex-direction: column; gap: var(--sp-3);
-  padding: var(--sp-4) var(--sp-5);
-  background: var(--color-warning-bg);
-  border-top: 1px solid var(--color-warning-border);
-}
-.field-label { font: var(--text-body); font-weight: 500; color: var(--color-text-primary); }
-.required { color: var(--color-error-text); }
-.field-textarea {
-  border: 1px solid var(--color-border); border-radius: var(--radius-md);
-  padding: var(--sp-3) var(--sp-4); font: var(--text-body); color: var(--color-text-primary);
-  background: var(--color-surface, #fff); resize: vertical; min-height: 80px;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
-}
-.field-textarea:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 2px oklch(0.60 0.12 180 / 0.15); }
-
-.btn-send-supplement {
-  align-self: flex-end;
-  display: flex; align-items: center; gap: var(--sp-2);
-  padding: var(--sp-2) var(--sp-4);
-  background: var(--color-warning-text); color: #fff;
-  border: none; border-radius: var(--radius-md);
-  font: var(--text-body); font-weight: 500; cursor: pointer;
-  transition: opacity var(--transition-fast); min-height: 36px;
-}
-.btn-send-supplement:disabled { opacity: 0.6; cursor: not-allowed; }
-
-.error-banner {
-  display: flex; align-items: center; gap: var(--sp-2);
-  padding: var(--sp-3) var(--sp-5);
-  background: var(--color-error-bg); border-top: 1px solid var(--color-error-border);
-  font: var(--text-body-sm); color: var(--color-error-text);
-}
-
-.spinner {
-  width: 13px; height: 13px;
-  border: 2px solid rgba(255,255,255,0.35); border-top-color: #fff;
-  border-radius: 50%; animation: spin 0.6s linear infinite;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
-
-.slide-down-enter-active, .slide-down-leave-active { transition: all 0.2s ease; }
-.slide-down-enter-from, .slide-down-leave-to { opacity: 0; transform: translateY(-6px); }
-
-@media (max-width: 768px) {
-  .btn-confirm, .btn-supplement-toggle, .btn-send-supplement { min-height: 44px; }
-  .action-section { flex-direction: column; }
-}
+.ce-panel { display: flex; flex-direction: column; gap: var(--space-3); }
+.ce-head { display: flex; flex-direction: column; gap: 2px; }
+.ce-code { font-size: 12px; color: var(--color-accent); font-weight: 600; }
+.ce-title { font: var(--text-h4); color: var(--color-text-primary); text-decoration: none; }
+.ce-title:hover { color: var(--color-accent); }
+.ce-status { display: flex; align-items: center; gap: var(--space-2); margin: 0; }
+.ce-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.ce-supplement { display: flex; flex-direction: column; gap: var(--space-2); }
+.ce-send { display: flex; justify-content: flex-end; }
 </style>

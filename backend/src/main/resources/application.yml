@@ -9,10 +9,14 @@ server:
 spring:
   application:
     name: rgms-backend
+  profiles:
+    group:
+      # Profile `dev` luon kem `devdata`: seed tai khoan test (db/dev) + cau hinh chi danh cho dev.
+      dev: devdata
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/rgms}
     username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:whYlonElY0!}
+    password: ${DB_PASSWORD:}   # không để mật khẩu mặc định trong repo — đặt qua env hoặc application-dev.yml
   jpa:
     hibernate:
       ddl-auto: validate
@@ -20,6 +24,8 @@ spring:
     properties:
       hibernate:
         format_sql: true
+        jdbc:
+          time_zone: Asia/Ho_Chi_Minh
   flyway:
     enabled: true
     locations: classpath:db/migration
@@ -47,8 +53,17 @@ springdoc:
 
 app:
   jwt:
-    secret: ${JWT_SECRET:mySecretKeyForDevelopmentOnlyMustBeAtLeast32Bytes}
-    expiration-ms: 86400000
+    # Bắt buộc đặt JWT_SECRET (≥ 32 byte); app không khởi động nếu thiếu. Profile dev có secret riêng.
+    secret: ${JWT_SECRET:}
+    # NFR §6: token hết hạn sau 8 giờ
+    expiration-ms: ${JWT_EXPIRATION_MS:28800000}
+  security:
+    login-rate-limit-per-minute: 60
+  bootstrap:
+    # Tạo ADMIN đầu tiên ở môi trường thật (xem AdminBootstrap). Để trống = không làm gì.
+    admin-username: ${BOOTSTRAP_ADMIN_USERNAME:admin}
+    admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+    admin-email: ${BOOTSTRAP_ADMIN_EMAIL:admin@rgms.local}
   upload:
     dir: ./uploads
   mail:

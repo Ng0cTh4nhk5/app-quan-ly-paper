@@ -1,33 +1,83 @@
 package com.rgms.shared.enums;
 
 /**
- * Sự kiện kích hoạt chuyển trạng thái trong FSM đề tài (Phase 1 — Luồng 1).
- * Naming convention: {ACTOR}_{HANH_DONG} hoặc HE_THONG_{ACTION}.
+ * Sự kiện kích hoạt chuyển trạng thái đề tài — Luồng 1 + ngoại lệ
+ * (docs/reality/analysis/state-machine.md §3, docs/specs/luong-1/ngoai-le.md).
  *
- * Khớp với sop-member-a.md và state-machine.md (Bảng 3. Transition).
+ * Mỗi sự kiện mang mã hành động AuditLog và mức độ theo đặc tả từng giai đoạn
+ * (vd gd-1-2: GUI_HO_SO / INFO). Sự kiện có hai kết quả tuỳ tạm ứng (rút, huỷ) có thêm
+ * mã cho nhánh "đã giải ngân tạm ứng".
  */
 public enum TopicEvent {
 
-    // ── Hồ sơ & Sơ thẩm ─────────────────────────────────────────────────────
-    GV_GUI_HO_SO,           // GV gửi hồ sơ đến P.NCKH  (DRAFT → CHO_PNCKH_XEM_XET)
-    PNCKH_TIEP_NHAN,        // P.NCKH bấm tiếp nhận      (CHO_PNCKH → DANG_XEM_XET)
-    PNCKH_YEU_CAU_BO_SUNG,  // P.NCKH yêu cầu bổ sung    (DANG_XEM_XET → CHO_BO_SUNG)
-    GV_NOP_BO_SUNG,         // GV nộp lại hồ sơ          (CHO_BO_SUNG → DANG_XEM_XET)
-    PNCKH_TU_CHOI,          // P.NCKH từ chối thẳng       (DANG_XEM_XET / DANG_PB → BI_TU_CHOI)
+    // ── Hồ sơ & sơ thẩm ─────────────────────────────────────────────────────
+    /** T02: DRAFT → CHO_PNCKH_XEM_XET */
+    GV_GUI_HO_SO("GUI_HO_SO", "INFO"),
+    /** T03: CHO_PNCKH_XEM_XET → DANG_XEM_XET_BOI_PNCKH */
+    PNCKH_TIEP_NHAN("TIEP_NHAN_HO_SO", "INFO"),
+    /** T04: DANG_XEM_XET_BOI_PNCKH → CHO_BO_SUNG_HO_SO */
+    PNCKH_YEU_CAU_BO_SUNG("YEU_CAU_BO_SUNG", "INFO"),
+    /** T05: CHO_BO_SUNG_HO_SO → DANG_XEM_XET_BOI_PNCKH */
+    GV_NOP_BO_SUNG("NOP_BO_SUNG", "INFO"),
+    /** E03: DANG_XEM_XET_BOI_PNCKH → BI_TU_CHOI (meta = lý do) */
+    PNCKH_TU_CHOI_HO_SO("TU_CHOI_HO_SO", "WARNING"),
 
     // ── Phản biện ────────────────────────────────────────────────────────────
-    PNCKH_LAP_TO_PB,        // P.NCKH lập tổ phản biện   (DANG_XEM_XET → DANG_PHAN_BIEN)
-    PB_NOP_KET_QUA,         // Tổ PB nộp kết quả         (không đổi state DeTai, cập nhật ToPhanBien)
-    PNCKH_ACCEPT_PB,        // P.NCKH chấp nhận KQ PB    (DANG_PB → DANG_LAP_HOP_DONG)
-    PNCKH_YEU_CAU_SUA_TM,   // P.NCKH yêu cầu sửa TM    (DANG_PB → CHO_CHINH_SUA_TM)
-    GV_NOP_SUA_TM,          // GV nộp thuyết minh đã sửa (CHO_CHINH_SUA_TM → DANG_PB)
+    /** T06: DANG_XEM_XET_BOI_PNCKH → DANG_PHAN_BIEN */
+    PNCKH_LAP_TO_PB("LAP_TO_PHAN_BIEN", "INFO"),
+    /** T09: DANG_PHAN_BIEN → DANG_LAP_HOP_DONG */
+    PNCKH_ACCEPT_PB("CHAP_THUAN_PHAN_BIEN", "INFO"),
+    /** T07: DANG_PHAN_BIEN → CHO_CHINH_SUA_THUYET_MINH */
+    PNCKH_YEU_CAU_SUA_TM("YEU_CAU_SUA_THUYET_MINH", "INFO"),
+    /** E04: DANG_PHAN_BIEN → BI_TU_CHOI (meta = lý do) */
+    PNCKH_TU_CHOI_SAU_PB("TU_CHOI_SAU_PHAN_BIEN", "WARNING"),
+    /** T08: CHO_CHINH_SUA_THUYET_MINH → DANG_PHAN_BIEN */
+    GV_NOP_SUA_TM("NOP_LAI_THUYET_MINH", "INFO"),
 
-    // ── Hợp đồng ─────────────────────────────────────────────────────────────
-    PNCKH_SOAN_HD,          // P.NCKH soạn hợp đồng xong (không đổi state DeTai, tạo HopDong)
-    GV_DONG_Y_HD,           // GV đồng ý hợp đồng        (DANG_LAP_HOP_DONG → DANG_LAP_HOP_DONG, set flag)
-    HAI_BEN_KY_HD,          // Hai bên ký HĐ hoàn tất    (DANG_LAP_HOP_DONG → DANG_THUC_HIEN)
+    // ── Hợp đồng & thực hiện ─────────────────────────────────────────────────
+    /** T10: DANG_LAP_HOP_DONG → DANG_THUC_HIEN */
+    HAI_BEN_KY_HD("KY_HOP_DONG", "INFO"),
+    /** T11: DANG_THUC_HIEN → CHO_NGHIEM_THU */
+    PNCKH_XAC_NHAN_DU_DK_NT("XAC_NHAN_DU_DIEU_KIEN_NT", "INFO"),
 
-    // ── Chấm dứt / Ngoại lệ ─────────────────────────────────────────────────
-    HE_THONG_TREO,          // Hệ thống auto-treo khi quá hạn (E1, E2, E6, E8)
-    GV_RUT;                 // GV chủ động rút đề tài (E21)
+    // ── Ngoại lệ ─────────────────────────────────────────────────────────────
+    /** E01/E02/E05/E06 (SYS-01): hệ thống tự treo khi quá hạn không phản hồi → BI_TREO */
+    HE_THONG_TREO("AUTO_TREO", "WARNING"),
+    /** E02/E05/E06: Phòng NCKH treo thủ công khi GV không phản hồi → BI_TREO (meta = lý do) */
+    PNCKH_TREO("NCKH_TREO_DE_TAI", "WARNING"),
+    /** E09/E10 + §5.6: NCKH xác nhận yêu cầu rút của GV → DA_RUT, hoặc CHO_HOAN_TRA_TAM_UNG (nguon RUT) nếu đã tạm ứng */
+    NCKH_XAC_NHAN_RUT("XAC_NHAN_RUT", "WARNING", "XAC_NHAN_RUT_CO_TAM_UNG"),
+    /** E07/E08: NCKH huỷ đề tài đang thực hiện → DA_HUY, hoặc CHO_HOAN_TRA_TAM_UNG (nguon HUY) nếu đã tạm ứng */
+    PNCKH_HUY_DE_TAI("HUY_DE_TAI", "CRITICAL", "HUY_DE_TAI_CO_TAM_UNG"),
+    /** E18: Admin thu hồi do vi phạm học thuật — từ bất kỳ trạng thái nào → BI_THU_HOI */
+    ADMIN_THU_HOI("THU_HOI_VI_PHAM", "CRITICAL");
+
+    private final String auditAction;
+    private final String severity;
+    private final String auditActionWithAdvance;
+
+    TopicEvent(String auditAction, String severity) {
+        this(auditAction, severity, auditAction);
+    }
+
+    TopicEvent(String auditAction, String severity, String auditActionWithAdvance) {
+        this.auditAction = auditAction;
+        this.severity = severity;
+        this.auditActionWithAdvance = auditActionWithAdvance;
+    }
+
+    /** Mã hành động AuditLog theo đặc tả. */
+    public String auditAction() {
+        return auditAction;
+    }
+
+    /** Mã hành động khi nhánh "đã giải ngân tạm ứng" (→ CHO_HOAN_TRA_TAM_UNG). */
+    public String auditActionWithAdvance() {
+        return auditActionWithAdvance;
+    }
+
+    /** INFO | WARNING | CRITICAL (CHECK chk_audit_log_severity — V025). */
+    public String severity() {
+        return severity;
+    }
 }

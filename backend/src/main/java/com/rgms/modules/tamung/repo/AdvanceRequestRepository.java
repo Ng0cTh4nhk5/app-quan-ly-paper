@@ -19,4 +19,6 @@ public interface AdvanceRequestRepository extends JpaRepository<AdvanceRequest, 
 
     /** Đếm số đợt đã có để tính dotThu tiếp theo */
     int countByTopicId(Long topicId);
+
+    List<AdvanceRequest> findByStatusOrderByCreatedAtAsc(AdvanceStatus status);
 }

@@ -9,8 +9,8 @@ const router = useRouter()
       <div class="forbidden-code">403</div>
       <h1>Không có quyền truy cập</h1>
       <p>Bạn không có quyền xem trang này.</p>
-      <button class="btn btn-primary mt-6" @click="router.push('/login')">
-        Về trang đăng nhập
+      <button class="btn btn-primary mt-6" @click="router.push('/')">
+        Về trang chính
       </button>
     </div>
   </div>

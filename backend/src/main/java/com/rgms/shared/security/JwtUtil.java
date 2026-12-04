@@ -1,5 +1,6 @@
 package com.rgms.shared.security;
 
+import jakarta.annotation.PostConstruct;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -19,11 +20,26 @@ public class JwtUtil {
     @Value("${app.jwt.expiration-ms}")
     private long jwtExpirationMs;
 
+    /** Fail-fast khi khởi động: không chạy với secret rỗng / quá ngắn (HS256 cần ≥ 32 byte). */
+    @PostConstruct
+    void validateSecret() {
+        if (jwtSecret == null || jwtSecret.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException(
+                    "Thiếu cấu hình JWT_SECRET (app.jwt.secret) hoặc ngắn hơn 32 byte. "
+                            + "Đặt biến môi trường JWT_SECRET trước khi chạy.");
+        }
+    }
+
     public String generateToken(Long userId, String username, String role) {
         return generateToken(userId, username, role, null);
     }
 
     public String generateToken(Long userId, String username, String role, Long donViId) {
+        return generateToken(userId, username, role, donViId, null);
+    }
+
+    /** {@code hoTen} chỉ để giao diện hiển thị lời chào; không dùng cho phân quyền. */
+    public String generateToken(Long userId, String username, String role, Long donViId, String hoTen) {
         Date now = new Date();
         var builder = Jwts.builder()
                 .subject(String.valueOf(userId))
@@ -34,6 +50,9 @@ public class JwtUtil {
 
         if (donViId != null) {
             builder.claim("donViId", donViId);
+        }
+        if (hoTen != null && !hoTen.isBlank()) {
+            builder.claim("hoTen", hoTen);
         }
 
         return builder.signWith(getSigningKey(), Jwts.SIG.HS256).compact();

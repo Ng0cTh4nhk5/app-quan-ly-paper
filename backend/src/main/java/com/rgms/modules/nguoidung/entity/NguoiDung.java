@@ -39,12 +39,13 @@ public class NguoiDung {
 
     /**
      * Vai trò người dùng — String để tương thích với cả RoleGuard và Legacy code.
-     * Giá trị: GIANG_VIEN | NCKH | TO_PHAN_BIEN | TRUONG_KHOA | BAN_GIAM_HIEU | KE_TOAN | ADMIN
+     * Giá trị (theo docs/traceability/glossary.md): GIANG_VIEN | NCKH | TO_PHAN_BIEN | HOI_DONG | KE_TOAN | ADMIN | LANH_DAO
      */
     @Column(name = "vai_tro", nullable = false, length = 50)
     private String vaiTro;
 
     @Column(name = "loai_tai_khoan", nullable = false, length = 20)
+    @Builder.Default
     private String loaiTaiKhoan = "CHINH_THUC"; // CHINH_THUC | TAM_THOI
 
     @Column(name = "hieu_luc_den")
@@ -58,6 +59,7 @@ public class NguoiDung {
     private DonVi donVi;
 
     @Column(name = "trang_thai", nullable = false, length = 20)
+    @Builder.Default
     private String trangThai = "HOAT_DONG"; // HOAT_DONG | DA_KHOA
 
     @Column(name = "created_at", nullable = false, updatable = false)

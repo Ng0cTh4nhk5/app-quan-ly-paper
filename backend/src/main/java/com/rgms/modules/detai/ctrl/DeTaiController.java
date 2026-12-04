@@ -1,6 +1,9 @@
 package com.rgms.modules.detai.ctrl;
 
+import com.rgms.modules.detai.dto.LyDoRequest;
+import com.rgms.modules.detai.dto.NopBoSungRequest;
 import com.rgms.modules.detai.dto.DeTaiDetailResponse;
+import com.rgms.modules.detai.dto.HoSoChecklistResponse;
 import com.rgms.modules.detai.dto.DeTaiResponse;
 import com.rgms.modules.detai.dto.CapNhatDeTaiRequest;
 import com.rgms.modules.detai.dto.KetQuaPBRequest;
@@ -104,6 +107,7 @@ public class DeTaiController {
         return ResponseEntity.ok(topicService.capNhatDeTai(id, request, currentUser.getId()));
     }
 
+    @PreAuthorize("isAuthenticated()") // phạm vi xem kiểm ở service (TopicAccessPolicy)
     @GetMapping
     @Operation(
             summary = "Danh sách đề tài",
@@ -117,16 +121,19 @@ public class DeTaiController {
             @ApiResponse(responseCode = "500", description = "Lỗi hệ thống")
     })
     public ResponseEntity<PageDeTaiResponse> danhSach(
-            @Parameter(description = "Trạng thái đề tài cần lọc, ví dụ DRAFT hoặc CHO_PNCKH_XEM_XET")
+            @Parameter(description = "Trạng thái cần lọc; nhiều trạng thái phân tách bằng dấu phẩy, ví dụ DANG_PHAN_BIEN,DANG_LAP_HOP_DONG")
             @RequestParam(required = false) String trangThai,
+            @Parameter(description = "Lọc đề tài đã/chưa nộp báo cáo kết quả (GĐ 1.7)")
+            @RequestParam(required = false) Boolean baoCaoDaNop,
             @Parameter(description = "Số trang, bắt đầu từ 0")
             @RequestParam(defaultValue = "0") @Min(value = 0, message = "page phải >= 0") int page,
             @Parameter(description = "Kích thước trang, tối đa 50")
             @RequestParam(defaultValue = "20") @Min(value = 1, message = "size phải >= 1") @Max(value = 50, message = "size tối đa là 50") int size,
             @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails currentUser) {
-        return ResponseEntity.ok(topicService.danhSach(trangThai, PageRequest.of(page, size), currentUser));
+        return ResponseEntity.ok(topicService.danhSach(trangThai, baoCaoDaNop, PageRequest.of(page, size), currentUser));
     }
 
+    @PreAuthorize("isAuthenticated()") // phạm vi xem kiểm ở service (TopicAccessPolicy)
     @GetMapping("/{id}")
     @Operation(
             summary = "Chi tiết đề tài",
@@ -145,6 +152,27 @@ public class DeTaiController {
             @PathVariable Long id,
             @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails currentUser) {
         return ResponseEntity.ok(topicService.layChiTiet(id, currentUser));
+    }
+
+    @PreAuthorize("isAuthenticated()") // phạm vi xem kiểm ở service (TopicAccessPolicy)
+    @GetMapping("/{id}/ho-so-checklist")
+    @Operation(
+            summary = "Checklist hồ sơ đăng ký",
+            description = "Trả về danh sách tài liệu yêu cầu ở giai đoạn DANG_KY theo Quy định hồ sơ của chương trình (F-AD-03 BR-01), "
+                    + "trạng thái đã nộp của từng tài liệu và số phản biện đề xuất tối thiểu theo cấu hình Kỳ NCKH. "
+                    + "Sau khi đề tài đã gửi hồ sơ, danh sách lấy từ snapshot tại thời điểm nộp (BR-02)."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Lấy checklist thành công",
+                    content = @Content(schema = @Schema(implementation = HoSoChecklistResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Chưa đăng nhập hoặc token không hợp lệ"),
+            @ApiResponse(responseCode = "403", description = "Giảng viên không phải chủ nhiệm đề tài"),
+            @ApiResponse(responseCode = "404", description = "Không tìm thấy đề tài")
+    })
+    public ResponseEntity<HoSoChecklistResponse> layChecklistHoSo(
+            @Parameter(description = "ID đề tài", required = true) @PathVariable Long id,
+            @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails currentUser) {
+        return ResponseEntity.ok(topicService.layChecklistHoSo(id, currentUser));
     }
 
     @PostMapping("/{id}/phan-bien-de-xuat")
@@ -168,6 +196,16 @@ public class DeTaiController {
             @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails currentUser) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(topicService.themPhanBienDeXuat(id, request, currentUser.getId()));
+    }
+
+    @DeleteMapping("/{id}/phan-bien-de-xuat/{pbId}")
+    @PreAuthorize("hasRole('GIANG_VIEN')")
+    @Operation(summary = "GV xoá phản biện đề xuất", description = "Chỉ khi đề tài còn ở DRAFT.")
+    public ResponseEntity<Void> xoaPhanBienDeXuat(
+            @PathVariable Long id, @PathVariable Long pbId,
+            @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails currentUser) {
+        topicService.xoaPhanBienDeXuat(id, pbId, currentUser.getId());
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{id}/gui-ho-so")
@@ -246,8 +284,10 @@ public class DeTaiController {
     })
     public ResponseEntity<DeTaiResponse> nopBoSung(
             @Parameter(description = "ID đề tài cần nộp bổ sung", required = true) @PathVariable Long id,
+            @Valid @RequestBody(required = false) NopBoSungRequest request,
             @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails currentUser) {
-        return ResponseEntity.ok(topicService.gvNopBoSung(id, currentUser.getId()));
+        return ResponseEntity.ok(topicService.gvNopBoSung(id, request == null ? null : request.getGhiChu(),
+                currentUser.getId()));
     }
 
     @PostMapping("/{id}/tu-choi-ho-so")
@@ -420,6 +460,7 @@ public class DeTaiController {
         return ResponseEntity.ok(topicService.kyHopDong(id, fileScan, ngayKy, currentUser.getId()));
     }
 
+    @PreAuthorize("isAuthenticated()") // phạm vi xem kiểm ở service (TopicAccessPolicy)
     @GetMapping("/{id}/can-actions")
     @Operation(
             summary = "Lấy danh sách hành động khả dụng",
@@ -436,22 +477,36 @@ public class DeTaiController {
         return ResponseEntity.ok(topicService.getCanActions(id, currentUser));
     }
 
-    @PostMapping("/{id}/rut-de-tai")
-    @PreAuthorize("hasRole('GIANG_VIEN')")
-    @Operation(
-            summary = "GV rút đề tài",
-            description = "Chủ nhiệm đề tài rút đề tài ra khỏi quy trình xử lý. Áp dụng cho các trạng thái cho phép rút theo FSM."
-    )
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Rút đề tài thành công",
-                    content = @Content(schema = @Schema(implementation = DeTaiResponse.class))),
-            @ApiResponse(responseCode = "403", description = "Không phải chủ nhiệm đề tài"),
-            @ApiResponse(responseCode = "404", description = "Không tìm thấy đề tài"),
-            @ApiResponse(responseCode = "409", description = "Trạng thái đề tài không cho phép rút")
-    })
-    public ResponseEntity<DeTaiResponse> rutDeTai(
-            @Parameter(description = "ID đề tài cần rút", required = true) @PathVariable Long id,
+    @PostMapping("/{id}/treo")
+    @PreAuthorize("hasRole('NCKH')")
+    @Operation(summary = "NCKH treo đề tài (E02/E05/E06)",
+            description = "Giảng viên không phản hồi: Chờ bổ sung hồ sơ / Chờ chỉnh sửa thuyết minh / Đang lập hợp đồng → Bị treo. Bắt buộc lý do.")
+    public ResponseEntity<DeTaiResponse> treoDeTai(
+            @PathVariable Long id,
+            @Valid @RequestBody LyDoRequest req,
             @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails currentUser) {
-        return ResponseEntity.ok(topicService.gvRutDeTai(id, currentUser.getId()));
+        return ResponseEntity.ok(topicService.nckhTreoDeTai(id, req.getLyDo(), currentUser.getId()));
+    }
+
+    @PostMapping("/{id}/huy")
+    @PreAuthorize("hasRole('NCKH')")
+    @Operation(summary = "NCKH huỷ đề tài đang thực hiện (F-NK-16, E07/E08)",
+            description = "Đang thực hiện → Đã huỷ; nếu đã giải ngân tạm ứng → Chờ hoàn trả tạm ứng (nguồn HUY). Bắt buộc lý do.")
+    public ResponseEntity<DeTaiResponse> huyDeTai(
+            @PathVariable Long id,
+            @Valid @RequestBody LyDoRequest req,
+            @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails currentUser) {
+        return ResponseEntity.ok(topicService.nckhHuyDeTai(id, req.getLyDo(), currentUser.getId()));
+    }
+
+    @PostMapping("/{id}/thu-hoi")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Admin thu hồi đề tài vi phạm học thuật (E18, UC-077)",
+            description = "Bất kỳ trạng thái nào → Bị thu hồi. Bắt buộc lý do.")
+    public ResponseEntity<DeTaiResponse> thuHoiDeTai(
+            @PathVariable Long id,
+            @Valid @RequestBody LyDoRequest req,
+            @Parameter(hidden = true) @AuthenticationPrincipal CustomUserDetails currentUser) {
+        return ResponseEntity.ok(topicService.adminThuHoi(id, req.getLyDo(), currentUser.getId()));
     }
 }

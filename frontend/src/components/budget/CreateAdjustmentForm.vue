@@ -6,8 +6,9 @@
  * - Optimistic Lock: gửi kèm basedOnVersion từ parent
  */
 import { ref, computed } from 'vue'
-import { Plus, Trash2, SlidersHorizontal } from 'lucide-vue-next'
+import { Plus, Trash2, SlidersHorizontal } from '@lucide/vue'
 import { formatVND } from '@/utils/statusConfig'
+import { useBudgetStore } from '@/stores/budget.store'
 
 const props = defineProps({
   topicId:        { type: [Number, String], required: true },
@@ -15,8 +16,6 @@ const props = defineProps({
 })
 const emit = defineEmits(['success', 'cancel'])
 
-// Import store inline để tránh circular
-import { useBudgetStore } from '@/stores/budget.store'
 const store = useBudgetStore()
 
 const reason = ref('')
@@ -38,20 +37,28 @@ const totalDelta = computed(() =>
   }, 0)
 )
 
-const valid = computed(() =>
-  items.value.every(it =>
-    it.itemName.trim() &&
-    !isNaN(parseFloat(it.oldAmount)) &&
-    !isNaN(parseFloat(it.newAmount))
-  )
-)
+function validate() {
+  if (!reason.value.trim()) return 'Vui lòng nhập lý do điều chỉnh.'
+  for (const it of items.value) {
+    const o = parseFloat(it.oldAmount)
+    const n = parseFloat(it.newAmount)
+    if (!it.itemName.trim() || Number.isNaN(o) || Number.isNaN(n)) {
+      return 'Mỗi dòng cần tên khoản chi, số tiền cũ và số tiền mới.'
+    }
+    if (o < 0 || n < 0) return 'Số tiền không được âm.'
+  }
+  if (items.value.every(it => parseFloat(it.oldAmount) === parseFloat(it.newAmount))) {
+    return 'Vui lòng thay đổi ít nhất một khoản chi.'
+  }
+  return ''
+}
 
 async function submit() {
-  error.value = null
-  if (!valid.value) { error.value = 'Vui lòng điền đầy đủ thông tin tất cả khoản mục.'; return }
+  error.value = validate()
+  if (error.value) return
   const payload = {
     basedOnVersion: props.basedOnVersion,
-    reason: reason.value || undefined,
+    reason: reason.value.trim(),
     items: items.value.map(it => ({
       itemName:  it.itemName.trim(),
       oldAmount: parseFloat(it.oldAmount),
@@ -75,7 +82,7 @@ async function submit() {
     </div>
 
     <div class="caf-field">
-      <label class="caf-label">Lý do điều chỉnh</label>
+      <label class="caf-label">Lý do điều chỉnh <span class="required">*</span></label>
       <textarea v-model="reason" class="caf-textarea" rows="2" placeholder="Mô tả lý do cần điều chỉnh..." />
     </div>
 
@@ -103,17 +110,20 @@ async function submit() {
               <input v-model="it.itemName" class="caf-input" placeholder="Tên khoản mục" />
             </td>
             <td>
-              <input v-model="it.oldAmount" type="number" class="caf-input mono" placeholder="0" min="0" step="1000" />
+              <input v-model="it.oldAmount" type="number" class="caf-input mono" placeholder="0" min="0" step="1" />
             </td>
             <td>
-              <input v-model="it.newAmount" type="number" class="caf-input mono" placeholder="0" min="0" step="1000" />
+              <input v-model="it.newAmount" type="number" class="caf-input mono" placeholder="0" min="0" step="1" />
             </td>
             <td class="mono delta-cell" :class="(parseFloat(it.newAmount)||0) > (parseFloat(it.oldAmount)||0) ? 'up' : (parseFloat(it.newAmount)||0) < (parseFloat(it.oldAmount)||0) ? 'down' : ''">
               {{ formatVND((parseFloat(it.newAmount) || 0) - (parseFloat(it.oldAmount) || 0)) }}
             </td>
             <td>
               <button
+                type="button"
                 class="btn-icon-danger"
+                aria-label="Xoá khoản mục"
+                title="Xoá khoản mục"
                 :disabled="items.length === 1"
                 @click="removeItem(idx)"
               >
@@ -140,7 +150,7 @@ async function submit() {
       <button class="btn btn-ghost btn-sm" @click="emit('cancel')">Hủy</button>
       <button
         class="btn btn-primary flex items-center gap-2"
-        :disabled="store.actionLoading.create || !valid"
+        :disabled="store.actionLoading.create"
         @click="submit"
       >
         <span v-if="store.actionLoading.create" class="spinner" style="width:14px;height:14px;border-width:2px" />
@@ -160,12 +170,12 @@ async function submit() {
 .caf-textarea {
   border: 1px solid var(--color-border); border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-3); font: var(--text-body);
-  background: var(--color-bg-white, #fff); resize: vertical;
+  background: var(--color-surface); resize: vertical;
 }
-.caf-textarea:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 2px var(--color-accent-ring, rgba(13,148,136,.15)); }
+.caf-textarea:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 2px var(--color-accent-focus-ring); }
 .caf-items-header { display: flex; align-items: center; justify-content: space-between; }
 .caf-table-wrap { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--color-border); }
-.caf-table { width: 100%; border-collapse: collapse; font: var(--text-body-sm); }
+.caf-table { width: 100%; border-collapse: collapse; font: var(--text-sm); }
 .caf-table th {
   padding: var(--space-2) var(--space-3); background: var(--color-surface-alt);
   font-size: 11px; font-weight: 600; color: var(--color-text-muted);
@@ -176,23 +186,24 @@ async function submit() {
 .caf-input {
   width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-sm);
   padding: var(--space-1) var(--space-2); font: var(--text-body);
-  background: var(--color-bg-white, #fff);
+  background: var(--color-surface);
 }
 .caf-input:focus { outline: none; border-color: var(--color-accent); }
 .caf-input.mono { font-family: var(--font-mono); text-align: right; }
 .delta-cell, .total-delta { text-align: right; font-family: var(--font-mono); font-size: 13px; }
-.up   { color: var(--color-success-text, #15803d); }
-.down { color: var(--color-error-text, #dc2626); }
+.up   { color: var(--color-success-text); }
+.down { color: var(--color-error-text); }
 .total-label { font-weight: 600; color: var(--color-text-primary); text-align: right; }
 .total-row { background: var(--color-surface-alt); }
 .btn-icon-danger {
   background: none; border: none; cursor: pointer; padding: var(--space-1);
-  color: var(--color-error-text, #dc2626); border-radius: var(--radius-sm);
+  color: var(--color-error-text); border-radius: var(--radius-sm);
   display: flex; align-items: center;
 }
 .btn-icon-danger:disabled { opacity: 0.3; cursor: not-allowed; }
-.btn-icon-danger:not(:disabled):hover { background: var(--color-error-bg, #fef2f2); }
-.caf-error { font: var(--text-sm); color: var(--color-error-text, #dc2626); }
+.btn-icon-danger:not(:disabled):hover { background: var(--color-error-bg); }
+.caf-error { font: var(--text-sm); color: var(--color-error-text); }
+.caf-label .required { color: var(--color-error-text); }
 .caf-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
 .mono { font-family: var(--font-mono); }
 </style>

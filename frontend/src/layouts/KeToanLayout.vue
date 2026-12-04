@@ -7,7 +7,7 @@
 import { ref, watch, computed } from 'vue'
 import { RouterLink, RouterView, useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth.store'
-import { LayoutDashboard, CircleDollarSign, LogOut, Menu, X } from 'lucide-vue-next'
+import { LayoutDashboard, CircleDollarSign, LogOut, Menu, X } from '@lucide/vue'
 
 const auth   = useAuthStore()
 const router = useRouter()
@@ -85,7 +85,7 @@ function logout() { auth.logout(); router.push('/login') }
         <div class="topbar-actions">
           <div class="topbar-user">
             <div class="topbar-avatar">{{ initials }}</div>
-            <span class="topbar-user-name">{{ auth.user?.hoTen?.split(' ').pop() }}</span>
+            <span class="topbar-user-name" :title="auth.user?.hoTen">{{ auth.user?.hoTen }}</span>
           </div>
         </div>
       </header>
@@ -105,11 +105,11 @@ function logout() { auth.logout(); router.push('/login') }
 }
 .logo-image { height: 40px; width: auto; flex-shrink: 0; display: block; }
 .logo-text { display: flex; flex-direction: column; }
-.logo-name { font: 700 14px/1 var(--font-sans); color: #fff; }
-.logo-desc { font: var(--text-caption); color: #06B6D4; margin-top: 2px; } /* Cyan — Finance */
+.logo-name { font: 700 14px/1 var(--font-sans); color: var(--color-text-inverse); }
+.logo-desc { font: var(--text-caption); color: var(--color-cyan); margin-top: 2px; } /* Cyan — Finance */
 .sidebar-user-info { flex: 1; overflow: hidden; }
-.sidebar-logout { width: 100%; justify-content: center; margin-top: var(--space-2); color: #64748B; font-size: 12px; }
-.sidebar-logout:hover { color: #CBD5E1 !important; }
+.sidebar-logout { width: 100%; justify-content: center; margin-top: var(--space-2); color: var(--color-sidebar-muted); font-size: 12px; }
+.sidebar-logout:hover { color: var(--color-sidebar-muted-hover) !important; }
 .page-content { flex: 1; padding: var(--space-8) var(--space-10); overflow-y: auto; }
 .overlay-enter-active, .overlay-leave-active { transition: opacity 0.2s ease; }
 .overlay-enter-from, .overlay-leave-to { opacity: 0; }

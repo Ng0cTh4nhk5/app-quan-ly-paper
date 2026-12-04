@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Data
@@ -18,5 +19,10 @@ public class DeTaiResponse {
     private String tenDeTai;
     private String trangThai;
     private String chuNhiem;
+    private Long chuNhiemId;
+    private String kyNckh;
+    private BigDecimal kinhPhi;
+    private Boolean baoCaoDaNop;
+    private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

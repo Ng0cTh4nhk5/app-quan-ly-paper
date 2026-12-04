@@ -1,12 +1,15 @@
 <script setup>
 import { reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth.store'
+import { apiErrorMessage } from '@/utils/apiError'
 
 const auth   = useAuthStore()
 const router = useRouter()
+const route  = useRoute()
 const form = reactive({ username: '', password: '' })
 const loginError = ref('')
+const sessionExpired = route.query.hetPhien === '1'
 const loggingIn = ref(false)
 
 async function login() {
@@ -16,7 +19,8 @@ async function login() {
     await auth.login(form)
     router.push('/')
   } catch (error) {
-    loginError.value = error.response?.data?.message ?? error.message ?? 'Đăng nhập thất bại.'
+    // Lỗi từ máy chủ / mất mạng → thông điệp tiếng Việt; lỗi nội bộ (vd thiếu token) → message của nó.
+    loginError.value = apiErrorMessage(error, error.response ? 'Đăng nhập thất bại.' : (error.message || 'Đăng nhập thất bại.'))
   } finally {
     loggingIn.value = false
   }
@@ -69,6 +73,7 @@ async function login() {
               <input v-model="form.password" class="form-input" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu..." required />
             </div>
             <div v-if="loginError" class="alert alert-danger">{{ loginError }}</div>
+            <div v-else-if="sessionExpired" class="alert alert-warning">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.</div>
             <button class="btn btn-primary w-full" type="submit" :disabled="loggingIn">
               {{ loggingIn ? 'Đang đăng nhập...' : 'Đăng nhập' }}
             </button>

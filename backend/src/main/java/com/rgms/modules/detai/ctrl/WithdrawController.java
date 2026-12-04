@@ -1,6 +1,10 @@
 package com.rgms.modules.detai.ctrl;
 
-import com.rgms.modules.detai.entity.WithdrawRequest;
+import com.rgms.exception.ResourceNotFoundException;
+import com.rgms.modules.detai.repo.DeTaiRepository;
+import com.rgms.modules.detai.security.TopicAccessPolicy;
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.rgms.modules.detai.dto.WithdrawResponse;
 import com.rgms.modules.detai.entity.WithdrawStatus;
 import com.rgms.modules.detai.service.WithdrawService;
 import com.rgms.shared.security.CustomUserDetails;
@@ -27,18 +31,30 @@ import java.util.Map;
 public class WithdrawController {
 
     private final WithdrawService withdrawService;
+    private final TopicAccessPolicy topicAccessPolicy;
+    private final DeTaiRepository deTaiRepository;
 
+    @PreAuthorize("hasRole('NCKH')")
     @GetMapping("/withdraw-requests")
-    public ResponseEntity<List<WithdrawRequest>> listByStatus(
-            @RequestParam(defaultValue = "PENDING") String status) {
-        WithdrawStatus ws;
-        try { ws = WithdrawStatus.valueOf(status); }
-        catch (IllegalArgumentException e) { ws = WithdrawStatus.PENDING; }
-        return ResponseEntity.ok(withdrawService.listPending(ws));
+    public ResponseEntity<List<WithdrawResponse>> listByStatus(
+            @RequestParam(defaultValue = "PENDING") WithdrawStatus status) {
+        return ResponseEntity.ok(withdrawService.listByStatus(status));
     }
 
+    /** Lịch sử yêu cầu rút của một đề tài — chủ nhiệm và NCKH xem. */
+    @PreAuthorize("hasAnyRole('GIANG_VIEN','NCKH')")
+    @GetMapping("/topics/{id}/withdraw-requests")
+    public ResponseEntity<List<WithdrawResponse>> listByTopic(
+            @PathVariable Long id,
+            @AuthenticationPrincipal CustomUserDetails actor) {
+        topicAccessPolicy.requireView(deTaiRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Đề tài", "id", id)), actor);
+        return ResponseEntity.ok(withdrawService.listByTopic(id));
+    }
+
+    @PreAuthorize("hasRole('GIANG_VIEN')")
     @PostMapping("/topics/{id}/withdraw")
-    public ResponseEntity<WithdrawRequest> requestWithdraw(
+    public ResponseEntity<WithdrawResponse> requestWithdraw(
             @PathVariable Long id,
             @RequestBody(required = false) Map<String, String> body,
             @AuthenticationPrincipal CustomUserDetails actor) {
@@ -47,8 +63,9 @@ public class WithdrawController {
                 .body(withdrawService.requestWithdraw(id, reason, actor));
     }
 
+    @PreAuthorize("hasRole('NCKH')")
     @PatchMapping("/withdraw-requests/{withdrawId}/review")
-    public ResponseEntity<WithdrawRequest> processWithdraw(
+    public ResponseEntity<WithdrawResponse> processWithdraw(
             @PathVariable Long withdrawId,
             @RequestBody WithdrawReviewBody body,
             @AuthenticationPrincipal CustomUserDetails actor) {

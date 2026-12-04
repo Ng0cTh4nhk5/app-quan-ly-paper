@@ -9,7 +9,7 @@
 import { ref, computed } from 'vue'
 import { useTamUngStore } from '@/stores/tamung.store'
 import { formatVND, formatDateTime } from '@/utils/statusConfig'
-import { CheckCircle, XCircle, AlertCircle, Clock, User } from 'lucide-vue-next'
+import { CheckCircle, XCircle, AlertCircle, Clock, User } from '@lucide/vue'
 
 const props = defineProps({
   advance: { type: Object, required: true },  // AdvanceResponse
@@ -126,7 +126,7 @@ async function confirm() {
 .review-panel {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--color-bg-white, #fff);
+  background: var(--color-surface);
   overflow: hidden;
 }
 
@@ -144,7 +144,7 @@ async function confirm() {
 .amount { font-family: var(--font-mono); font-size: 18px; font-weight: 600; color: var(--color-text-primary); }
 .advance-detail { display: flex; flex-direction: column; gap: var(--sp-1); }
 .purpose { font: var(--text-body); color: var(--color-text-secondary); }
-.date-row { display: flex; align-items: center; gap: 4px; font: var(--text-body-sm); color: var(--color-text-muted); }
+.date-row { display: flex; align-items: center; gap: 4px; font: var(--text-sm); color: var(--color-text-muted); }
 
 /* Action row */
 .action-row { display: flex; gap: var(--sp-3); padding: var(--sp-4); }
@@ -196,13 +196,13 @@ async function confirm() {
 .field-textarea {
   border: 1px solid var(--color-border); border-radius: var(--radius-md);
   padding: var(--sp-3); font: var(--text-body); color: var(--color-text-primary);
-  background: var(--color-bg-white, #fff); resize: vertical;
+  background: var(--color-surface); resize: vertical;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 .field-textarea:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 2px oklch(0.60 0.12 180 / 0.15); }
 .field-textarea.input-error { border-color: var(--color-error-text); }
 
-.err-hint { font: var(--text-body-sm); color: var(--color-error-text); display: flex; align-items: center; gap: 4px; }
+.err-hint { font: var(--text-sm); color: var(--color-error-text); display: flex; align-items: center; gap: 4px; }
 
 .confirm-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); }
 
@@ -210,15 +210,15 @@ async function confirm() {
   padding: var(--sp-1) var(--sp-3);
   background: transparent; border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  font: var(--text-body-sm); color: var(--color-text-secondary);
+  font: var(--text-sm); color: var(--color-text-secondary);
   cursor: pointer; min-height: 32px;
 }
 
 .btn-approve-confirm {
   padding: var(--sp-1) var(--sp-3);
-  background: var(--color-success-text); color: #fff;
+  background: var(--color-success-text); color: var(--color-text-inverse);
   border: none; border-radius: var(--radius-md);
-  font: var(--text-body-sm); font-weight: 500;
+  font: var(--text-sm); font-weight: 500;
   cursor: pointer; min-height: 32px;
   transition: filter var(--transition-fast), transform 150ms ease;
 }
@@ -227,9 +227,9 @@ async function confirm() {
 
 .btn-reject-confirm {
   padding: var(--sp-1) var(--sp-3);
-  background: var(--color-error-text); color: #fff;
+  background: var(--color-error-text); color: var(--color-text-inverse);
   border: none; border-radius: var(--radius-md);
-  font: var(--text-body-sm); font-weight: 500;
+  font: var(--text-sm); font-weight: 500;
   cursor: pointer; min-height: 32px;
   transition: filter var(--transition-fast), transform 150ms ease;
 }
@@ -241,7 +241,7 @@ async function confirm() {
 .spinner-sm {
   width: 12px; height: 12px;
   border: 2px solid rgba(255,255,255,0.3);
-  border-top-color: #fff;
+  border-top-color: var(--color-text-inverse);
   border-radius: 50%;
   animation: spin 0.6s linear infinite;
   display: inline-block;

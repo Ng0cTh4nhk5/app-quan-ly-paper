@@ -69,15 +69,15 @@ function logout() { auth.logout(); router.push('/login') }
       <nav class="sidebar-nav">
         <span class="sidebar-section-label">Tổng quan</span>
         <RouterLink to="/gv/dashboard">
-          <LayoutDashboard class="nav-icon" :size="18" /> Dashboard
+          <LayoutDashboard class="nav-icon" :size="20" /> Dashboard
         </RouterLink>
 
         <span class="sidebar-section-label">Đề tài</span>
         <RouterLink to="/gv/de-tai" exact>
-          <List class="nav-icon" :size="18" /> Đề tài của tôi
+          <List class="nav-icon" :size="20" /> Đề tài của tôi
         </RouterLink>
         <RouterLink to="/gv/de-tai/tao-moi">
-          <Plus class="nav-icon" :size="18" /> Đăng ký đề tài
+          <Plus class="nav-icon" :size="20" /> Đăng ký đề tài
         </RouterLink>
       </nav>
 
@@ -119,7 +119,7 @@ function logout() { auth.logout(); router.push('/login') }
         <div class="topbar-actions">
           <div class="topbar-user" title="Tài khoản của tôi">
             <div class="topbar-avatar">{{ initials }}</div>
-            <span class="topbar-user-name">{{ auth.user?.hoTen?.split(' ').pop() }}</span>
+            <span class="topbar-user-name" :title="auth.user?.hoTen">{{ auth.user?.hoTen }}</span>
           </div>
         </div>
       </header>
@@ -149,18 +149,18 @@ function logout() { auth.logout(); router.push('/login') }
   display: block;
 }
 .logo-text { display: flex; flex-direction: column; }
-.logo-name { font: 700 14px/1 var(--font-sans); color: #fff; }
-.logo-desc { font: var(--text-caption); color: #64748B; margin-top: 2px; }
+.logo-name { font: 700 14px/1 var(--font-sans); color: var(--color-text-inverse); }
+.logo-desc { font: var(--text-caption); color: var(--color-sidebar-muted); margin-top: 2px; }
 
 .sidebar-user-info { flex: 1; overflow: hidden; }
 .sidebar-logout {
   width: 100%;
   justify-content: center;
   margin-top: var(--space-2);
-  color: #64748B;
+  color: var(--color-sidebar-muted);
   font-size: 12px;
 }
-.sidebar-logout:hover { color: #CBD5E1 !important; }
+.sidebar-logout:hover { color: var(--color-sidebar-muted-hover) !important; }
 
 .page-content {
   flex: 1;

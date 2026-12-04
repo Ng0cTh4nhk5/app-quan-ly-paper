@@ -6,8 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * DTO trả về thành viên tổ phản biện cho FE guard logic.
- * FE sopDGuards.canActionsFor() cần: id, ketQua, nhanXet.
+ * Thành viên tổ phản biện và kết quả của từng người (hiển thị ở trang chi tiết NCKH/GV).
  */
 @Data
 @Builder

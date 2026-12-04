@@ -1,30 +1,18 @@
 <script setup>
 /**
- * DanhSachTamUng.vue — Trang Kế toán: Queue đề nghị tạm ứng chờ duyệt.
- *
- * Design System: QLNCKH Profile 2 (Slate & Teal)
- * Finance module tone: Neon Cyan #06B6D4
- * Module-color-mapping: Finance settlement → Geist Mono
- *
- * Layout: danh sách queue + filter theo đề tài + ReviewAdvancePanel inline.
+ * F-KT-01 — Kế toán duyệt đề nghị tạm ứng: GET /advances?status=CHO_DUYET (kèm đề tài + hạn mức còn lại),
+ * duyệt/từ chối inline bằng ReviewAdvancePanel.
  */
 import { ref, computed, onMounted } from 'vue'
-import { useTamUngStore } from '@/stores/tamung.store'
-import { useAuthStore }   from '@/stores/auth.store'
 import ReviewAdvancePanel from '@/components/tamung/ReviewAdvancePanel.vue'
 import { formatVND, formatDateTime } from '@/utils/statusConfig'
-import { CircleDollarSign, Search, Filter, Inbox } from 'lucide-vue-next'
-
-// Kế toán xem tất cả CHO_DUYET — cần API endpoint mới (GET /advances?status=CHO_DUYET).
-// Tạm dùng mock-style load: store.list sau khi gọi từng topic.
-// TODO: Khi BE thêm endpoint GET /advances?status=CHO_DUYET, refactor ở đây.
+import { apiErrorMessage } from '@/utils/apiError'
+import { CircleDollarSign, Search, Inbox } from '@lucide/vue'
 import api from '@/api/axios'
-
-const auth  = useAuthStore()
-const store = useTamUngStore()
 
 const pendingList  = ref([])
 const loadingAll   = ref(false)
+const loadError    = ref(null)
 const searchText   = ref('')
 const selectedItem = ref(null)
 
@@ -32,12 +20,13 @@ onMounted(loadAll)
 
 async function loadAll() {
   loadingAll.value = true
+  loadError.value = null
   try {
-    // TODO: Replace với dedicated endpoint GET /api/v1/advances?status=CHO_DUYET
     const res = await api.get('/advances', { params: { status: 'CHO_DUYET' } })
-    pendingList.value = Array.isArray(res.data) ? res.data : res.data?.content ?? []
+    pendingList.value = Array.isArray(res.data) ? res.data : []
   } catch (e) {
     pendingList.value = []
+    loadError.value = apiErrorMessage(e, 'Không thể tải danh sách đề nghị tạm ứng.')
   } finally {
     loadingAll.value = false
   }
@@ -47,8 +36,9 @@ const filtered = computed(() => {
   const q = searchText.value.toLowerCase().trim()
   if (!q) return pendingList.value
   return pendingList.value.filter(a =>
-    a.topicCode?.toLowerCase().includes(q) ||
-    a.topicTitle?.toLowerCase().includes(q) ||
+    a.deTai?.maSo?.toLowerCase().includes(q) ||
+    a.deTai?.tenDeTai?.toLowerCase().includes(q) ||
+    a.deTai?.chuNhiem?.toLowerCase().includes(q) ||
     String(a.dotThu).includes(q)
   )
 })
@@ -94,13 +84,15 @@ function onDone(updated) {
       </div>
     </div>
 
+    <div v-if="loadError" class="alert alert-danger" role="alert">{{ loadError }}</div>
+
     <!-- Loading skeleton -->
     <div v-if="loadingAll" class="skeleton-list">
       <div v-for="i in 4" :key="i" class="skeleton-row" />
     </div>
 
     <!-- Empty state -->
-    <div v-else-if="filtered.length === 0" class="empty-state">
+    <div v-else-if="filtered.length === 0 && !loadError" class="empty-state">
       <Inbox :size="32" style="stroke-width:1.75; color: var(--color-text-muted)" />
       <p class="empty-title">Không có đề nghị nào</p>
       <p class="empty-sub">Tất cả đề nghị tạm ứng đã được xử lý.</p>
@@ -117,8 +109,9 @@ function onDone(updated) {
         <!-- Item header -->
         <button class="queue-item-header" @click="selectItem(item)">
           <div class="item-left">
-            <span class="topic-code mono">{{ item.topicCode ?? 'N/A' }}</span>
-            <span class="topic-title">{{ item.topicTitle ?? `Đề tài #${item.topicId}` }}</span>
+            <span class="topic-code mono">{{ item.deTai?.maSo ?? '—' }}</span>
+            <span class="topic-title">{{ item.deTai?.tenDeTai ?? `Đề tài #${item.topicId}` }}</span>
+            <span v-if="item.deTai?.chuNhiem" class="text-muted text-sm">Chủ nhiệm: {{ item.deTai.chuNhiem }}</span>
           </div>
           <div class="item-right">
             <span class="item-amount mono">{{ formatVND(item.amount) }}</span>
@@ -130,6 +123,12 @@ function onDone(updated) {
         <!-- Inline review panel -->
         <Transition name="slide-down">
           <div v-if="selectedItem?.id === item.id" class="review-wrap">
+            <dl v-if="item.hanMuc" class="han-muc">
+              <div><dt>Kinh phí HĐ</dt><dd class="mono">{{ formatVND(item.hanMuc.kinhPhi) }}</dd></div>
+              <div><dt>Tạm ứng tối đa</dt><dd>{{ Math.round(Number(item.hanMuc.tyLeTamUng) * 100) }}%</dd></div>
+              <div><dt>Đã giải ngân</dt><dd class="mono">{{ formatVND(item.hanMuc.daGiaiNgan) }}</dd></div>
+              <div><dt>Còn được tạm ứng</dt><dd class="mono">{{ formatVND(item.hanMuc.conLai) }}</dd></div>
+            </dl>
             <ReviewAdvancePanel :advance="item" @done="onDone" />
           </div>
         </Transition>
@@ -140,6 +139,10 @@ function onDone(updated) {
 </template>
 
 <style scoped>
+.han-muc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); margin: 0 0 var(--space-3); }
+.han-muc dt { font: var(--text-caption); color: var(--color-text-muted); }
+.han-muc dd { font: var(--text-body); color: var(--color-text-primary); margin: 0; }
+@media (max-width: 768px) { .han-muc { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .page {
   max-width: var(--content-max-width);
   margin: 0 auto;
@@ -171,7 +174,7 @@ function onDone(updated) {
   padding: var(--sp-2) var(--sp-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-bg-white, #fff);
+  background: var(--color-surface);
   width: 320px;
 }
 .search-input {
@@ -204,7 +207,7 @@ function onDone(updated) {
 .queue-item {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--color-bg-white, #fff);
+  background: var(--color-surface);
   overflow: hidden;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
@@ -226,7 +229,7 @@ function onDone(updated) {
 .item-right { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; }
 .item-amount { font-family: var(--font-mono); font-size: 15px; font-weight: 600; color: var(--color-text-primary); }
 .dot-label { font: var(--text-caption); color: var(--color-text-muted); }
-.item-date  { font: var(--text-body-sm); font-family: var(--font-mono); color: var(--color-text-muted); }
+.item-date  { font: var(--text-sm); font-family: var(--font-mono); color: var(--color-text-muted); }
 
 .review-wrap { border-top: 1px solid var(--color-border); }
 .mono { font-family: var(--font-mono); }

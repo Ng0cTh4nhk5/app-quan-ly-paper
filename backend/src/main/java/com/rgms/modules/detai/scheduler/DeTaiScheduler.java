@@ -1,175 +1,133 @@
 package com.rgms.modules.detai.scheduler;
 
+import com.rgms.modules.admin.service.SystemConfigService;
 import com.rgms.modules.detai.entity.DeTai;
+import com.rgms.modules.detai.fsm.FsmService;
+import com.rgms.modules.detai.repo.AuditLogRepository;
 import com.rgms.modules.detai.repo.DeTaiRepository;
-import com.rgms.modules.detai.service.ResearchTopicService;
+import com.rgms.modules.auditlog.service.AuditLogWriter;
+import com.rgms.modules.email.TopicNotifier;
+import com.rgms.shared.enums.TopicEvent;
 import com.rgms.shared.enums.TopicState;
-import lombok.RequiredArgsConstructor;
+import com.rgms.shared.security.Roles;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
-import java.util.List;
+import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
- * DeTaiScheduler — Scheduler auto-treo đề tài quá hạn (E1, E2, E6, E8).
+ * SYS-01 — tự động treo đề tài quá hạn không phản hồi (docs/specs/luong-1/ngoai-le.md §1).
  *
- * Cấu hình:
- *   - Chạy mỗi ngày 01:00 AM (cron: "0 0 1 * * ?")
- *   - System Actor ID = 1L (Admin account, seed trong V1_1__seed_data.sql)
- *   - draft_expiry_days: lấy từ cau_hinh_he_thong (mặc định 30 ngày)
- *
- * Các trường hợp auto-treo:
- *   [E1] DRAFT quá {draft_expiry_days} ngày từ ngayTao.
- *   [E2] CHO_BO_SUNG_HO_SO quá deadline feedback (deadline_phan_hoi trong Feedback entity).
- *   [E6] CHO_CHINH_SUA_THUYET_MINH quá hạn (deadline trong ToPhanBien).
- *   [E8] DANG_LAP_HOP_DONG quá hạn GV xác nhận HĐ.
- *
- * Tham chiếu: sop-member-a.md Giai đoạn 2 — HE_THONG_TREO event.
+ * <ul>
+ *   <li>Chỉ áp dụng cho Draft (E01), Cho_Bo_Sung_Ho_So (E02), Cho_Chinh_Sua_Thuyet_Minh (E05),
+ *       Dang_Lap_Hop_Dong (E06).</li>
+ *   <li>Mốc tính hạn = thời điểm đề tài chuyển VÀO trạng thái hiện tại (lấy từ AuditLog);
+ *       Draft tính từ ngày tạo. Không dùng {@code updated_at} vì mọi lần lưu đề tài đều đổi nó.</li>
+ *   <li>Ngưỡng ngày đọc theo Kỳ NCKH của đề tài ({@code cau_hinh_he_thong}), thiếu thì dùng mặc định.</li>
+ *   <li>Mỗi đề tài treo trong transaction riêng: lỗi 1 đề tài không chặn các đề tài khác.
+ *       Actor = hệ thống (null), AuditLog AUTO_TREO / WARNING, email GV + Phòng NCKH.</li>
+ * </ul>
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class DeTaiScheduler {
 
+    static final Map<TopicState, String> CONFIG_KEY_BY_STATE;
+    static {
+        Map<TopicState, String> m = new LinkedHashMap<>();
+        m.put(TopicState.DRAFT, "deadline_treo_draft_ngay");
+        m.put(TopicState.CHO_BO_SUNG_HO_SO, "deadline_treo_bo_sung_ngay");
+        m.put(TopicState.CHO_CHINH_SUA_THUYET_MINH, "deadline_treo_sua_thuyet_minh_ngay");
+        m.put(TopicState.DANG_LAP_HOP_DONG, "deadline_treo_lap_hop_dong_ngay");
+        CONFIG_KEY_BY_STATE = Map.copyOf(m);
+    }
+
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
     private final DeTaiRepository deTaiRepository;
-    private final ResearchTopicService researchTopicService;
+    private final AuditLogRepository auditLogRepository;
+    private final SystemConfigService systemConfigService;
+    private final FsmService fsmService;
+    private final TopicNotifier notifier;
+    private final TransactionTemplate tx;
 
-    /** Long ID của tài khoản Admin system (xem V1_1__seed_data.sql — id=1) */
-    private static final Long SYSTEM_ACTOR_ID = 1L;
+    public DeTaiScheduler(DeTaiRepository deTaiRepository, AuditLogRepository auditLogRepository,
+                          SystemConfigService systemConfigService, FsmService fsmService,
+                          TopicNotifier notifier, PlatformTransactionManager txManager) {
+        this.deTaiRepository = deTaiRepository;
+        this.auditLogRepository = auditLogRepository;
+        this.systemConfigService = systemConfigService;
+        this.fsmService = fsmService;
+        this.notifier = notifier;
+        this.tx = new TransactionTemplate(txManager);
+    }
 
-    /** Số ngày tối đa ở DRAFT trước khi treo (E1). Overridable từ config. */
-    @Value("${rgms.scheduler.draft-expiry-days:30}")
-    private int draftExpiryDays;
-
-    /** Số ngày tối đa ở CHO_CHINH_SUA_THUYET_MINH trước khi treo (E6). */
-    @Value("${rgms.scheduler.sua-tm-expiry-days:14}")
-    private int suaTmExpiryDays;
-
-    /** Số ngày tối đa ở DANG_LAP_HOP_DONG trước khi treo (E8). */
-    @Value("${rgms.scheduler.hop-dong-expiry-days:7}")
-    private int hopDongExpiryDays;
-
-    // ──────────────────────────────────────────────────────────────────────────
-    // E1: Auto-treo DRAFT quá hạn (mỗi ngày 01:00 AM)
-    // ──────────────────────────────────────────────────────────────────────────
-
-    @Scheduled(cron = "0 0 1 * * ?")
-    public void treoDeTriTaiDraftQuaHan() {
-        LocalDateTime cutoff = LocalDateTime.now().minusDays(draftExpiryDays);
-
-        List<DeTai> danhSach = deTaiRepository.findAllByStatus(TopicState.DRAFT);
-        int count = 0;
-
-        for (DeTai deTai : danhSach) {
-            if (deTai.getCreatedAt() != null && deTai.getCreatedAt().isBefore(cutoff)) {
-                try {
-                    researchTopicService.autoTreoDeTai(deTai.getId(), SYSTEM_ACTOR_ID);
-                    count++;
-                    log.info("[Scheduler-E1] Auto-treo DRAFT id={} createdAt={}", deTai.getId(), deTai.getCreatedAt());
-                } catch (Exception e) {
-                    log.error("[Scheduler-E1] Lỗi khi treo deTai id={}: {}", deTai.getId(), e.getMessage());
-                }
-            }
-        }
-
-        if (count > 0) {
-            log.info("[Scheduler-E1] Đã treo {} đề tài DRAFT quá {} ngày.", count, draftExpiryDays);
+    /** Chạy hằng ngày lúc 01:00 (giờ Việt Nam). */
+    @Scheduled(cron = "${app.scheduler.auto-treo-cron:0 0 1 * * *}", zone = "Asia/Ho_Chi_Minh")
+    public void chayHangNgay() {
+        int tong = treoQuaHan(LocalDateTime.now());
+        if (tong > 0) {
+            log.info("[SYS-01] Đã tự động treo {} đề tài.", tong);
         }
     }
 
-    // ──────────────────────────────────────────────────────────────────────────
-    // E2: Auto-treo CHO_BO_SUNG_HO_SO quá hạn bổ sung (ngoai-le.md mục 1)
-    // ──────────────────────────────────────────────────────────────────────────
-
-    /** Số ngày tối đa ở CHO_BO_SUNG_HO_SO trước khi treo (E2). */
-    @Value("${rgms.scheduler.bo-sung-expiry-days:30}")
-    private int boSungExpiryDays;
-
-    @Scheduled(cron = "0 2 1 * * ?")
-    public void treoDeTriTaiBoSungQuaHan() {
-        LocalDateTime cutoff = LocalDateTime.now().minusDays(boSungExpiryDays);
-
-        List<DeTai> danhSach = deTaiRepository.findAllByStatus(TopicState.CHO_BO_SUNG_HO_SO);
+    /** @return số đề tài đã treo */
+    public int treoQuaHan(LocalDateTime now) {
         int count = 0;
-
-        for (DeTai deTai : danhSach) {
-            if (deTai.getUpdatedAt() != null && deTai.getUpdatedAt().isBefore(cutoff)) {
+        for (Map.Entry<TopicState, String> e : CONFIG_KEY_BY_STATE.entrySet()) {
+            for (DeTai deTai : deTaiRepository.findAllByStatus(e.getKey())) {
                 try {
-                    researchTopicService.autoTreoDeTai(deTai.getId(), SYSTEM_ACTOR_ID);
-                    count++;
-                    log.info("[Scheduler-E2] Auto-treo CHO_BO_SUNG_HO_SO id={} updatedAt={}",
-                            deTai.getId(), deTai.getUpdatedAt());
-                } catch (Exception e) {
-                    log.error("[Scheduler-E2] Lỗi khi treo deTai id={}: {}", deTai.getId(), e.getMessage());
+                    Boolean treo = tx.execute(s -> treoNeuQuaHan(deTai.getId(), e.getKey(), e.getValue(), now));
+                    if (Boolean.TRUE.equals(treo)) count++;
+                } catch (RuntimeException ex) {
+                    log.error("[SYS-01] Lỗi khi xét treo đề tài id={}: {}", deTai.getId(), ex.getMessage(), ex);
                 }
             }
         }
-
-        if (count > 0) {
-            log.info("[Scheduler-E2] Đã treo {} đề tài CHO_BO_SUNG_HO_SO quá {} ngày.", count, boSungExpiryDays);
-        }
+        return count;
     }
 
-    // ──────────────────────────────────────────────────────────────────────────
-    // E6: Auto-treo CHO_CHINH_SUA_THUYET_MINH quá hạn
-    // ──────────────────────────────────────────────────────────────────────────
-
-    @Scheduled(cron = "0 5 1 * * ?")
-    public void treoDeTriTaiSuaTmQuaHan() {
-        LocalDateTime cutoff = LocalDateTime.now().minusDays(suaTmExpiryDays);
-
-        List<DeTai> danhSach = deTaiRepository.findAllByStatus(TopicState.CHO_CHINH_SUA_THUYET_MINH);
-        int count = 0;
-
-        for (DeTai deTai : danhSach) {
-            if (deTai.getUpdatedAt() != null && deTai.getUpdatedAt().isBefore(cutoff)) {
-                try {
-                    researchTopicService.autoTreoDeTai(deTai.getId(), SYSTEM_ACTOR_ID);
-                    count++;
-                    log.info("[Scheduler-E6] Auto-treo CHO_CHINH_SUA_TM id={}", deTai.getId());
-                } catch (Exception e) {
-                    log.error("[Scheduler-E6] Lỗi deTai id={}: {}", deTai.getId(), e.getMessage());
-                }
-            }
+    private boolean treoNeuQuaHan(Long deTaiId, TopicState state, String configKey, LocalDateTime now) {
+        DeTai deTai = deTaiRepository.findById(deTaiId).orElse(null);
+        if (deTai == null || deTai.getStatus() != state) {
+            return false; // đã đổi trạng thái kể từ lúc quét
+        }
+        LocalDateTime moc = mocKichHoat(deTai);
+        if (moc == null) {
+            log.warn("[SYS-01] Đề tài id={} ở {} không có mốc kích hoạt — bỏ qua.", deTaiId, state);
+            return false;
+        }
+        int macDinh = Integer.parseInt(SystemConfigService.DEFAULT_CONFIGS.get(configKey));
+        int soNgay = deTai.getKyNckh() != null
+                ? systemConfigService.getConfigInt(deTai.getKyNckh().getId(), configKey, macDinh)
+                : macDinh;
+        if (!now.isAfter(moc.plusDays(soNgay))) {
+            return false;
         }
 
-        if (count > 0) {
-            log.info("[Scheduler-E6] Đã treo {} đề tài CHO_CHINH_SUA_TM quá {} ngày.", count, suaTmExpiryDays);
-        }
+        DeTai treo = fsmService.transition(deTaiId, TopicEvent.HE_THONG_TREO, null,
+                AuditLogWriter.meta("lyDo", "Quá " + soNgay + " ngày không phản hồi",
+                        "soNgay", soNgay, "mocKichHoat", moc.toString(), "trangThaiTruoc", state.name()));
+
+        notifier.toOwner(treo, "QLNCKH - Đề tài bị tạm treo",
+                "Đề tài [" + treo.getMaSo() + "] đã bị tạm treo do không có phản hồi trong " + soNgay
+                        + " ngày (từ " + moc.format(DATE) + ").");
+        notifier.toRole(Roles.NCKH, treo, "QLNCKH - Đề tài bị tự động tạm treo",
+                "Đề tài [" + treo.getMaSo() + "] đã bị hệ thống tự động chuyển sang trạng thái tạm treo.");
+        log.info("[SYS-01] Treo đề tài id={} ({}) mốc={} ngưỡng={} ngày", deTaiId, state, moc, soNgay);
+        return true;
     }
 
-    // ──────────────────────────────────────────────────────────────────────────
-    // E8: Auto-treo DANG_LAP_HOP_DONG quá hạn GV xác nhận
-    // ──────────────────────────────────────────────────────────────────────────
-
-    @Scheduled(cron = "0 10 1 * * ?")
-    public void treoDeTriTaiHopDongQuaHan() {
-        LocalDateTime cutoff = LocalDateTime.now().minusDays(hopDongExpiryDays);
-
-        List<DeTai> danhSach = deTaiRepository.findAllByStatus(TopicState.DANG_LAP_HOP_DONG);
-        int count = 0;
-
-        for (DeTai deTai : danhSach) {
-            boolean gvChuaDongY = Boolean.FALSE.equals(deTai.getGvDaDongYHopDong());
-            boolean quaHan = deTai.getUpdatedAt() != null
-                    && deTai.getUpdatedAt().isBefore(cutoff);
-
-            if (gvChuaDongY && quaHan) {
-                try {
-                    researchTopicService.autoTreoDeTai(deTai.getId(), SYSTEM_ACTOR_ID);
-                    count++;
-                    log.info("[Scheduler-E8] Auto-treo DANG_LAP_HOP_DONG id={}", deTai.getId());
-                } catch (Exception e) {
-                    log.error("[Scheduler-E8] Lỗi deTai id={}: {}", deTai.getId(), e.getMessage());
-                }
-            }
+    private LocalDateTime mocKichHoat(DeTai deTai) {
+        if (deTai.getStatus() == TopicState.DRAFT) {
+            return deTai.getCreatedAt();
         }
-
-        if (count > 0) {
-            log.info("[Scheduler-E8] Đã treo {} đề tài DANG_LAP_HOP_DONG quá {} ngày.", count, hopDongExpiryDays);
-        }
+        return auditLogRepository.findLastEnteredAt(deTai.getId(), deTai.getStatus().name()).orElse(null);
     }
 }

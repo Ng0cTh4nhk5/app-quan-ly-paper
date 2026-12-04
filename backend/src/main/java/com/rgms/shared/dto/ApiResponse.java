@@ -42,6 +42,13 @@ public class ApiResponse<T> {
     }
 
     /**
+     * Alias for ok() - used in some controllers
+     */
+    public static <T> ApiResponse<T> success(T data) {
+        return ok(data);
+    }
+
+    /**
      * Tạo response thành công không có data.
      */
     public static <Void> ApiResponse<Void> ok() {

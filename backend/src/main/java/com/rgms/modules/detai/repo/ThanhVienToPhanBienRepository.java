@@ -17,4 +17,6 @@ public interface ThanhVienToPhanBienRepository extends JpaRepository<ThanhVienTo
 
     @EntityGraph(attributePaths = {"toPhanBien", "nguoiDung"})
     List<ThanhVienToPhanBien> findByToPhanBien_DeTaiId(Long deTaiId);
+
+    boolean existsByToPhanBien_DeTaiIdAndNguoiDung_Id(Long deTaiId, Long nguoiDungId);
 }

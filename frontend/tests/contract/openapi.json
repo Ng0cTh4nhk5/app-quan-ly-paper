@@ -1,0 +1,4948 @@
+{
+  "components" : {
+    "schemas" : {
+      "AdminDashboardStatsResponse" : {
+        "properties" : {
+          "activeCycles" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "activePrograms" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalPrograms" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalTemplates" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "AdvanceResponse" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "deTai" : {
+            "$ref" : "#/components/schemas/TopicSummary"
+          },
+          "dotThu" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "feedback" : {
+            "type" : "string"
+          },
+          "hanMuc" : {
+            "$ref" : "#/components/schemas/HanMuc"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "purpose" : {
+            "type" : "string"
+          },
+          "reviewedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "reviewedByName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "topicId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseAdminDashboardStatsResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/AdminDashboardStatsResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "timestamp" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseDocumentRequirementResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/DocumentRequirementResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "timestamp" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListDocumentRequirementResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DocumentRequirementResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "timestamp" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListNckhCycleResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/NckhCycleResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "timestamp" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListResearchProgramResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ResearchProgramResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "timestamp" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListTemplateResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TemplateResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "timestamp" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseMapStringObject" : {
+        "properties" : {
+          "data" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "timestamp" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseNckhCycleDetailResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/NckhCycleDetailResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "timestamp" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseNckhCycleResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/NckhCycleResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "timestamp" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseNckhCycleStatsResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/NckhCycleStatsResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "timestamp" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseResearchProgramResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/ResearchProgramResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "timestamp" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseTemplateResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/TemplateResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          },
+          "timestamp" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AuditLogEntry" : {
+        "properties" : {
+          "action" : {
+            "type" : "string"
+          },
+          "actor" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "ghiChu" : {
+            "type" : "string"
+          },
+          "sangTrangThai" : {
+            "type" : "string"
+          },
+          "severity" : {
+            "type" : "string"
+          },
+          "tuTrangThai" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "BudgetAdjustmentResponse" : {
+        "properties" : {
+          "basedOnVersion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "chenhLech" : {
+            "type" : "number"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "deTai" : {
+            "$ref" : "#/components/schemas/TopicSummary"
+          },
+          "feedback" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Item"
+            },
+            "type" : "array"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "reviewedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "reviewedByUserId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "topicId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "BulkExtendRequest" : {
+        "properties" : {
+          "additionalDays" : {
+            "format" : "int32",
+            "maximum" : 3650,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "reason" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "additionalDays", "reason" ],
+        "type" : "object"
+      },
+      "CapNhatDeTaiRequest" : {
+        "properties" : {
+          "linhVuc" : {
+            "maxLength" : 255,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "moTa" : {
+            "type" : "string"
+          },
+          "tenDeTai" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "tenDeTai" ],
+        "type" : "object"
+      },
+      "ChuongTrinhOptionResponse" : {
+        "properties" : {
+          "capQuanLy" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "ma" : {
+            "type" : "string"
+          },
+          "ten" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ConfirmEligibleRequest" : {
+        "properties" : {
+          "action" : {
+            "enum" : [ "CONFIRM_ELIGIBLE", "REQUEST_SUPPLEMENT" ],
+            "type" : "string"
+          },
+          "feedback" : {
+            "maxLength" : 5000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "action" ],
+        "type" : "object"
+      },
+      "CreateAdjustmentBody" : {
+        "properties" : {
+          "basedOnVersion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ItemDto"
+            },
+            "type" : "array"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CreateAdvanceRequest" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "purpose" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount" ],
+        "type" : "object"
+      },
+      "CreateDocumentRequirementRequest" : {
+        "properties" : {
+          "bieuMauId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "giaiDoan" : {
+            "enum" : [ "DANG_KY", "NGHIEM_THU", "QUYET_TOAN" ],
+            "type" : "string"
+          },
+          "isMultiple" : {
+            "type" : "boolean"
+          },
+          "isRequired" : {
+            "type" : "boolean"
+          },
+          "thuTuHienThi" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "bieuMauId", "giaiDoan", "isRequired" ],
+        "type" : "object"
+      },
+      "CreateExtensionRequest" : {
+        "properties" : {
+          "proposedEndDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "reason" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "proposedEndDate", "reason" ],
+        "type" : "object"
+      },
+      "CreateNckhCycleRequest" : {
+        "properties" : {
+          "moTa" : {
+            "type" : "string"
+          },
+          "namHoc" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "ngayBatDauNhanDangKy" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "ngayKetThucNhanDangKy" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "tenKy" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "tongKinhPhiDot" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "namHoc", "ngayBatDauNhanDangKy", "ngayKetThucNhanDangKy", "tenKy" ],
+        "type" : "object"
+      },
+      "CreateResearchProgramRequest" : {
+        "properties" : {
+          "capQuanLy" : {
+            "enum" : [ "CO_SO", "CAP_BO", "QUOC_GIA" ],
+            "type" : "string"
+          },
+          "maChuongTrinh" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "ACTIVE", "INACTIVE" ],
+            "type" : "string"
+          },
+          "tenChuongTrinh" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "capQuanLy", "maChuongTrinh", "tenChuongTrinh" ],
+        "type" : "object"
+      },
+      "DeTaiDetailResponse" : {
+        "properties" : {
+          "auditLog" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AuditLogEntry"
+            },
+            "type" : "array"
+          },
+          "baoCaoDaNop" : {
+            "type" : "boolean"
+          },
+          "budgetProposalVersion" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "budgetTotal" : {
+            "type" : "number"
+          },
+          "chuNhiem" : {
+            "type" : "string"
+          },
+          "chuNhiemId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "chuongTrinh" : {
+            "type" : "string"
+          },
+          "chuongTrinhId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "deadlineNopPhanBien" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "donVi" : {
+            "type" : "string"
+          },
+          "giangVien" : {
+            "$ref" : "#/components/schemas/UserInfo"
+          },
+          "gvDaDongYHopDong" : {
+            "type" : "boolean"
+          },
+          "hopDong" : {
+            "$ref" : "#/components/schemas/HopDongInfo"
+          },
+          "hopDongFeedback" : {
+            "$ref" : "#/components/schemas/FeedbackInfo"
+          },
+          "hopDongStatus" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "kinhPhi" : {
+            "type" : "number"
+          },
+          "kyNckh" : {
+            "type" : "string"
+          },
+          "kyNckhId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "linhVuc" : {
+            "type" : "string"
+          },
+          "maSo" : {
+            "type" : "string"
+          },
+          "moTa" : {
+            "type" : "string"
+          },
+          "ngayBatDau" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "ngayKetThuc" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "ngayKyHopDong" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "nguonChoHoanTra" : {
+            "type" : "string"
+          },
+          "phanBienDeXuat" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PhanBienDeXuatResponse"
+            },
+            "type" : "array"
+          },
+          "taiLieu" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TaiLieuResponse"
+            },
+            "type" : "array"
+          },
+          "tenDeTai" : {
+            "type" : "string"
+          },
+          "thoiGianThucHien" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "toPhanBien" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ToPhanBienMemberResponse"
+            },
+            "type" : "array"
+          },
+          "tongTamUngDaGiaiNgan" : {
+            "type" : "number"
+          },
+          "trangThai" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "withdrawRequest" : {
+            "$ref" : "#/components/schemas/WithdrawInfo"
+          },
+          "yeuCauBoSung" : {
+            "$ref" : "#/components/schemas/FeedbackInfo"
+          },
+          "yeuCauBoSungNghiemThu" : {
+            "$ref" : "#/components/schemas/FeedbackInfo"
+          },
+          "yeuCauSuaThuyetMinh" : {
+            "$ref" : "#/components/schemas/FeedbackInfo"
+          }
+        },
+        "type" : "object"
+      },
+      "DeTaiResponse" : {
+        "properties" : {
+          "baoCaoDaNop" : {
+            "type" : "boolean"
+          },
+          "chuNhiem" : {
+            "type" : "string"
+          },
+          "chuNhiemId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "kinhPhi" : {
+            "type" : "number"
+          },
+          "kyNckh" : {
+            "type" : "string"
+          },
+          "maSo" : {
+            "type" : "string"
+          },
+          "tenDeTai" : {
+            "type" : "string"
+          },
+          "trangThai" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "DocumentRequirementResponse" : {
+        "properties" : {
+          "bieuMauId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "chuongTrinhId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "giaiDoan" : {
+            "enum" : [ "DANG_KY", "NGHIEM_THU", "QUYET_TOAN" ],
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "isMultiple" : {
+            "type" : "boolean"
+          },
+          "isRequired" : {
+            "type" : "boolean"
+          },
+          "tenBieuMau" : {
+            "type" : "string"
+          },
+          "thuTuHienThi" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "ExtensionResponse" : {
+        "properties" : {
+          "approvedEndDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "deTai" : {
+            "$ref" : "#/components/schemas/TopicSummary"
+          },
+          "feedback" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "previousEndDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "proposedEndDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "requestedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "reviewedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "topicId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "FeedbackInfo" : {
+        "properties" : {
+          "actor" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "deadlinePhanHoi" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "noiDung" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "HanMuc" : {
+        "properties" : {
+          "conLai" : {
+            "type" : "number"
+          },
+          "daGiaiNgan" : {
+            "type" : "number"
+          },
+          "kinhPhi" : {
+            "type" : "number"
+          },
+          "tyLeTamUng" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "HoSoChecklistResponse" : {
+        "properties" : {
+          "chuongTrinh" : {
+            "type" : "string"
+          },
+          "chuongTrinhId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "daDuDieuKien" : {
+            "type" : "boolean"
+          },
+          "giaiDoan" : {
+            "type" : "string"
+          },
+          "nguonQuyDinh" : {
+            "type" : "string"
+          },
+          "phanBienDeXuatToiThieu" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "snapshotAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "soPhanBienDeXuat" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "taiLieu" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Item"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "HopDongInfo" : {
+        "properties" : {
+          "kinhPhi" : {
+            "type" : "number"
+          },
+          "ngayBatDau" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "ngayKetThuc" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "ngayKy" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "trangThai" : {
+            "type" : "string"
+          },
+          "tyLeTamUng" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "Item" : {
+        "properties" : {
+          "batBuoc" : {
+            "type" : "boolean"
+          },
+          "bieuMauId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "maBieuMau" : {
+            "type" : "string"
+          },
+          "nopNhieuFile" : {
+            "type" : "boolean"
+          },
+          "ok" : {
+            "type" : "boolean"
+          },
+          "soFileDaNop" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "tenBieuMau" : {
+            "type" : "string"
+          },
+          "thuTu" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "ItemDto" : {
+        "properties" : {
+          "itemName" : {
+            "type" : "string"
+          },
+          "newAmount" : {
+            "type" : "number"
+          },
+          "oldAmount" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "KetQuaPBRequest" : {
+        "properties" : {
+          "ketQua" : {
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "nhanXet" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "ketQua", "nhanXet" ],
+        "type" : "object"
+      },
+      "KyNCKHResponse" : {
+        "properties" : {
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "ten" : {
+            "type" : "string"
+          },
+          "trangThai" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LapToPhanBienRequest" : {
+        "properties" : {
+          "deadlineNop" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "thanhVienIds" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "minItems" : 1,
+            "type" : "array"
+          }
+        },
+        "required" : [ "deadlineNop", "thanhVienIds" ],
+        "type" : "object"
+      },
+      "LoginRequest" : {
+        "properties" : {
+          "password" : {
+            "type" : "string"
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LyDoRequest" : {
+        "properties" : {
+          "lyDo" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "lyDo" ],
+        "type" : "object"
+      },
+      "NckhCycleDetailResponse" : {
+        "properties" : {
+          "biHuy" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "dangXuLy" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "hoanTat" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "moTa" : {
+            "type" : "string"
+          },
+          "namHoc" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "ngayBatDauNhanDangKy" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "ngayKetThucNhanDangKy" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "tenKy" : {
+            "type" : "string"
+          },
+          "tongDeTai" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tongKinhPhiDot" : {
+            "type" : "number"
+          },
+          "trangThai" : {
+            "enum" : [ "CHUAN_BI", "DANG_MO", "DA_DONG", "DA_KET_THUC" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "NckhCycleResponse" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "moTa" : {
+            "type" : "string"
+          },
+          "namHoc" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "ngayBatDauNhanDangKy" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "ngayKetThucNhanDangKy" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "tenKy" : {
+            "type" : "string"
+          },
+          "tongKinhPhiDot" : {
+            "type" : "number"
+          },
+          "trangThai" : {
+            "enum" : [ "CHUAN_BI", "DANG_MO", "DA_DONG", "DA_KET_THUC" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "NckhCycleStatsResponse" : {
+        "properties" : {
+          "biHuy" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "dangXuLy" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "hoanTat" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tongDeTai" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "NopBoSungRequest" : {
+        "properties" : {
+          "ghiChu" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PageDeTaiResponse" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DeTaiResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PhanBienDeXuatRequest" : {
+        "properties" : {
+          "coQuan" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "hoTen" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "hoTen" ],
+        "type" : "object"
+      },
+      "PhanBienDeXuatResponse" : {
+        "properties" : {
+          "coQuan" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "hoTen" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PhanHoiHopDongRequest" : {
+        "properties" : {
+          "dongY" : {
+            "type" : "boolean"
+          },
+          "noiDungGhiChu" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "dongY" ],
+        "type" : "object"
+      },
+      "ResearchProgramResponse" : {
+        "properties" : {
+          "capQuanLy" : {
+            "enum" : [ "CO_SO", "CAP_BO", "QUOC_GIA" ],
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "maChuongTrinh" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "ACTIVE", "INACTIVE" ],
+            "type" : "string"
+          },
+          "tenChuongTrinh" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ReviewAdjustmentBody" : {
+        "properties" : {
+          "approved" : {
+            "type" : "boolean"
+          },
+          "feedback" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "approved" ],
+        "type" : "object"
+      },
+      "ReviewAdvanceRequest" : {
+        "properties" : {
+          "decision" : {
+            "enum" : [ "APPROVED", "REJECTED" ],
+            "type" : "string"
+          },
+          "feedback" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "decision" ],
+        "type" : "object"
+      },
+      "ReviewExtensionRequest" : {
+        "properties" : {
+          "approvedEndDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "decision" : {
+            "enum" : [ "APPROVED", "REJECTED" ],
+            "type" : "string"
+          },
+          "feedback" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "decision" ],
+        "type" : "object"
+      },
+      "SoanHopDongRequest" : {
+        "properties" : {
+          "kinhPhi" : {
+            "type" : "number"
+          },
+          "ngayBatDau" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "ngayKetThuc" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "tyLeTamUng" : {
+            "maximum" : 1.0,
+            "minimum" : 0.0,
+            "type" : "number"
+          }
+        },
+        "required" : [ "kinhPhi", "ngayBatDau", "ngayKetThuc" ],
+        "type" : "object"
+      },
+      "TaiLieuResponse" : {
+        "properties" : {
+          "downloadUrl" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "loai" : {
+            "type" : "string"
+          },
+          "phienBan" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "tenFile" : {
+            "type" : "string"
+          },
+          "uploadedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "TaoDeTaiRequest" : {
+        "properties" : {
+          "chuongTrinhId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "kyNckhId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "linhVuc" : {
+            "maxLength" : 255,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "moTa" : {
+            "type" : "string"
+          },
+          "tenDeTai" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "chuongTrinhId", "kyNckhId", "tenDeTai" ],
+        "type" : "object"
+      },
+      "TemplateResponse" : {
+        "properties" : {
+          "fileUrl" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "loaiFile" : {
+            "type" : "string"
+          },
+          "maBieuMau" : {
+            "type" : "string"
+          },
+          "moTa" : {
+            "type" : "string"
+          },
+          "tenBieuMau" : {
+            "type" : "string"
+          },
+          "uploadedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "ToPhanBienMemberResponse" : {
+        "properties" : {
+          "hoTen" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "ketQua" : {
+            "type" : "string"
+          },
+          "nhanXet" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "TopicSummary" : {
+        "properties" : {
+          "chuNhiem" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "maSo" : {
+            "type" : "string"
+          },
+          "tenDeTai" : {
+            "type" : "string"
+          },
+          "trangThai" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "TuChoiHoSoRequest" : {
+        "properties" : {
+          "lyDo" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "lyDo" ],
+        "type" : "object"
+      },
+      "UserInfo" : {
+        "properties" : {
+          "donVi" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "hoTen" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "UserOptionResponse" : {
+        "properties" : {
+          "donVi" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "hoTen" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "role" : {
+            "type" : "string"
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "WithdrawInfo" : {
+        "properties" : {
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "requestedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "WithdrawResponse" : {
+        "properties" : {
+          "deTai" : {
+            "$ref" : "#/components/schemas/TopicSummary"
+          },
+          "feedback" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "requestedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "reviewedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "topicId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "WithdrawReviewBody" : {
+        "properties" : {
+          "approved" : {
+            "type" : "boolean"
+          },
+          "feedback" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "approved" ],
+        "type" : "object"
+      },
+      "XetDuyetPBRequest" : {
+        "properties" : {
+          "deadlineNopLai" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "ghiChu" : {
+            "type" : "string"
+          },
+          "noiDungYeuCauSua" : {
+            "type" : "string"
+          },
+          "quyetDinh" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "quyetDinh" ],
+        "type" : "object"
+      },
+      "YeuCauBoSungRequest" : {
+        "properties" : {
+          "deadlinePhanHoi" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "noiDung" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "deadlinePhanHoi", "noiDung" ],
+        "type" : "object"
+      }
+    },
+    "securitySchemes" : {
+      "bearerAuth" : {
+        "bearerFormat" : "JWT",
+        "name" : "bearerAuth",
+        "scheme" : "bearer",
+        "type" : "http"
+      }
+    }
+  },
+  "info" : {
+    "description" : "REST API for Research Grant Management System Phase 1.",
+    "title" : "RGMS Phase 1 API",
+    "version" : "1.0"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/v1/admin/dashboard/stats" : {
+      "get" : {
+        "operationId" : "getStats",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseAdminDashboardStatsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "admin-dashboard-controller" ]
+      }
+    },
+    "/api/v1/admin/nckh-cycles" : {
+      "get" : {
+        "operationId" : "listCycles",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "CHUAN_BI", "DANG_MO", "DA_DONG", "DA_KET_THUC" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "namHoc",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListNckhCycleResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "ky-nckh-controller" ]
+      },
+      "post" : {
+        "operationId" : "createCycle",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateNckhCycleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseNckhCycleResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "ky-nckh-controller" ]
+      }
+    },
+    "/api/v1/admin/nckh-cycles/{cycleId}" : {
+      "get" : {
+        "operationId" : "getCycleDetail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "cycleId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseNckhCycleDetailResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "ky-nckh-controller" ]
+      }
+    },
+    "/api/v1/admin/nckh-cycles/{cycleId}/close" : {
+      "patch" : {
+        "operationId" : "closeCycle",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "cycleId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseNckhCycleResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "ky-nckh-controller" ]
+      }
+    },
+    "/api/v1/admin/nckh-cycles/{cycleId}/open" : {
+      "patch" : {
+        "operationId" : "openCycle",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "cycleId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseNckhCycleResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "ky-nckh-controller" ]
+      }
+    },
+    "/api/v1/admin/nckh-cycles/{cycleId}/stats" : {
+      "get" : {
+        "operationId" : "getCycleStats",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "cycleId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseNckhCycleStatsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "ky-nckh-controller" ]
+      }
+    },
+    "/api/v1/admin/nckh-cycles/{cycleId}/system-config" : {
+      "get" : {
+        "operationId" : "getConfigs",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "cycleId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseMapStringObject"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "system-config-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateConfig",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "cycleId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "additionalProperties" : {
+                  "format" : "int32",
+                  "type" : "integer"
+                },
+                "type" : "object"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseMapStringObject"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "system-config-controller" ]
+      }
+    },
+    "/api/v1/admin/research-programs" : {
+      "get" : {
+        "operationId" : "listPrograms",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "ACTIVE", "INACTIVE" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListResearchProgramResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "research-program-controller" ]
+      },
+      "post" : {
+        "operationId" : "createProgram",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateResearchProgramRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseResearchProgramResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "research-program-controller" ]
+      }
+    },
+    "/api/v1/admin/research-programs/{programId}" : {
+      "delete" : {
+        "operationId" : "deleteProgram",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "programId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "research-program-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateProgram",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "programId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateResearchProgramRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseResearchProgramResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "research-program-controller" ]
+      }
+    },
+    "/api/v1/admin/research-programs/{programId}/document-requirements" : {
+      "get" : {
+        "operationId" : "listRequirements",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "programId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListDocumentRequirementResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "document-requirement-controller" ]
+      },
+      "post" : {
+        "operationId" : "createRequirement",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "programId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateDocumentRequirementRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseDocumentRequirementResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "document-requirement-controller" ]
+      }
+    },
+    "/api/v1/admin/research-programs/{programId}/document-requirements/{requirementId}" : {
+      "delete" : {
+        "operationId" : "deleteRequirement",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "programId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "requirementId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "document-requirement-controller" ]
+      }
+    },
+    "/api/v1/admin/templates" : {
+      "get" : {
+        "operationId" : "listTemplates",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListTemplateResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "template-controller" ]
+      },
+      "post" : {
+        "operationId" : "uploadTemplate",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "maBieuMau",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "tenBieuMau",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "moTa",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseTemplateResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "template-controller" ]
+      }
+    },
+    "/api/v1/advances" : {
+      "get" : {
+        "operationId" : "listByStatus_3",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "default" : "CHO_DUYET",
+            "enum" : [ "CHO_DUYET", "DA_GIAI_NGAN", "BI_TU_CHOI" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdvanceResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "advance-controller" ]
+      }
+    },
+    "/api/v1/advances/{advanceId}/review" : {
+      "patch" : {
+        "operationId" : "review_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "advanceId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReviewAdvanceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdvanceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "advance-controller" ]
+      }
+    },
+    "/api/v1/auth/login" : {
+      "post" : {
+        "description" : "Đăng nhập bằng tên đăng nhập hoặc email + mật khẩu. Trả JWT (hết hạn theo app.jwt.expiration-ms, mặc định 8 giờ).",
+        "operationId" : "login",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Đăng nhập thành công"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Thiếu tên đăng nhập hoặc mật khẩu"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Sai tên đăng nhập hoặc mật khẩu"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Tài khoản bị khoá hoặc tài khoản tạm hết hiệu lực"
+          },
+          "429" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Quá 60 lần đăng nhập/phút từ cùng địa chỉ IP"
+          }
+        },
+        "summary" : "Đăng nhập",
+        "tags" : [ "Auth" ]
+      }
+    },
+    "/api/v1/budget-adjustments" : {
+      "get" : {
+        "operationId" : "listByStatus_2",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "default" : "PENDING",
+            "enum" : [ "PENDING", "APPROVED", "REJECTED", "WITHDRAWN" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/BudgetAdjustmentResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "budget-adjustment-controller" ]
+      }
+    },
+    "/api/v1/budget-adjustments/{adjId}" : {
+      "delete" : {
+        "operationId" : "withdraw",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "adjId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BudgetAdjustmentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "budget-adjustment-controller" ]
+      }
+    },
+    "/api/v1/budget-adjustments/{adjId}/review" : {
+      "patch" : {
+        "operationId" : "review_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "adjId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReviewAdjustmentBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BudgetAdjustmentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "budget-adjustment-controller" ]
+      }
+    },
+    "/api/v1/chuong-trinh" : {
+      "get" : {
+        "description" : "Chỉ trả về chương trình có status = ACTIVE, dùng cho dropdown khi GV tạo đề tài.",
+        "operationId" : "danhSach_2",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ChuongTrinhOptionResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Lấy danh sách thành công"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ChuongTrinhOptionResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Chưa đăng nhập hoặc token không hợp lệ"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Danh sách chương trình NCKH đang hoạt động",
+        "tags" : [ "ChuongTrinh" ]
+      }
+    },
+    "/api/v1/de-tai" : {
+      "get" : {
+        "description" : "Trả về danh sách đề tài có phân trang và lọc theo trạng thái. Giảng viên chỉ thấy đề tài do chính mình làm chủ nhiệm; NCKH và các vai trò khác đã đăng nhập thấy toàn bộ đề tài.",
+        "operationId" : "danhSach",
+        "parameters" : [ {
+          "description" : "Trạng thái cần lọc; nhiều trạng thái phân tách bằng dấu phẩy, ví dụ DANG_PHAN_BIEN,DANG_LAP_HOP_DONG",
+          "in" : "query",
+          "name" : "trangThai",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Lọc đề tài đã/chưa nộp báo cáo kết quả (GĐ 1.7)",
+          "in" : "query",
+          "name" : "baoCaoDaNop",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "description" : "Số trang, bắt đầu từ 0",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Kích thước trang, tối đa 50",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 50,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageDeTaiResponse"
+                }
+              }
+            },
+            "description" : "Lấy danh sách thành công"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageDeTaiResponse"
+                }
+              }
+            },
+            "description" : "Tham số phân trang không hợp lệ"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageDeTaiResponse"
+                }
+              }
+            },
+            "description" : "Chưa đăng nhập hoặc token không hợp lệ"
+          },
+          "500" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageDeTaiResponse"
+                }
+              }
+            },
+            "description" : "Lỗi hệ thống"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Danh sách đề tài",
+        "tags" : [ "DeTai" ]
+      },
+      "post" : {
+        "description" : "Tạo đề tài nghiên cứu ở trạng thái DRAFT. API kiểm tra kỳ NCKH phải đang mở, gán chủ nhiệm là giảng viên đăng nhập và tự sinh mã số dạng NCKH-[Năm]-000X.",
+        "operationId" : "taoDeTai",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TaoDeTaiRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Tạo đề tài nháp thành công"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Dữ liệu đầu vào không hợp lệ hoặc kỳ NCKH đã đóng"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Chưa đăng nhập hoặc token không hợp lệ"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Người dùng không có vai trò GIANG_VIEN"
+          },
+          "500" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Lỗi hệ thống"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "GV tạo đề tài mới",
+        "tags" : [ "DeTai" ]
+      }
+    },
+    "/api/v1/de-tai/{id}" : {
+      "get" : {
+        "description" : "Trả về thông tin chi tiết của một đề tài, bao gồm danh sách tài liệu đính kèm và lịch sử audit. Nếu người gọi là giảng viên, hệ thống chỉ cho phép xem đề tài do chính giảng viên đó làm chủ nhiệm.",
+        "operationId" : "layChiTiet",
+        "parameters" : [ {
+          "description" : "ID đề tài cần xem",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiDetailResponse"
+                }
+              }
+            },
+            "description" : "Lấy chi tiết thành công"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiDetailResponse"
+                }
+              }
+            },
+            "description" : "Chưa đăng nhập hoặc token không hợp lệ"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiDetailResponse"
+                }
+              }
+            },
+            "description" : "Giảng viên không phải chủ nhiệm đề tài"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiDetailResponse"
+                }
+              }
+            },
+            "description" : "Không tìm thấy đề tài"
+          },
+          "500" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiDetailResponse"
+                }
+              }
+            },
+            "description" : "Lỗi hệ thống"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Chi tiết đề tài",
+        "tags" : [ "DeTai" ]
+      },
+      "put" : {
+        "description" : "Cập nhật tên, mô tả, lĩnh vực của đề tài khi còn ở trạng thái DRAFT. Chỉ chủ nhiệm đề tài mới được phép thao tác.",
+        "operationId" : "capNhatDeTai",
+        "parameters" : [ {
+          "description" : "ID đề tài cần cập nhật",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CapNhatDeTaiRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Cập nhật thành công"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Dữ liệu đầu vào không hợp lệ"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Không phải chủ nhiệm đề tài hoặc không có vai trò GIANG_VIEN"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Không tìm thấy đề tài"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Đề tài không còn ở trạng thái DRAFT"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "GV cập nhật thông tin cơ bản đề tài",
+        "tags" : [ "DeTai" ]
+      }
+    },
+    "/api/v1/de-tai/{id}/can-actions" : {
+      "get" : {
+        "description" : "Trả về map hành động mà user hiện tại có thể thực hiện trên đề tài, dựa trên trạng thái đề tài và vai trò người dùng.",
+        "operationId" : "canActions",
+        "parameters" : [ {
+          "description" : "ID đề tài",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : {
+                    "type" : "boolean"
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Lấy danh sách hành động thành công"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : {
+                    "type" : "boolean"
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Chưa đăng nhập hoặc token không hợp lệ"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : {
+                    "type" : "boolean"
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "Không tìm thấy đề tài"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Lấy danh sách hành động khả dụng",
+        "tags" : [ "DeTai" ]
+      }
+    },
+    "/api/v1/de-tai/{id}/gui-ho-so" : {
+      "post" : {
+        "description" : "Chuyển đề tài từ DRAFT sang CHO_PNCKH_XEM_XET. API kiểm tra chủ nhiệm đề tài, phải có file thuyết minh và ít nhất một phản biện đề xuất trước khi gửi.",
+        "operationId" : "guiHoSo",
+        "parameters" : [ {
+          "description" : "ID đề tài cần gửi hồ sơ",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Gửi hồ sơ thành công"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Thiếu file thuyết minh hoặc thiếu phản biện đề xuất"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Không phải chủ nhiệm đề tài"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Không tìm thấy đề tài"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Trạng thái đề tài không hợp lệ"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "GV gửi hồ sơ đến Phòng NCKH",
+        "tags" : [ "DeTai" ]
+      }
+    },
+    "/api/v1/de-tai/{id}/ho-so-checklist" : {
+      "get" : {
+        "description" : "Trả về danh sách tài liệu yêu cầu ở giai đoạn DANG_KY theo Quy định hồ sơ của chương trình (F-AD-03 BR-01), trạng thái đã nộp của từng tài liệu và số phản biện đề xuất tối thiểu theo cấu hình Kỳ NCKH. Sau khi đề tài đã gửi hồ sơ, danh sách lấy từ snapshot tại thời điểm nộp (BR-02).",
+        "operationId" : "layChecklistHoSo",
+        "parameters" : [ {
+          "description" : "ID đề tài",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HoSoChecklistResponse"
+                }
+              }
+            },
+            "description" : "Lấy checklist thành công"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HoSoChecklistResponse"
+                }
+              }
+            },
+            "description" : "Chưa đăng nhập hoặc token không hợp lệ"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HoSoChecklistResponse"
+                }
+              }
+            },
+            "description" : "Giảng viên không phải chủ nhiệm đề tài"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HoSoChecklistResponse"
+                }
+              }
+            },
+            "description" : "Không tìm thấy đề tài"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Checklist hồ sơ đăng ký",
+        "tags" : [ "DeTai" ]
+      }
+    },
+    "/api/v1/de-tai/{id}/huy" : {
+      "post" : {
+        "description" : "Đang thực hiện → Đã huỷ; nếu đã giải ngân tạm ứng → Chờ hoàn trả tạm ứng (nguồn HUY). Bắt buộc lý do.",
+        "operationId" : "huyDeTai",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LyDoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "NCKH huỷ đề tài đang thực hiện (F-NK-16, E07/E08)",
+        "tags" : [ "DeTai" ]
+      }
+    },
+    "/api/v1/de-tai/{id}/ky-hop-dong" : {
+      "post" : {
+        "description" : "Xác nhận hợp đồng đã ký bằng file scan PDF và ngày ký. API kiểm tra hợp đồng ở trạng thái CHO_KY, file PDF dưới 20MB, sau đó chuyển đề tài sang DANG_THUC_HIEN.",
+        "operationId" : "kyHopDong",
+        "parameters" : [ {
+          "description" : "ID đề tài cần ký hợp đồng",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Ngày ký hợp đồng, định dạng yyyy-MM-dd",
+          "in" : "query",
+          "name" : "ngayKy",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "fileScan" : {
+                    "description" : "File scan hợp đồng đã ký, định dạng PDF, tối đa 20MB",
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "fileScan" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Ký hợp đồng thành công"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Thiếu ngày ký, file rỗng, file không phải PDF hoặc quá 20MB"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Người dùng không có vai trò NCKH"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Không tìm thấy đề tài"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Trạng thái đề tài hoặc hợp đồng không hợp lệ"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "PNCKH ký hợp đồng",
+        "tags" : [ "DeTai" ]
+      }
+    },
+    "/api/v1/de-tai/{id}/lap-to-phan-bien" : {
+      "post" : {
+        "description" : "Tạo tổ phản biện cho đề tài đang DANG_XEM_XET_BOI_PNCKH. Request phải có ít nhất một thành viên vai trò TO_PHAN_BIEN và deadline nộp kết quả.",
+        "operationId" : "lapToPhanBien",
+        "parameters" : [ {
+          "description" : "ID đề tài cần lập tổ phản biện",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LapToPhanBienRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Lập tổ phản biện thành công"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Danh sách thành viên rỗng, thành viên không tồn tại hoặc sai vai trò"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Người dùng không có vai trò NCKH"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Không tìm thấy đề tài"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Đề tài đã có tổ phản biện hoặc trạng thái không hợp lệ"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "PNCKH lập tổ phản biện",
+        "tags" : [ "DeTai" ]
+      }
+    },
+    "/api/v1/de-tai/{id}/nop-bo-sung" : {
+      "post" : {
+        "description" : "Chủ nhiệm đề tài xác nhận đã nộp bổ sung theo feedback BO_SUNG_HO_SO còn hiệu lực. Feedback được đánh dấu DA_XU_LY và đề tài quay lại DANG_XEM_XET_BOI_PNCKH.",
+        "operationId" : "nopBoSung",
+        "parameters" : [ {
+          "description" : "ID đề tài cần nộp bổ sung",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NopBoSungRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Nộp bổ sung thành công"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Không có feedback đang chờ xử lý hoặc đã quá deadline"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Không phải chủ nhiệm đề tài"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Không tìm thấy đề tài"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Trạng thái đề tài không hợp lệ"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "GV nộp lại hồ sơ bổ sung",
+        "tags" : [ "DeTai" ]
+      }
+    },
+    "/api/v1/de-tai/{id}/nop-ket-qua-pb" : {
+      "post" : {
+        "description" : "Thành viên phản biện nộp kết quả CHAP_NHAN, CAN_SUA hoặc TU_CHOI. API kiểm tra người gọi thuộc tổ phản biện, chưa nộp trước đó và còn trong deadline.",
+        "operationId" : "nopKetQuaPb",
+        "parameters" : [ {
+          "description" : "ID đề tài cần nộp kết quả phản biện",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KetQuaPBRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Nộp kết quả phản biện thành công"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Kết quả không hợp lệ hoặc quá deadline"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Không thuộc tổ phản biện của đề tài"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Không tìm thấy đề tài"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Đề tài không ở trạng thái phản biện hoặc thành viên đã nộp"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Thành viên tổ phản biện nộp kết quả",
+        "tags" : [ "DeTai" ]
+      }
+    },
+    "/api/v1/de-tai/{id}/nop-lai-thuyet-minh" : {
+      "post" : {
+        "description" : "Chủ nhiệm đề tài xác nhận đã upload thuyết minh chỉnh sửa sau feedback KET_QUA_PB, còn trong deadline. Feedback được đánh dấu DA_XU_LY và đề tài quay lại DANG_PHAN_BIEN.",
+        "operationId" : "nopLaiThuyetMinh",
+        "parameters" : [ {
+          "description" : "ID đề tài cần nộp lại thuyết minh",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Nộp lại thuyết minh thành công"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Chưa upload thuyết minh mới hoặc đã quá deadline"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Không phải chủ nhiệm đề tài"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Không tìm thấy đề tài"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Trạng thái đề tài không hợp lệ"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "GV nộp lại thuyết minh sau phản biện",
+        "tags" : [ "DeTai" ]
+      }
+    },
+    "/api/v1/de-tai/{id}/phan-bien-de-xuat" : {
+      "post" : {
+        "description" : "Thêm chuyên gia phản biện đề xuất cho đề tài nháp. API chỉ cho phép chủ nhiệm đề tài thao tác khi đề tài còn ở trạng thái DRAFT.",
+        "operationId" : "themPhanBienDeXuat",
+        "parameters" : [ {
+          "description" : "ID đề tài cần thêm phản biện đề xuất",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PhanBienDeXuatRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhanBienDeXuatResponse"
+                }
+              }
+            },
+            "description" : "Thêm phản biện đề xuất thành công"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhanBienDeXuatResponse"
+                }
+              }
+            },
+            "description" : "Dữ liệu phản biện đề xuất không hợp lệ"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhanBienDeXuatResponse"
+                }
+              }
+            },
+            "description" : "Không phải chủ nhiệm đề tài hoặc không có vai trò GIANG_VIEN"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhanBienDeXuatResponse"
+                }
+              }
+            },
+            "description" : "Không tìm thấy đề tài"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PhanBienDeXuatResponse"
+                }
+              }
+            },
+            "description" : "Đề tài không còn ở trạng thái DRAFT"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "GV thêm phản biện đề xuất",
+        "tags" : [ "DeTai" ]
+      }
+    },
+    "/api/v1/de-tai/{id}/phan-bien-de-xuat/{pbId}" : {
+      "delete" : {
+        "description" : "Chỉ khi đề tài còn ở DRAFT.",
+        "operationId" : "xoaPhanBienDeXuat",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "pbId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "GV xoá phản biện đề xuất",
+        "tags" : [ "DeTai" ]
+      }
+    },
+    "/api/v1/de-tai/{id}/phan-hoi-hop-dong" : {
+      "post" : {
+        "description" : "Chủ nhiệm đề tài đồng ý hoặc góp ý dự thảo hợp đồng. Nếu đồng ý, hợp đồng chuyển sang CHO_KY; nếu không đồng ý, tạo feedback HOP_DONG và hợp đồng chuyển YEU_CAU_SUA.",
+        "operationId" : "phanHoiHopDong",
+        "parameters" : [ {
+          "description" : "ID đề tài cần phản hồi hợp đồng",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PhanHoiHopDongRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Phản hồi hợp đồng thành công"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Thiếu nội dung góp ý khi không đồng ý"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Không phải chủ nhiệm đề tài"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Không tìm thấy đề tài"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Trạng thái đề tài hoặc hợp đồng không hợp lệ"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "GV phản hồi dự thảo hợp đồng",
+        "tags" : [ "DeTai" ]
+      }
+    },
+    "/api/v1/de-tai/{id}/soan-hop-dong" : {
+      "post" : {
+        "description" : "Tạo dự thảo hợp đồng cho đề tài ở trạng thái DANG_LAP_HOP_DONG. Hợp đồng được tạo ở trạng thái CHO_PHAN_HOI và chờ giảng viên phản hồi.",
+        "operationId" : "soanHopDong",
+        "parameters" : [ {
+          "description" : "ID đề tài cần soạn hợp đồng",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SoanHopDongRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Soạn hợp đồng thành công"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Thông tin hợp đồng không hợp lệ"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Người dùng không có vai trò NCKH"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Không tìm thấy đề tài"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Đề tài đã có hợp đồng hoặc trạng thái không hợp lệ"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "PNCKH soạn hợp đồng đề tài",
+        "tags" : [ "DeTai" ]
+      }
+    },
+    "/api/v1/de-tai/{id}/thu-hoi" : {
+      "post" : {
+        "description" : "Bất kỳ trạng thái nào → Bị thu hồi. Bắt buộc lý do.",
+        "operationId" : "thuHoiDeTai",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LyDoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Admin thu hồi đề tài vi phạm học thuật (E18, UC-077)",
+        "tags" : [ "DeTai" ]
+      }
+    },
+    "/api/v1/de-tai/{id}/tiep-nhan" : {
+      "post" : {
+        "description" : "Chuyển đề tài từ CHO_PNCKH_XEM_XET sang DANG_XEM_XET_BOI_PNCKH để bắt đầu sơ thẩm hồ sơ.",
+        "operationId" : "tiepNhan",
+        "parameters" : [ {
+          "description" : "ID đề tài cần tiếp nhận",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Tiếp nhận hồ sơ thành công"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Người dùng không có vai trò NCKH"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Không tìm thấy đề tài"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Trạng thái đề tài không hợp lệ"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "PNCKH tiếp nhận hồ sơ",
+        "tags" : [ "DeTai" ]
+      }
+    },
+    "/api/v1/de-tai/{id}/treo" : {
+      "post" : {
+        "description" : "Giảng viên không phản hồi: Chờ bổ sung hồ sơ / Chờ chỉnh sửa thuyết minh / Đang lập hợp đồng → Bị treo. Bắt buộc lý do.",
+        "operationId" : "treoDeTai",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LyDoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "NCKH treo đề tài (E02/E05/E06)",
+        "tags" : [ "DeTai" ]
+      }
+    },
+    "/api/v1/de-tai/{id}/tu-choi-ho-so" : {
+      "post" : {
+        "description" : "Từ chối hồ sơ trong giai đoạn DANG_XEM_XET_BOI_PNCKH, ghi audit mức WARNING kèm lý do và chuyển đề tài sang BI_TU_CHOI.",
+        "operationId" : "tuChoiHoSo",
+        "parameters" : [ {
+          "description" : "ID đề tài cần từ chối",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TuChoiHoSoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Từ chối hồ sơ thành công"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Thiếu lý do từ chối"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Người dùng không có vai trò NCKH"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Không tìm thấy đề tài"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Trạng thái đề tài không hợp lệ"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "PNCKH từ chối hồ sơ sơ thẩm",
+        "tags" : [ "DeTai" ]
+      }
+    },
+    "/api/v1/de-tai/{id}/xet-duyet-pb" : {
+      "post" : {
+        "description" : "Xét duyệt kết quả phản biện với quyết định CHAP_NHAN, YEU_CAU_SUA hoặc TU_CHOI. Quyết định yêu cầu sửa sẽ tạo feedback KET_QUA_PB và deadline nộp lại.",
+        "operationId" : "xetDuyetPb",
+        "parameters" : [ {
+          "description" : "ID đề tài cần xét duyệt phản biện",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/XetDuyetPBRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Xét duyệt phản biện thành công"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Quyết định không hợp lệ hoặc thiếu nội dung/deadline khi yêu cầu sửa"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Người dùng không có vai trò NCKH"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Không tìm thấy đề tài"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Trạng thái đề tài không hợp lệ"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "PNCKH xét duyệt kết quả phản biện",
+        "tags" : [ "DeTai" ]
+      }
+    },
+    "/api/v1/de-tai/{id}/yeu-cau-bo-sung" : {
+      "post" : {
+        "description" : "Tạo feedback loại BO_SUNG_HO_SO với nội dung và deadline phản hồi, sau đó chuyển đề tài từ DANG_XEM_XET_BOI_PNCKH sang CHO_BO_SUNG_HO_SO.",
+        "operationId" : "yeuCauBoSung",
+        "parameters" : [ {
+          "description" : "ID đề tài cần yêu cầu bổ sung",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/YeuCauBoSungRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Yêu cầu bổ sung thành công"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Thiếu nội dung hoặc deadline phản hồi không hợp lệ"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Người dùng không có vai trò NCKH"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Không tìm thấy đề tài"
+          },
+          "409" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiResponse"
+                }
+              }
+            },
+            "description" : "Trạng thái đề tài không hợp lệ"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "PNCKH yêu cầu bổ sung hồ sơ",
+        "tags" : [ "DeTai" ]
+      }
+    },
+    "/api/v1/extensions" : {
+      "get" : {
+        "operationId" : "listByStatus_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "default" : "PENDING",
+            "enum" : [ "PENDING", "APPROVED", "REJECTED" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ExtensionResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "extension-controller" ]
+      }
+    },
+    "/api/v1/extensions/bulk" : {
+      "post" : {
+        "operationId" : "bulk",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BulkExtendRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "extension-controller" ]
+      }
+    },
+    "/api/v1/extensions/{extId}/review" : {
+      "patch" : {
+        "operationId" : "review",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "extId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReviewExtensionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExtensionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "extension-controller" ]
+      }
+    },
+    "/api/v1/files/download/{id}" : {
+      "get" : {
+        "description" : "Tải file tài liệu theo ID. Response trả về stream nhị phân với Content-Type đọc từ file và Content-Disposition hỗ trợ tên file tiếng Việt.",
+        "operationId" : "download_1",
+        "parameters" : [ {
+          "description" : "ID tài liệu cần tải",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "Download file thành công"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "Chưa đăng nhập hoặc token không hợp lệ"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "Không tìm thấy bản ghi tài liệu hoặc file vật lý"
+          },
+          "500" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "Lỗi hệ thống khi đọc file"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Download file đính kèm",
+        "tags" : [ "Files" ]
+      }
+    },
+    "/api/v1/files/upload" : {
+      "post" : {
+        "description" : "Upload tài liệu cho một đề tài. API chấp nhận PDF, DOC, DOCX, JPEG, PNG với dung lượng tối đa 20MB, lưu file vào thư mục cấu hình theo dạng app.upload.dir/de-tai/{deTaiId}/ và tạo bản ghi tài liệu.",
+        "operationId" : "upload",
+        "parameters" : [ {
+          "description" : "ID đề tài nhận tài liệu",
+          "in" : "query",
+          "name" : "deTaiId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Loại tài liệu: THUYET_MINH, BIEU_MAU, KET_QUA_PB, HOP_DONG",
+          "in" : "query",
+          "name" : "loai",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaiLieuResponse"
+                }
+              }
+            },
+            "description" : "Upload file thành công"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaiLieuResponse"
+                }
+              }
+            },
+            "description" : "File rỗng, quá dung lượng, sai MIME type hoặc loại tài liệu không hợp lệ"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaiLieuResponse"
+                }
+              }
+            },
+            "description" : "Chưa đăng nhập hoặc token không hợp lệ"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaiLieuResponse"
+                }
+              }
+            },
+            "description" : "Người dùng không có vai trò GIANG_VIEN hoặc NCKH"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaiLieuResponse"
+                }
+              }
+            },
+            "description" : "Không tìm thấy đề tài"
+          },
+          "500" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TaiLieuResponse"
+                }
+              }
+            },
+            "description" : "Lỗi hệ thống khi lưu file"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Upload file đính kèm",
+        "tags" : [ "Files" ]
+      }
+    },
+    "/api/v1/files/{id}" : {
+      "delete" : {
+        "description" : "Xóa tài liệu đính kèm của đề tài. Chỉ cho phép khi đề tài ở trạng thái DRAFT và người gọi là chủ nhiệm đề tài. File vật lý cũng được xóa.",
+        "operationId" : "xoaTaiLieu",
+        "parameters" : [ {
+          "description" : "ID tài liệu cần xóa",
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Xóa tài liệu thành công"
+          },
+          "401" : {
+            "description" : "Chưa đăng nhập hoặc token không hợp lệ"
+          },
+          "403" : {
+            "description" : "Không phải chủ nhiệm đề tài"
+          },
+          "404" : {
+            "description" : "Không tìm thấy tài liệu"
+          },
+          "409" : {
+            "description" : "Đề tài không ở trạng thái DRAFT"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Xóa tài liệu đính kèm",
+        "tags" : [ "Files" ]
+      }
+    },
+    "/api/v1/ky-nckh" : {
+      "get" : {
+        "description" : "Trả về tất cả kỳ NCKH. FE sẽ filter client-side nếu cần chỉ hiện kỳ đang mở.",
+        "operationId" : "danhSach_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/KyNCKHResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Lấy danh sách thành công"
+          },
+          "401" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/KyNCKHResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Chưa đăng nhập hoặc token không hợp lệ"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Danh sách kỳ NCKH",
+        "tags" : [ "KyNCKH" ]
+      }
+    },
+    "/api/v1/templates" : {
+      "get" : {
+        "operationId" : "list_3",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/TemplateResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "template-library-controller" ]
+      }
+    },
+    "/api/v1/templates/{id}/download" : {
+      "get" : {
+        "operationId" : "download",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "binary",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "template-library-controller" ]
+      }
+    },
+    "/api/v1/topics/{id}/advances" : {
+      "get" : {
+        "operationId" : "list_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AdvanceResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "advance-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateAdvanceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdvanceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "advance-controller" ]
+      }
+    },
+    "/api/v1/topics/{id}/budget-adjustments" : {
+      "get" : {
+        "operationId" : "list_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/BudgetAdjustmentResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "budget-adjustment-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateAdjustmentBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BudgetAdjustmentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "budget-adjustment-controller" ]
+      }
+    },
+    "/api/v1/topics/{id}/confirm-eligible" : {
+      "patch" : {
+        "operationId" : "confirmEligible",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfirmEligibleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeTaiDetailResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "result-report-controller" ]
+      }
+    },
+    "/api/v1/topics/{id}/extensions" : {
+      "get" : {
+        "operationId" : "list",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ExtensionResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "extension-controller" ]
+      },
+      "post" : {
+        "operationId" : "create",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateExtensionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExtensionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "extension-controller" ]
+      }
+    },
+    "/api/v1/topics/{id}/result-reports" : {
+      "post" : {
+        "operationId" : "submitReport",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "evidenceFiles" : {
+                    "items" : {
+                      "format" : "binary",
+                      "type" : "string"
+                    },
+                    "type" : "array"
+                  },
+                  "reportFile" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "reportFile" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : { },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "result-report-controller" ]
+      }
+    },
+    "/api/v1/topics/{id}/withdraw" : {
+      "post" : {
+        "operationId" : "requestWithdraw",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "additionalProperties" : {
+                  "type" : "string"
+                },
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WithdrawResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "withdraw-controller" ]
+      }
+    },
+    "/api/v1/topics/{id}/withdraw-requests" : {
+      "get" : {
+        "operationId" : "listByTopic",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/WithdrawResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "withdraw-controller" ]
+      }
+    },
+    "/api/v1/users" : {
+      "get" : {
+        "operationId" : "listByRole",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "role",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/UserOptionResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "user-controller" ]
+      }
+    },
+    "/api/v1/withdraw-requests" : {
+      "get" : {
+        "operationId" : "listByStatus",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "default" : "PENDING",
+            "enum" : [ "PENDING", "APPROVED", "REJECTED" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/WithdrawResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "withdraw-controller" ]
+      }
+    },
+    "/api/v1/withdraw-requests/{withdrawId}/review" : {
+      "patch" : {
+        "operationId" : "processWithdraw",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "withdrawId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WithdrawReviewBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WithdrawResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "withdraw-controller" ]
+      }
+    }
+  },
+  "security" : [ {
+    "bearerAuth" : [ ]
+  } ],
+  "tags" : [ {
+    "description" : "Đăng nhập lấy JWT",
+    "name" : "Auth"
+  }, {
+    "description" : "API upload và download tài liệu đính kèm của đề tài",
+    "name" : "Files"
+  }, {
+    "description" : "Danh mục Chương trình NCKH đang hoạt động",
+    "name" : "ChuongTrinh"
+  }, {
+    "description" : "API quản lý kỳ nghiên cứu khoa học",
+    "name" : "KyNCKH"
+  }, {
+    "description" : "API quản lý đề tài nghiên cứu khoa học và các bước xử lý Luồng 1",
+    "name" : "DeTai"
+  } ]
+}

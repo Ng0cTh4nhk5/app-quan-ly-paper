@@ -1,0 +1,14 @@
+# Root ignore — backend/ và frontend/ có .gitignore riêng
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+*.env

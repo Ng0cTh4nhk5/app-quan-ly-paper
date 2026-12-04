@@ -1,5 +1,8 @@
 package com.rgms.shared.security;
 
+import java.time.LocalDateTime;
+import com.rgms.modules.nguoidung.repository.NguoiDungRepository;
+import com.rgms.modules.auth.AuthService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,6 +24,7 @@ import java.io.IOException;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
+    private final NguoiDungRepository nguoiDungRepository;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -30,6 +34,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         if (StringUtils.hasText(token) && jwtUtil.validateToken(token)) {
             CustomUserDetails userDetails = jwtUtil.toUserDetails(token);
+            // Token còn hạn nhưng tài khoản đã bị khoá / hết hiệu lực / bị xoá → coi như chưa đăng nhập.
+            boolean active = nguoiDungRepository.findById(userDetails.getId())
+                    .map(u -> AuthService.inactiveReason(u, LocalDateTime.now()) == null
+                            && userDetails.getRole().equals(u.getVaiTro()))
+                    .orElse(false);
+            if (!active) {
+                filterChain.doFilter(request, response);
+                return;
+            }
             UsernamePasswordAuthenticationToken authentication =
                     new UsernamePasswordAuthenticationToken(
                             userDetails,

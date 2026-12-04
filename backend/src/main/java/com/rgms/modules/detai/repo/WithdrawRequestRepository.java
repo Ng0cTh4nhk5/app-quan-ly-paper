@@ -14,4 +14,11 @@ public interface WithdrawRequestRepository extends JpaRepository<WithdrawRequest
     Optional<WithdrawRequest> findByTopicId(Long topicId);
 
     List<WithdrawRequest> findByStatusOrderByRequestedAtAsc(WithdrawStatus status);
+
+    boolean existsByTopicIdAndStatus(Long topicId, WithdrawStatus status);
+
+    List<WithdrawRequest> findByTopicIdOrderByRequestedAtDesc(Long topicId);
+
+    Optional<WithdrawRequest> findFirstByTopicIdAndStatusOrderByRequestedAtDesc(Long topicId,
+                                                                         WithdrawStatus status);
 }

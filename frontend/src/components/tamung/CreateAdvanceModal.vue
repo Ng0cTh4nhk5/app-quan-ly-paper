@@ -12,13 +12,13 @@
 import { ref, computed } from 'vue'
 import { useTamUngStore } from '@/stores/tamung.store'
 import { formatVND } from '@/utils/statusConfig'
-import { X, CircleDollarSign, AlertCircle } from 'lucide-vue-next'
+import { X, CircleDollarSign, AlertCircle } from '@lucide/vue'
 
 const props = defineProps({
   topicId:     { type: Number, required: true },
   kinhPhi:     { type: Number, default: 0 },     // Tổng kinh phí hợp đồng
   daGiaiNgan:  { type: Number, default: 0 },     // Đã giải ngân trước
-  maxRate:     { type: Number, default: 0.70 },  // 70% mặc định
+  maxRate:     { type: Number, required: true }, // hop_dong.ty_le_tam_ung (BR-05)
 })
 
 const emit = defineEmits(['close', 'success'])
@@ -38,7 +38,7 @@ const phanTramDung = computed(() => {
   return Math.round((props.daGiaiNgan / props.kinhPhi) * 100)
 })
 
-const amountNum   = computed(() => parseFloat(amount.value.replace(/[^0-9.]/g, '')) || 0)
+const amountNum   = computed(() => Number(amount.value) || 0) // input type=number → v-model trả số
 const vuotHanMuc  = computed(() => amountNum.value > conLai.value)
 const isLoading   = computed(() => store.actionLoading['create'])
 
@@ -78,7 +78,7 @@ async function submit() {
           <CircleDollarSign :size="20" style="stroke-width: 1.75; color: var(--color-accent)" />
           <h2 id="modal-title" class="modal-title">Tạo đề nghị tạm ứng</h2>
         </div>
-        <button class="btn-icon" @click="emit('close')" aria-label="Đóng modal">
+        <button type="button" class="btn-icon" @click="emit('close')" aria-label="Đóng modal">
           <X :size="20" style="stroke-width: 1.75" />
         </button>
       </div>
@@ -124,7 +124,7 @@ async function submit() {
               v-model="amount"
               type="number"
               min="1"
-              step="1000"
+              step="1"
               class="field-input mono"
               placeholder="0"
               required
@@ -182,7 +182,7 @@ async function submit() {
   padding: var(--sp-4);
 }
 .modal-card {
-  background: var(--color-bg-white, #fff);
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
   width: 100%; max-width: 480px;
@@ -217,7 +217,7 @@ async function submit() {
 .limit-card {
   margin: var(--sp-4) var(--sp-6);
   padding: var(--sp-4);
-  background: var(--color-surface-alt, #F1F5F9);
+  background: var(--color-surface-alt);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   display: flex; flex-direction: column; gap: var(--sp-2);
@@ -258,7 +258,7 @@ async function submit() {
   display: flex; align-items: stretch;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-bg-white, #fff);
+  background: var(--color-surface);
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
   overflow: hidden;
 }
@@ -287,7 +287,7 @@ async function submit() {
   border: 1px solid var(--color-border); border-radius: var(--radius-md);
   padding: var(--sp-3) var(--sp-4);
   font: var(--text-body); color: var(--color-text-primary);
-  background: var(--color-bg-white, #fff);
+  background: var(--color-surface);
   resize: vertical; min-height: 80px;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
@@ -296,7 +296,7 @@ async function submit() {
   border-color: var(--color-accent);
   box-shadow: 0 0 0 2px oklch(0.60 0.12 180 / 0.15);
 }
-.field-hint { font: var(--text-body-sm); display: flex; align-items: center; gap: 4px; }
+.field-hint { font: var(--text-sm); display: flex; align-items: center; gap: 4px; }
 .field-hint.error { color: var(--color-error-text); }
 
 /* Error banner */
@@ -306,7 +306,7 @@ async function submit() {
   background: var(--color-error-bg);
   border: 1px solid var(--color-error-border);
   border-radius: var(--radius-md);
-  font: var(--text-body-sm); color: var(--color-error-text);
+  font: var(--text-sm); color: var(--color-error-text);
 }
 
 /* ── Actions ─────────────────────────────────────────────────────────────── */
@@ -315,7 +315,7 @@ async function submit() {
 .btn-primary {
   padding: var(--sp-2) var(--sp-5);
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-text-inverse);
   border: none; border-radius: var(--radius-md);
   font: var(--text-body); font-weight: 500;
   cursor: pointer;
@@ -360,7 +360,7 @@ async function submit() {
 .spinner {
   width: 14px; height: 14px;
   border: 2px solid rgba(255,255,255,0.35);
-  border-top-color: #fff;
+  border-top-color: var(--color-text-inverse);
   border-radius: 50%;
   animation: spin 0.6s linear infinite;
   display: inline-block;

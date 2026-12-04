@@ -6,7 +6,8 @@ import api from '@/api/axios'
 import {
   LayoutDashboard, Inbox, Settings, LogOut, Menu, X,
   Clock, Undo2, SlidersHorizontal, BookCheck,
-} from 'lucide-vue-next'
+  FolderKanban, Database, Calendar,
+} from '@lucide/vue'
 
 const auth   = useAuthStore()
 const router = useRouter()
@@ -42,13 +43,17 @@ const pageTitle = computed(() => {
   return map[route.path] ?? 'P.NCKH'
 })
 
-onMounted(async () => {
+// Số hồ sơ chờ tiếp nhận (totalElements — không phụ thuộc kích thước trang)
+async function capNhatInboxCount() {
   try {
-    const res = await api.get('/de-tai', { params: { trangThai: 'CHO_PNCKH_XEM_XET' } })
-    const list = Array.isArray(res.data) ? res.data : res.data.content
-    inboxCount.value = list.length
-  } catch {}
-})
+    const res = await api.get('/de-tai', { params: { trangThai: 'CHO_PNCKH_XEM_XET', page: 0, size: 1 } })
+    inboxCount.value = res.data?.totalElements ?? 0
+  } catch {
+    inboxCount.value = 0 // badge chỉ là gợi ý; lỗi tải trang chính được báo ở trang đó
+  }
+}
+onMounted(capNhatInboxCount)
+watch(() => route.path, capNhatInboxCount)
 
 function logout() { auth.logout(); router.push('/login') }
 </script>
@@ -81,30 +86,42 @@ function logout() { auth.logout(); router.push('/login') }
       <nav class="sidebar-nav">
         <span class="sidebar-section-label">Tổng quan</span>
         <RouterLink to="/nckh/dashboard">
-          <LayoutDashboard class="nav-icon" :size="18" /> Dashboard
+          <LayoutDashboard class="nav-icon" :size="20" /> Dashboard
         </RouterLink>
 
         <span class="sidebar-section-label">Xử lý hồ sơ</span>
         <RouterLink to="/nckh/inbox">
-          <Inbox class="nav-icon" :size="18" /> Hộp thư đến
+          <Inbox class="nav-icon" :size="20" /> Hộp thư đến
           <span v-if="inboxCount > 0" class="inbox-badge">{{ inboxCount }}</span>
         </RouterLink>
         <RouterLink to="/nckh/dang-xu-ly">
-          <Settings class="nav-icon" :size="18" /> Đang xử lý
+          <Settings class="nav-icon" :size="20" /> Đang xử lý
         </RouterLink>
 
         <span class="sidebar-section-label">Giai đoạn Thực hiện</span>
         <RouterLink to="/nckh/gia-han">
-          <Clock class="nav-icon" :size="18" style="stroke-width:1.75" /> Duyệt Gia hạn
+          <Clock class="nav-icon" :size="20" style="stroke-width:1.75" /> Duyệt Gia hạn
         </RouterLink>
         <RouterLink to="/nckh/rut-de-tai">
-          <Undo2 class="nav-icon" :size="18" style="stroke-width:1.75" /> Rút đề tài
+          <Undo2 class="nav-icon" :size="20" style="stroke-width:1.75" /> Rút đề tài
         </RouterLink>
         <RouterLink to="/nckh/du-dk-nghiem-thu">
-          <BookCheck class="nav-icon" :size="18" style="stroke-width:1.75" /> ĐỦ ĐK Nghiệm thu
+          <BookCheck class="nav-icon" :size="20" style="stroke-width:1.75" /> ĐỦ ĐK Nghiệm thu
         </RouterLink>
         <RouterLink to="/nckh/dieu-chinh-du-toan">
-          <SlidersHorizontal class="nav-icon" :size="18" style="stroke-width:1.75" /> Dự toán
+          <SlidersHorizontal class="nav-icon" :size="20" style="stroke-width:1.75" /> Dự toán
+        </RouterLink>
+
+        <!-- Luồng Admin GĐ 0.1–0.2: NCKH cấu hình chương trình, quy định hồ sơ, kỳ NCKH -->
+        <span class="sidebar-section-label">Cấu hình</span>
+        <RouterLink to="/admin/research-programs">
+          <FolderKanban class="nav-icon" :size="20" /> Chương trình NCKH
+        </RouterLink>
+        <RouterLink to="/admin/document-requirements">
+          <Database class="nav-icon" :size="20" /> Quy định Hồ sơ
+        </RouterLink>
+        <RouterLink to="/admin/nckh-cycles">
+          <Calendar class="nav-icon" :size="20" /> Kỳ NCKH
         </RouterLink>
       </nav>
 
@@ -144,7 +161,7 @@ function logout() { auth.logout(); router.push('/login') }
         <div class="topbar-actions">
           <div class="topbar-user">
             <div class="topbar-avatar">{{ initials }}</div>
-            <span class="topbar-user-name">{{ auth.user?.hoTen?.split(' ').pop() }}</span>
+            <span class="topbar-user-name" :title="auth.user?.hoTen">{{ auth.user?.hoTen }}</span>
           </div>
         </div>
       </header>
@@ -170,13 +187,13 @@ function logout() { auth.logout(); router.push('/login') }
   display: block;
 }
 .logo-text { display: flex; flex-direction: column; }
-.logo-name { font: 700 14px/1 var(--font-sans); color: #fff; }
-.logo-desc { font: var(--text-caption); color: #64748B; margin-top: 2px; }
+.logo-name { font: 700 14px/1 var(--font-sans); color: var(--color-text-inverse); }
+.logo-desc { font: var(--text-caption); color: var(--color-sidebar-muted); margin-top: 2px; }
 
 .inbox-badge {
   margin-left: auto;
   background: var(--color-amber);
-  color: #fff;
+  color: var(--color-text-inverse);
   border-radius: 999px;
   font: var(--text-caption);
   font-weight: 600;
@@ -189,10 +206,10 @@ function logout() { auth.logout(); router.push('/login') }
   width: 100%;
   justify-content: center;
   margin-top: var(--space-2);
-  color: #64748B;
+  color: var(--color-sidebar-muted);
   font-size: 12px;
 }
-.sidebar-logout:hover { color: #CBD5E1 !important; }
+.sidebar-logout:hover { color: var(--color-sidebar-muted-hover) !important; }
 
 .page-content { flex: 1; padding: var(--space-8) var(--space-10); overflow-y: auto; }
 

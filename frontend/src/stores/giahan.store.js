@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { giahanApi } from '@/api/giahan'
+import { apiErrorMessage } from '@/utils/apiError'
 
 export const useGiaHanStore = defineStore('gia-han', () => {
   const list          = ref([])
@@ -16,7 +17,7 @@ export const useGiaHanStore = defineStore('gia-han', () => {
       const res = await giahanApi.list(topicId)
       list.value = Array.isArray(res.data) ? res.data : []
     } catch (e) {
-      error.value = e.response?.data?.message ?? 'Không thể tải danh sách gia hạn.'
+      error.value = apiErrorMessage(e, 'Không thể tải danh sách gia hạn.')
     } finally { loading.value = false }
   }
 
@@ -27,7 +28,7 @@ export const useGiaHanStore = defineStore('gia-han', () => {
       list.value.unshift(res.data)
       return { ok: true, data: res.data }
     } catch (e) {
-      return { ok: false, message: e.response?.data?.message ?? 'Lỗi tạo đề nghị gia hạn.' }
+      return { ok: false, message: apiErrorMessage(e, 'Lỗi tạo đề nghị gia hạn.') }
     } finally { actionLoading.value = { ...actionLoading.value, create: false } }
   }
 
@@ -39,7 +40,7 @@ export const useGiaHanStore = defineStore('gia-han', () => {
       if (idx !== -1) list.value[idx] = res.data
       return { ok: true, data: res.data }
     } catch (e) {
-      return { ok: false, message: e.response?.data?.message ?? 'Lỗi duyệt gia hạn.' }
+      return { ok: false, message: apiErrorMessage(e, 'Lỗi duyệt gia hạn.') }
     } finally { actionLoading.value = { ...actionLoading.value, [extId]: false } }
   }
 

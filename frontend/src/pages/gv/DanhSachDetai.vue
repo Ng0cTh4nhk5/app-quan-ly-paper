@@ -1,51 +1,45 @@
 <script setup>
-import { onMounted, onUnmounted, ref, computed } from 'vue'
+/** Đề tài của giảng viên — lọc trạng thái + phân trang phía server. */
+import { onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useDetaiStore } from '@/stores/detai.store'
 import StatusBadge from '@/components/StatusBadge.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import PageNav from '@/components/PageNav.vue'
+import { STATUS, TERMINAL_TOPIC_STATES, formatVND, formatDate } from '@/utils/statusConfig'
 import { Plus, List, LayoutGrid, Calendar, Banknote, AlertTriangle, FileText } from '@lucide/vue'
 
 const store  = useDetaiStore()
 const router = useRouter()
-const { danhSach, loading, error } = storeToRefs(store)
+const { danhSach, trang, loading, error } = storeToRefs(store)
 
 const filterStatus = ref('')
 const viewMode = ref('table') // 'table' | 'card'
 
-const STATUS_OPTS = [
-  { value: '',                    label: 'Tất cả trạng thái' },
-  { value: 'DRAFT',               label: 'Bản nháp' },
-  { value: 'CHO_PNCKH_XEM_XET',  label: 'Chờ P.NCKH' },
-  { value: 'CHO_BO_SUNG_HO_SO',  label: 'Chờ bổ sung' },
-  { value: 'DANG_PHAN_BIEN',      label: 'Đang phản biện' },
-  { value: 'DANG_THUC_HIEN',      label: 'Đang thực hiện' },
-  { value: 'HOAN_TAT',            label: 'Hoàn thành' },
-]
+// Trạng thái đề tài theo state machine (bỏ mã yêu cầu tạm ứng/gia hạn/hợp đồng dùng chung bảng nhãn)
+const TOPIC_STATES = ['DRAFT', 'CHO_PNCKH_XEM_XET', 'DANG_XEM_XET_BOI_PNCKH', 'CHO_BO_SUNG_HO_SO', 'DANG_PHAN_BIEN',
+  'CHO_CHINH_SUA_THUYET_MINH', 'DANG_LAP_HOP_DONG', 'DANG_THUC_HIEN', 'CHO_NGHIEM_THU', 'CHO_CHINH_SUA_SAU_NGHIEM_THU',
+  'CHO_QUYET_TOAN', 'DANG_QUYET_TOAN', 'CHO_HOAN_TRA_TAM_UNG', ...TERMINAL_TOPIC_STATES]
+const STATUS_OPTS = [{ value: '', label: 'Tất cả trạng thái' },
+  ...TOPIC_STATES.map(code => ({ value: code, label: STATUS[code].label }))]
 
-const filtered = computed(() =>
-  filterStatus.value
-    ? danhSach.value.filter(d => d.trangThai === filterStatus.value)
-    : danhSach.value
-)
+function load(page = 0) {
+  return store.layDanhSach({ trangThai: filterStatus.value || undefined, page })
+}
 
-// Progress mapping for card view
+// Thanh tiến độ ở dạng thẻ — vị trí tương đối trong Luồng 1
+const PROGRESS = {
+  DRAFT: 5, CHO_PNCKH_XEM_XET: 15, DANG_XEM_XET_BOI_PNCKH: 20, CHO_BO_SUNG_HO_SO: 15, DANG_PHAN_BIEN: 35,
+  CHO_CHINH_SUA_THUYET_MINH: 35, DANG_LAP_HOP_DONG: 50, DANG_THUC_HIEN: 65, CHO_NGHIEM_THU: 80,
+  CHO_CHINH_SUA_SAU_NGHIEM_THU: 80, CHO_QUYET_TOAN: 90, DANG_QUYET_TOAN: 95, HOAN_TAT: 100,
+}
 function getProgress(status) {
-  const map = {
-    DRAFT: 5,
-    CHO_PNCKH_XEM_XET: 20,
-    CHO_BO_SUNG_HO_SO: 15,
-    DANG_PHAN_BIEN: 50,
-    DANG_THUC_HIEN: 70,
-    CHO_NGHIEM_THU: 85,
-    HOAN_TAT: 100,
-  }
-  return map[status] ?? 10
+  return PROGRESS[status] ?? 0
 }
 
 function getProgressClass(status) {
-  if (status === 'CHO_BO_SUNG_HO_SO') return 'danger'
+  if (['CHO_BO_SUNG_HO_SO', 'CHO_CHINH_SUA_THUYET_MINH'].includes(status)) return 'danger'
   if (['DRAFT', 'CHO_PNCKH_XEM_XET'].includes(status)) return 'warning'
   return ''
 }
@@ -57,21 +51,12 @@ function syncMobileView() {
 onMounted(() => {
   syncMobileView()
   window.addEventListener('resize', syncMobileView)
-  store.layDanhSach()
+  load(0)
 })
 
 onUnmounted(() => {
   window.removeEventListener('resize', syncMobileView)
 })
-
-function fmt(iso) {
-  if (!iso) return '—'
-  return new Date(iso).toLocaleDateString('vi-VN')
-}
-
-function fmtMoney(n) {
-  return n?.toLocaleString('vi-VN') + ' đ'
-}
 </script>
 
 <template>
@@ -90,10 +75,10 @@ function fmtMoney(n) {
     <!-- Filter + View toggle bar -->
     <div class="toolbar">
       <div class="toolbar-left">
-        <select class="form-select filter-select" v-model="filterStatus">
+        <select v-model="filterStatus" class="form-select filter-select" aria-label="Lọc theo trạng thái" @change="load(0)">
           <option v-for="o in STATUS_OPTS" :key="o.value" :value="o.value">{{ o.label }}</option>
         </select>
-        <span class="filter-count">{{ filtered.length }} đề tài</span>
+        <span class="filter-count">{{ trang.totalElements }} đề tài</span>
       </div>
       <div class="view-toggle">
         <button
@@ -108,7 +93,7 @@ function fmtMoney(n) {
     </div>
 
     <!-- Loading skeleton -->
-    <div v-if="loading" class="skeleton-wrap">
+    <div v-if="loading && !danhSach.length" class="skeleton-wrap">
       <div v-for="i in 4" :key="i" class="skeleton" style="height: 60px; margin-bottom: 2px"></div>
     </div>
 
@@ -118,7 +103,7 @@ function fmtMoney(n) {
     </div>
 
     <!-- TABLE VIEW -->
-    <div v-else-if="filtered.length && viewMode === 'table'" class="table-wrapper">
+    <div v-else-if="danhSach.length && viewMode === 'table'" class="table-wrapper">
       <table class="data-table">
         <thead>
           <tr>
@@ -132,16 +117,15 @@ function fmtMoney(n) {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="dt in filtered" :key="dt.id" class="table-row" @click="router.push(`/gv/de-tai/${dt.id}`)">
+          <tr v-for="dt in danhSach" :key="dt.id" class="table-row" @click="router.push(`/gv/de-tai/${dt.id}`)">
             <td><span class="mono">{{ dt.maSo || '—' }}</span></td>
             <td>
               <div class="dt-name">{{ dt.tenDeTai }}</div>
-              <span v-if="dt.linhVuc" class="dt-linhvuc">{{ dt.linhVuc }}</span>
             </td>
             <td><StatusBadge :status="dt.trangThai" /></td>
             <td class="text-muted text-sm">{{ dt.kyNckh || '—' }}</td>
-            <td class="mono text-sm">{{ dt.kinhPhi ? fmtMoney(dt.kinhPhi) : '—' }}</td>
-            <td class="text-muted text-sm">{{ fmt(dt.updatedAt) }}</td>
+            <td class="mono text-sm">{{ formatVND(dt.kinhPhi) }}</td>
+            <td class="text-muted text-sm">{{ formatDate(dt.updatedAt) }}</td>
             <td>
               <button class="btn btn-ghost btn-sm" @click.stop="router.push(`/gv/de-tai/${dt.id}`)">Xem →</button>
             </td>
@@ -151,9 +135,9 @@ function fmtMoney(n) {
     </div>
 
     <!-- CARD VIEW -->
-    <div v-else-if="filtered.length && viewMode === 'card'" class="projects-grid">
+    <div v-else-if="danhSach.length && viewMode === 'card'" class="projects-grid">
       <div
-        v-for="dt in filtered" :key="dt.id"
+        v-for="dt in danhSach" :key="dt.id"
         class="project-card"
         @click="router.push(`/gv/de-tai/${dt.id}`)"
       >
@@ -162,10 +146,9 @@ function fmtMoney(n) {
           <span v-if="dt.maSo" class="mono text-sm" style="color: var(--color-text-muted)">{{ dt.maSo }}</span>
         </div>
         <div class="project-card-title">{{ dt.tenDeTai }}</div>
-        <div v-if="dt.tomTat" class="project-card-desc">{{ dt.tomTat }}</div>
         <div class="project-card-meta">
           <span v-if="dt.kyNckh" class="flex items-center gap-1"><Calendar size="14" /> {{ dt.kyNckh }}</span>
-          <span v-if="dt.kinhPhi" class="flex items-center gap-1"><Banknote size="14" /> {{ fmtMoney(dt.kinhPhi) }}</span>
+          <span v-if="dt.kinhPhi" class="flex items-center gap-1"><Banknote size="14" /> {{ formatVND(dt.kinhPhi) }}</span>
         </div>
         <!-- Progress -->
         <div class="card-progress">
@@ -182,7 +165,7 @@ function fmtMoney(n) {
           </div>
         </div>
         <div class="project-card-footer">
-          <span class="text-sm text-muted">Cập nhật {{ fmt(dt.updatedAt) }}</span>
+          <span class="text-sm text-muted">Cập nhật {{ formatDate(dt.updatedAt) }}</span>
           <button class="btn btn-ghost btn-sm" @click.stop="router.push(`/gv/de-tai/${dt.id}`)">
             Xem chi tiết →
           </button>
@@ -222,7 +205,7 @@ function fmtMoney(n) {
   transition: background var(--transition-fast), color var(--transition-fast);
 }
 .view-btn:hover { background: var(--color-surface-alt); }
-.view-btn.active { background: var(--color-primary); color: #fff; }
+.view-btn.active { background: var(--color-primary); color: var(--color-text-inverse); }
 
 .skeleton-wrap { border-radius: var(--radius-lg); overflow: hidden; }
 

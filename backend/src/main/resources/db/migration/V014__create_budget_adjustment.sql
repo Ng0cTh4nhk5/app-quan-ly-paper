@@ -5,22 +5,22 @@
 -- ============================================================
 
 CREATE TABLE budget_adjustment_requests (
-    id                         BIGINT AUTO_INCREMENT PRIMARY KEY,
+    id                         BIGSERIAL PRIMARY KEY,
     topic_id                   BIGINT      NOT NULL,
-    based_on_proposal_version  INT         NOT NULL COMMENT 'Version BudgetProposal tại thời điểm tạo — Optimistic Locking',
+    based_on_proposal_version  INT         NOT NULL,
     reason                     TEXT,
     status                     VARCHAR(20) NOT NULL DEFAULT 'PENDING',
     feedback                   TEXT,
     reviewed_by_user_id        BIGINT,
-    created_at                 DATETIME    NOT NULL DEFAULT NOW(),
-    reviewed_at                DATETIME,
+    created_at                 TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reviewed_at                TIMESTAMP,
 
     CONSTRAINT fk_adj_topic FOREIGN KEY (topic_id) REFERENCES de_tai(id),
     CONSTRAINT chk_adj_status CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN'))
 );
 
 CREATE TABLE budget_adjustment_items (
-    id             BIGINT AUTO_INCREMENT PRIMARY KEY,
+    id             BIGSERIAL PRIMARY KEY,
     adjustment_id  BIGINT         NOT NULL,
     item_name      VARCHAR(255)   NOT NULL,
     old_amount     DECIMAL(15,2)  NOT NULL,
